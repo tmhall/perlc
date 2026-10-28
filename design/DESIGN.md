@@ -1,0 +1,91 @@
+# NAME
+
+perlc - Run perl -c on a constructed startup file for a perl repository
+
+# SYNOPSIS
+
+./perlc
+
+# DESCRIPTION
+
+Perform a compile check on a Perl repository.
+
+This script creates a startup file that uses all modules in a code base so that they can be compile checked together.
+
+# OPTIONS
+
+## --config-delete
+
+Delete the saved configuration, whether for the whole repository or for a specific --config-opiton
+
+## --config-list
+
+List the custom command line options and their descriptions.
+
+## --config-option &lt;command line option to trigger configuration&gt;
+
+Sometimes we want to be able to save a specific configuration to be optionally executed.  
+
+Some examples of that are sections of the code base to be ignored during compile checking if they are not changed often and take a long time to verify.  Another would be some optional ENV overrides to be able to reconfigure the repo to, for example, point to a testing database.
+
+## --config-save
+
+Save this configuration for the specified repository.
+
+This can be done in a global sense for the repository or in an optional sense if it is tied to a specific --config-option.
+
+For configuration that are arrays, this always does a merge and not an overwrite.
+
+## --env-override-cmd &lt;script&gt;
+
+Same as --env-override-json, except that it invokes a command get the json for ENV overrides
+
+## --env-override-json &lt;json hash&gt;
+
+Specific key/value pairs to set in the %ENV hash to result on a configuration change.
+
+## --fake-missing-cpan &lt;Package::Name&gt;
+
+This is a development tool to temporarily ignore the use requirement of a new CPAN Module.
+
+Sometimes pulling the latest code breaks compile checking because of newly introduced CPAN module dependencies.  To avoid breaking a developer's workflow, this option lets someone temporarily fake a missing CPAN module when compile checking their local repository.
+
+Can also be specified via the ENV variable PERLC_FAKE_MISSING_CPAN.
+
+    export PERLC_FAKE_MISSING_CPAN=Fake::Include,Another::Fake::Include
+
+Whenever an faked module is used during compile check, we will output a warning.  We only allow a developer to fake a module that is outside of the repository and does not use a package namespace equivalent to the repo.
+
+## --ignore &lt;file, dir, package or namespace&gt;
+
+Ignore the specified file, directory, package, or namespace.
+
+Sometimes a package performs operations during compile time, so we do not want to load it.  Additionally, a directory can be create for development purposes that we do not want scanned at all.  Therefore this enables us to skip those files and directories.
+
+To specify a namespace simply suffix the package with "::".
+
+## --isolated-namespace or --defer &lt;Package or Namespace&gt;
+
+Compile modules under NAMESPACE after all others, and report any that were already loaded by other code.
+
+A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
+
+## --lib &lt;directory&gt;
+
+The lib directory to compile check.  This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the said repository.
+
+## --quietly-fake-missing-cpan
+
+Silence the warnings when a faked cpan module is used.
+
+## --warn-with-stack-trace
+
+Intercept all warnings and force them to include a stack trace.
+
+This is a debugging tool to help trace the source of a compile-time warning which can often be within a fragile cpan module.
+
+## --verbose
+
+Print each package name as it is compile checked.  This helps trace untrapped exceptions.
+
+It is common for a printed package to already be "used" when its turn arrives because it was a dependency of an earlier package.  Therefore there is often a pause early in the process when a large portion of interdependent core libraries are loaded.
