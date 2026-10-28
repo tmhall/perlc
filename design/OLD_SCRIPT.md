@@ -18,7 +18,9 @@ This script also verifies that "use strict" is included in all modules within ou
 
 # OPTIONS
 
-## --ignore -i &lt;Package::Name&gt;
+## &check; --ignore -i &lt;Package::Name&gt;
+
+<!-- new --fake-missing-cpan -->
 
 Temporarily ignore the requirement of a new CPAN Module.
 
@@ -28,51 +30,71 @@ Can also be specified via the ENV variable PERLC_IGNORE.
 
     export PERLC_IGNORE=Fake::Include,Another::Fake::Include
 
-## --no-db
+## &check; --no-db
+
+<!-- --env-override-cmd and --config-option -->
 
 Temporarily reconfigure the repository to point to a testing database.
 
-## --no-soap
+## &check; --no-soap
+
+<!-- --ignore and --config-option -->
 
 By default, all modules will be compile checked.  However, one can speed up perlc by skipping the Soap modules.
 
-## --quiet -q
+## &check; --quiet -q
+
+<!-- --quietly-fake-missing-cpan -->
 
 Suppress warning messages about ignored packages.
 
-## --verbose -v
+## &check; --verbose -v
+
+<!-- --verbose -->
 
 Print each package name before using.
 
-## --warn_with_stack_trace
+## &check; --warn_with_stack_trace
+
+<!-- --warn-with-stack-trace -->
 
 Trap perl warnings so that we can add a stack trace to them.  This can help with tracking down the cause, especially if the warning is coming from within a CPAN module.
 
-## --help -?
+## &check; --help -?
+
+<!-- --help -->
 
 This help text
 
 # Other Configuration
 
-## .perlcignore
+## &check; .perlcignore
+
+<!-- --ignore and --config-save -->
 
 Include a list of all files and directories to ignore in the current directory.
 
-## @STATIC_EXCEPTIONS
+## &check; @STATIC_EXCEPTIONS
+
+<!-- --ignore and --config-save -->
 
 A hardcoded list of files to ignore.  This was originally created because of a QA module performed operations in a BEGIN block which led to unwanted behavior during a simple compile check.
 
-## $BREADCRUMB_PACKAGE
+## &check; $BREADCRUMB_PACKAGE
+
+<!-- --config-save -->
 
 We created a fake package to be able to easily determine the path of the currently @INC linked repostory.
 
-## @SPECIAL_NAMESPACES
+## &check; @SPECIAL_NAMESPACES
+
+<!-- --isolated-namespace and --config-save -->
 
 These are directories that should not be used by any other part of the code base.
 
 This was originally created for the QA directory, as our standards for QA modules were lower than the rest of the code base.  Additionally, there is no reason for QA behavior to be leveraged by the primary services.
 
-Eventually this also covered some microservices that shouldn't be used directory by the rest of the code base.
+Eventually this also covered some microservices that shouldn't be used by the rest of the code base.
 
 # Behavior
 
@@ -95,3 +117,7 @@ Eventually this also covered some microservices that shouldn't be used directory
 ## Runner - using a ENV to override qa package limiting behavior.
 
 This should have been done as a whitelist instead within the qa package that simply allowed the RealBin to be a built compile check script.
+
+-----
+
+* &check; Confirmed that behavior can be duplicated in new design.  Specifics are described in an html comment.
