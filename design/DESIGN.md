@@ -34,7 +34,9 @@ Save this configuration for the specified repository.
 
 This can be done in a global sense for the repository or in an optional sense if it is tied to a specific --config-option.
 
-For configuration that are arrays, this always does a merge and not an overwrite.
+For configuration options that are arrays, this always does a merge and not an overwrite.
+
+These configuration is saved in json format in the .perlcrc file that is a sibling of the repository directory.
 
 ## --env-override-cmd &lt;script&gt;
 
@@ -66,17 +68,17 @@ To specify a namespace simply suffix the package with "::".
 
 ## --isolated-namespace or --defer &lt;Package or Namespace&gt;
 
-Compile modules under NAMESPACE after all others, and report any that were already loaded by other code.
+Compile modules under NAMESPACE after all others and throw an exception if they were already loaded by other code.
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
-
-## --lib &lt;directory&gt;
-
-The lib directory to compile check.  This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the said repository.
 
 ## --quietly-fake-missing-cpan
 
 Silence the warnings when a faked cpan module is used.
+
+## --repository, --lib &lt;directory&gt;
+
+The lib directory to compile check.  This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the said repository.
 
 ## --warn-with-stack-trace
 
@@ -88,4 +90,8 @@ This is a debugging tool to help trace the source of a compile-time warning whic
 
 Print each package name as it is compile checked.  This helps trace untrapped exceptions.
 
-It is common for a printed package to already be "used" when its turn arrives because it was a dependency of an earlier package.  Therefore there is often a pause early in the process when a large portion of interdependent core libraries are loaded.
+It is common for the first few packages to take a disproportionate amount of time as they bring in all the core libraries.  Therefore, core libraries will often take no time as they have already been "used" by another package.
+
+## --help -?
+
+This help text
