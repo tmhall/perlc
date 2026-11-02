@@ -45,7 +45,7 @@ The lib directory to compile check.
 
 This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the repository.
 
-=item --verbose
+=item --verbose -v
 
 Print each package name as it is compile checked.  This helps trace untrapped exceptions.
 

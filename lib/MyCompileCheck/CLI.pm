@@ -22,6 +22,8 @@ has 'verbose' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
+    traits        => ['Getopt'],
+    cmd_aliases   => [qw(v)],
     documentation => 'Print each package name as it is compile checked.',
 );
 
