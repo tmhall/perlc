@@ -288,9 +288,23 @@ sub process_ignores {
 sub determine_script_suffix {
     my $self = shift;
 
-    return if !$self->repository_path->sibling('.git')->exists;
+    if ( defined( my $name = $self->cli->name ) ) {
+        # The name becomes part of a filename in the shared tempdir, so keep it to a single plain component
+        if ( $name !~ /\A[\w.-]+\z/ ) {
+            pod2usage(
+                -msg     => "--name $name may only contain letters, numbers, underscores, dashes, and dots.",
+                -verbose => 0,
+            );
+        }
 
-    return $self->repository_path->parent->basename;
+        return $name;
+    }
+
+    if ( $self->repository_path->sibling('.git')->exists ) {
+        return $self->repository_path->parent->basename;
+    }
+
+    return;
 }
 
 sub open_test_script {

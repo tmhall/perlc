@@ -58,6 +58,12 @@ Anything containing a "/" or ending in ".pm" is treated as a path, which must be
 
 An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
+=item --name <Name for the generated script>
+
+Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
+
+If the --repository dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
+
 =item --repository, --lib, --dir <directory>
 
 The lib directory to compile check.

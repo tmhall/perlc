@@ -86,7 +86,7 @@ A useful example of this would be a QA specific directory to hold code that shou
 
 Suffix for the generated script that is compile checked.
 
-If the --library dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
+If the --repository dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
 
 ## --quietly-fake-missing-cpan
 

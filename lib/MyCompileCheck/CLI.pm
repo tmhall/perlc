@@ -18,6 +18,13 @@ has 'ignore' => (
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
 
+has 'name' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => ['Getopt'],
+    documentation => 'Suffix for the generated script that is compile checked.',
+);
+
 has 'repository' => (
     is            => 'ro',
     isa           => 'Str',
