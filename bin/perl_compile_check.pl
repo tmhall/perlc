@@ -61,12 +61,9 @@ This help text
 
 This performs a compile check on a Perl monolith repository.
 
-Lazily including modules is a common practice that provide memory and startup
-improvements.  Unfortunately, this also means that a service can be started that
-contained syntax and strictures errors that only get discovered at runtime.
+Lazily including modules is a common practice that provide memory and startup improvements.  Unfortunately, this also means that a service can be started that contained syntax and strictures errors that only get discovered at runtime.
 
-This script therefore creates a startup file that uses all modules in a code base
-so that they can be compile checked together.
+This script therefore creates a startup file that uses all modules in a code base so that they can be compile checked together.
 
 =head1 AUTHOR
 
