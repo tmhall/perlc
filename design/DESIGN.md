@@ -16,7 +16,11 @@ This script creates a startup file that uses all modules in a code base so that 
 
 ## --config-delete
 
-Delete the saved configuration, whether for the whole repository or for a specific --config-opiton
+Delete the saved configuration, whether for the whole repository or for a specific --config-option
+
+## --config-description &lt;description&gt;
+
+The description of the specified --config-option that is returned by --config-list.
 
 ## --config-list
 
@@ -62,15 +66,27 @@ Whenever an faked module is used during compile check, we will output a warning.
 
 Ignore the specified file, directory, package, or namespace.
 
-Sometimes a package performs operations during compile time, so we do not want to load it.  Additionally, a directory can be create for development purposes that we do not want scanned at all.  Therefore this enables us to skip those files and directories.
+Sometimes a directory is for development purposes only is not used by anything.  Therefore it is reasonable to skip it entirely.
 
-To specify a namespace simply suffix the package with "::".
+Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
+
+To specify a namespace simply suffix the package with "::" to indicate a wildcard.  This covers the packages beneath it, but not the package of the same name, so Foo::Bar:: skips Foo::Bar::Baz but not Foo::Bar.
+
+Anything containing a "/" or ending in ".pm" is treated as a path, which must be relative to the repository regardless of the CWD.  Absolute paths and paths containing ".." are rejected.  A directory in the top of the repository therefore needs a trailing slash, as QA/ is a directory and QA is a package.
+
+An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
 ## --isolated-namespace or --defer &lt;Package or Namespace&gt;
 
 Compile modules under NAMESPACE after all others and throw an exception if they were already loaded by other code.
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
+
+## --name <Name for the generated script>
+
+Suffix for the generated script that is compile checked.
+
+If the --repository dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
 
 ## --quietly-fake-missing-cpan
 
@@ -95,3 +111,7 @@ It is common for the first few packages to take a disproportionate amount of tim
 ## --help -?
 
 This help text
+
+## --man
+
+The full documentation, including the description

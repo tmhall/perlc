@@ -1,0 +1,78 @@
+package MyCompileCheck::CLI;
+
+use strict;
+use warnings;
+
+use Pod::Usage qw(pod2usage);
+use Moose;
+
+with 'MooseX::Getopt';
+
+use namespace::autoclean;
+
+has 'ignore' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => ['Getopt'],
+    documentation => 'Ignore the specified file, directory, package, or namespace.',
+);
+
+has 'name' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => ['Getopt'],
+    documentation => 'Suffix for the generated script that is compile checked.',
+);
+
+has 'repository' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => ['Getopt'],
+    cmd_aliases   => [qw(lib dir)],
+    documentation => 'The lib directory to compile check.',
+);
+
+has 'test_script' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    cmd_flag      => 'test-script',
+    documentation => 'Print the fully qualified path of the generated test script.',
+);
+
+has 'verbose' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    cmd_aliases   => [qw(v)],
+    documentation => 'Print each package name as it is compile checked.',
+);
+
+has 'man' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    documentation => 'Print the full documentation.',
+);
+
+# Show the calling script's full POD for --man, before any other option is acted on
+sub BUILD {
+    my $self = shift;
+
+    pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
+}
+
+# Show the calling script's POD for --help, instead of the generated usage
+sub print_usage_text {
+    my $self = shift;
+
+    pod2usage( -verbose => 1, -exitval => 0 );
+}
+
+1;
+
+__END__
