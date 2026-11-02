@@ -15,8 +15,13 @@ main();
 exit;
 
 sub main {
-    my $perlc_builder = MyCompileCheck->new( argv => [@ARGV] );
+    my $perlc_builder = MyCompileCheck->initialize( argv => [@ARGV] );
     my $test_script   = $perlc_builder->build_test_script();
+
+    if ( $perlc_builder->cli->test_script ) {
+        print $test_script->absolute, "\n";
+        return;
+    }
 
     chdir $test_script->parent;
 
@@ -39,11 +44,31 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 
 =over 4
 
+=item --ignore <file, dir, package or namespace>
+
+Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
+
+Sometimes a directory is for development purposes only is not used by anything.  Therefore it is reasonable to skip it entirely.
+
+Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
+
+To specify a namespace simply suffix the package with "::" to indicate a wildcard.  This covers the packages beneath it, but not the package of the same name, so Foo::Bar:: skips Foo::Bar::Baz but not Foo::Bar.
+
+Anything containing a "/" or ending in ".pm" is treated as a path, which must be relative to the repository regardless of the CWD.  Absolute paths and paths containing ".." are rejected.  A directory in the top of the repository therefore needs a trailing slash, as QA/ is a directory and QA is a package.
+
+An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
+
 =item --repository, --lib, --dir <directory>
 
 The lib directory to compile check.
 
 This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the repository.
+
+=item --test-script
+
+Print the fully qualified path of the generated test script.
+
+The compile check is not run, so the script can be run or debugged by hand, such as with perl -d.
 
 =item --verbose -v
 

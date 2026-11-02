@@ -6,15 +6,15 @@ use warnings;
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use File::Find qw(find);
+use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
-use Moose;
 
 use MyCompileCheck::CLI;
+use MyCompileCheck::RelativeFile;
 use MyCompileCheck::Util qw(
     natural_sort_cmp
     perl_file_to_pkg
-    perl_pkg_to_file
 );
 
 use namespace::autoclean;
@@ -34,6 +34,11 @@ has 'argv' => (
 has 'cli' => (
     is      => 'rw',
     default => undef,,
+);
+
+has 'is_ignored_file' => (
+    is      => 'ro',
+    default => sub { {} },
 );
 
 has 'tempdir_path' => (
@@ -74,9 +79,8 @@ sub build_test_script {
 
     $self->purge_old_generated_perlc_scripts;
     $self->process_configuration;
-    $self->choose_script_name;
 
-    my $fh = $self->test_script_fh;
+    my $fh = $self->open_test_script;
 
     $fh->print(<<"EoHEADER");
 #!/usr/bin/env perl
@@ -94,7 +98,7 @@ use @{[ __PACKAGE__ ]};
 
 my \$perlc;
 BEGIN {
-    \$perlc = @{[ __PACKAGE__ ]}->new(
+    \$perlc = @{[ __PACKAGE__ ]}->initialize(
         repository => @{[ pp( $self->repository_path->realpath->stringify ) ]},
         argv       => @{[ pp( $self->argv ) ]},
     );
@@ -110,8 +114,11 @@ EoHEADER
         {   preprocess => sub {
                 my @files_and_dirs = @_;
 
-                # Additional Filtering based off of Package naming convensions
+                # Filtering based off of Package naming convensions
                 @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
+
+                # Skipping a directory/namespace here also skips everything beneath it
+                @files_and_dirs = grep { !$self->is_ignored_file->{"$File::Find::dir/$_"} } @files_and_dirs;
 
                 return sort { natural_sort_cmp( $a, $b ) } @files_and_dirs;
             },
@@ -160,6 +167,9 @@ sub process_configuration {
     }
 
     $self->process_custom_argv;
+
+    $self->process_ignores;
+
 }
 
 sub determine_repository {
@@ -252,34 +262,53 @@ sub process_custom_argv {
     return;
 }
 
-sub script_name_from_branch {
+# A relative --repository depends on the cwd, so this must run before changing directory.
+sub process_ignores {
+    my $self = shift;
+
+    for my $ignore ( @{ $self->cli->ignore } ) {
+        my $relative_file = MyCompileCheck::RelativeFile->new(
+            option => '--ignore',
+            value  => $ignore,
+        );
+
+        if ( !$relative_file->exists ) {
+            pod2usage(
+                -msg     => "--ignore $ignore does not match anything in @{[ $self->repository_path ]}",
+                -verbose => 0,
+            );
+        }
+
+        $self->is_ignored_file->{ './' . $relative_file->file } = 1;
+    }
+
+    return;
+}
+
+sub determine_script_suffix {
     my $self = shift;
 
     return if !$self->repository_path->sibling('.git')->exists;
 
-    my $branch_name = $self->repository_path->parent->basename;
-
-    my $test_script = $self->tempdir_path->child("perlc_${branch_name}.pl");
-
-    my $fh;
-
-    if ( !open $fh, '>', $test_script ) {
-        # This is to handle the case of multiple users sharing the same box.  (unlikely)
-        warn "Unable to open $test_script: $!\n";
-        warn "Using a random filename instead\n";
-        return;
-    }
-
-    $self->test_script_path($test_script);
-    $self->test_script_fh($fh);
-
-    return 1;
+    return $self->repository_path->parent->basename;
 }
 
-sub choose_script_name {
+sub open_test_script {
     my $self = shift;
 
-    return if $self->script_name_from_branch;
+    if ( my $suffix = $self->determine_script_suffix ) {
+        my $test_script = $self->tempdir_path->child("perlc_${suffix}.pl");
+
+        if ( open my $fh, '>', $test_script ) {
+            $self->test_script_path($test_script);
+            $self->test_script_fh($fh);
+            return $fh;
+        }
+
+        # This could be caused by multiple users sharing the same box.  (unlikely)
+        warn "Unable to open $test_script: $!\n";
+        warn "Using a random filename instead\n";
+    }
 
     # Let's go random
     my $script_name = $self->tempdir_path->tempfile(
@@ -291,7 +320,7 @@ sub choose_script_name {
     $self->test_script_path($script_name);
     $self->test_script_fh( $script_name->openw );
 
-    return 1;
+    return $self->test_script_fh;
 }
 
 sub lib_for_this_package {

@@ -70,13 +70,23 @@ Sometimes a directory is for development purposes only is not used by anything. 
 
 Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
 
-To specify a namespace simply suffix the package with "::" to indicate a wildcard.
+To specify a namespace simply suffix the package with "::" to indicate a wildcard.  This covers the packages beneath it, but not the package of the same name, so Foo::Bar:: skips Foo::Bar::Baz but not Foo::Bar.
+
+Anything containing a "/" or ending in ".pm" is treated as a path, which must be relative to the repository regardless of the CWD.  Absolute paths and paths containing ".." are rejected.  A directory in the top of the repository therefore needs a trailing slash, as QA/ is a directory and QA is a package.
+
+An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
 ## --isolated-namespace or --defer &lt;Package or Namespace&gt;
 
 Compile modules under NAMESPACE after all others and throw an exception if they were already loaded by other code.
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
+
+## --name <Name for the generated script>
+
+Suffix for the generated script that is compile checked.
+
+If the --library dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
 
 ## --quietly-fake-missing-cpan
 

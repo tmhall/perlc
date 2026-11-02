@@ -10,12 +10,29 @@ with 'MooseX::Getopt';
 
 use namespace::autoclean;
 
+has 'ignore' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => ['Getopt'],
+    documentation => 'Ignore the specified file, directory, package, or namespace.',
+);
+
 has 'repository' => (
     is            => 'ro',
     isa           => 'Str',
     traits        => ['Getopt'],
     cmd_aliases   => [qw(lib dir)],
     documentation => 'The lib directory to compile check.',
+);
+
+has 'test_script' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    cmd_flag      => 'test-script',
+    documentation => 'Print the fully qualified path of the generated test script.',
 );
 
 has 'verbose' => (
