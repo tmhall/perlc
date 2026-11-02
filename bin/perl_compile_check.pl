@@ -48,7 +48,7 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
 
-Sometimes a directory is for development purposes only is not used by anything.  Therefore it is reasonable to skip it entirely.
+Sometimes a directory is for development purposes only and is not used by anything.  Therefore it is reasonable to skip it entirely.
 
 Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
 
