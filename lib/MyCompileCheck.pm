@@ -11,6 +11,8 @@ use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 use Moose;
 
+use MyCompileCheck::Util qw(natural_sort_cmp perl_file_to_pkg perl_pkg_to_file);
+
 use namespace::autoclean;
 
 my $PERLCRC_BASENAME = '.perlcrc';
@@ -67,12 +69,8 @@ sub build_test_script {
     my $self = shift;
 
     $self->purge_old_generated_perlc_scripts;
-    $self->process_argv;
-    $self->determine_repository;
-    $self->process_custom_argv;
+    $self->process_configuration;
     $self->choose_script_name;
-
-    print $self->test_script_path, "\n";
 
     my $fh = $self->test_script_fh;
 
@@ -106,35 +104,30 @@ EoHEADER
 
     find(
         {   preprocess => sub {
-                my @files = @_;
+                my @files_and_dirs = @_;
 
                 # Additional Filtering based off of Package naming convensions
-                @files = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files;
+                @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
 
-                return sort {
-                    # Natural Sort Numbers - Convenient for Soap Versions
-                    s{(?<!\d)(?=(\d+))}{
-                    '0' x (8 - length $1)
-                }eg for local ( $a, $b ) = ( $a, $b );
-
-                    $a cmp $b;
-                } @files;
+                return sort { natural_sort_cmp( $a, $b ) } @files_and_dirs;
             },
             wanted => sub {
-                return if -d;
+                my $pkg = perl_file_to_pkg($File::Find::name);
 
-                my $pkg = $File::Find::name;
+                return if $pkg eq '';
 
-                $pkg =~ s{^\./}{}  or return;
-                $pkg =~ s{\.pm$}{} or return;
-                $pkg =~ s{/}{::}g;
+                my $line
+                    = -d
+                    ? qq{BEGIN { \$perlc->on_namespace_start(@{[ pp( $pkg ) ]}); }\n}
+                    : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
 
-                $fh->print(qq{BEGIN { \$perlc->preprocess_use(); } use $pkg (); BEGIN { \$perlc->postprocess_use(); }\n});
+                $fh->print($line);
             },
         },
         '.'
     );
 
+    return $self->test_script_path;
 }
 
 sub purge_old_generated_perlc_scripts {
@@ -148,6 +141,20 @@ sub purge_old_generated_perlc_scripts {
     }
 
     return;
+}
+
+sub process_configuration {
+    my $self = shift;
+
+    $self->process_argv;
+
+    if ( $self->repository ) {
+        $self->repository_path( path( $self->repository ) );
+    } else {
+        $self->determine_repository;
+    }
+
+    $self->process_custom_argv;
 }
 
 sub process_argv {
@@ -296,28 +303,6 @@ sub lib_for_this_package {
     return path(__FILE__)->parent( scalar( split '::', __PACKAGE__ ) )->realpath->stringify;
 }
 
-sub scan_repository {
-    my $self = shift;
-
-    return;
-}
-
-sub filter_dir_files {
-    my $self  = shift;
-    my %args  = @_;
-    my $dir   = delete $args{dir};
-    my $files = delete $args{files};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-}
-
-sub write_script {
-    my $self = shift;
-
-    return;
-}
-
 sub setup_test_script {
     my $self = shift;
 
@@ -337,7 +322,15 @@ sub used_pkg_at_line {
     return $pkgname;
 }
 
-sub preprocess_use {
+sub on_setup {
+    my $self = shift;
+}
+
+sub on_namespace_start {
+    my $self = shift;
+}
+
+sub on_preprocess_use {
     my $self = shift;
 
     # Display the title
@@ -348,17 +341,17 @@ sub preprocess_use {
     }
 }
 
-sub postprocess_use {
-    my  $self = shift;
+sub on_postprocess_use {
+    my $self = shift;
 
     # Verify use strict
     my $pkgname = $self->used_pkg_at_line();
 
     ( my $file = $pkgname . '.pm' ) =~ s{::}{/}g;
 
-    die "Package not loaded $pkgname\n" . pp(\%INC) if !$INC{$file};
+    die "Package not loaded $pkgname\n" . pp( \%INC ) if !$INC{$file};
 
-#    print STDERR "        warning: no strict in $pkgname\n" if !$has_strict{ $INC{$file} };
+    #    print STDERR "        warning: no strict in $pkgname\n" if !$has_strict{ $INC{$file} };
 }
 
 1;

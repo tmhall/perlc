@@ -18,11 +18,11 @@ exit;
 
 sub main {
     my $perlc_builder = MyCompileCheck->new( argv => [@ARGV] );
-    $perlc_builder->build_test_script();
+    my $test_script   = $perlc_builder->build_test_script();
 
-    chdir $perlc_builder->test_script_path->parent;
+    chdir $test_script->parent;
 
-    exec 'perl', '-wc', $perlc_builder->test_script_path->basename;
+    exec 'perl', '-wc', $test_script->basename;
 }
 
 1;
