@@ -6,8 +6,6 @@ use strict;
 use warnings;
 
 use FindBin qw($Bin);
-use Getopt::Long qw(GetOptions);
-use Pod::Usage qw(pod2usage);
 
 use lib "$Bin/../lib";
 
@@ -43,7 +41,9 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 
 =item --repository, --lib, --dir <directory>
 
-The lib directory to compile check.  This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the repository.
+The lib directory to compile check.
+
+This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the repository.
 
 =item --verbose
 

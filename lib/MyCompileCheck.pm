@@ -6,12 +6,16 @@ use warnings;
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use File::Find qw(find);
-use Getopt::Long qw(GetOptions);
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 use Moose;
 
-use MyCompileCheck::Util qw(natural_sort_cmp perl_file_to_pkg perl_pkg_to_file);
+use MyCompileCheck::CLI;
+use MyCompileCheck::Util qw(
+    natural_sort_cmp
+    perl_file_to_pkg
+    perl_pkg_to_file
+);
 
 use namespace::autoclean;
 
@@ -27,15 +31,15 @@ has 'argv' => (
     default => undef,
 );
 
+has 'cli' => (
+    is      => 'rw',
+    default => undef,,
+);
+
 has 'tempdir_path' => (
     is      => 'ro',
     lazy    => 1,
     default => sub { Path::Tiny->tempfile()->parent },
-);
-
-has 'opt_repository' => (
-    is      => 'rw',
-    default => undef,
 );
 
 has 'repository_path' => (
@@ -146,7 +150,8 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    $self->process_argv;
+    my $cli = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
+    $self->cli($cli);
 
     if ( $self->repository ) {
         $self->repository_path( path( $self->repository ) );
@@ -157,18 +162,10 @@ sub process_configuration {
     $self->process_custom_argv;
 }
 
-sub process_argv {
-    my $self = shift;
-
-    GetOptions( 'repository|lib|dir=s' => \my $opt_repository );
-
-    $self->opt_repository($opt_repository);
-}
-
 sub determine_repository {
     my $self = shift;
 
-    if ( my $repository = $self->opt_repository ) {
+    if ( my $repository = $self->cli->repository ) {
         my $repo_path = path($repository);
 
         if ( !$repo_path->exists ) {
@@ -306,6 +303,8 @@ sub lib_for_this_package {
 sub setup_test_script {
     my $self = shift;
 
+    $self->process_configuration();
+
     return;
 }
 
@@ -334,7 +333,7 @@ sub on_preprocess_use {
     my $self = shift;
 
     # Display the title
-    if (1) {
+    if ( $self->cli->verbose ) {
         my $pkgname = $self->used_pkg_at_line();
 
         print "    $pkgname\n";
