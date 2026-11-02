@@ -44,6 +44,21 @@ has 'verbose' => (
     documentation => 'Print each package name as it is compile checked.',
 );
 
+has 'man' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    documentation => 'Print the full documentation.',
+);
+
+# Show the calling script's full POD for --man, before any other option is acted on
+sub BUILD {
+    my $self = shift;
+
+    pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
+}
+
 # Show the calling script's POD for --help, instead of the generated usage
 sub print_usage_text {
     my $self = shift;

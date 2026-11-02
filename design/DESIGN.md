@@ -111,3 +111,7 @@ It is common for the first few packages to take a disproportionate amount of tim
 ## --help -?
 
 This help text
+
+## --man
+
+The full documentation, including the description

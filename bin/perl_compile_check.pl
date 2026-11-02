@@ -80,6 +80,10 @@ It is common for the first few packages to take a disproportionate amount of tim
 
 This help text
 
+=item --man
+
+The full documentation, including the description below
+
 =back
 
 =head1 DESCRIPTION
