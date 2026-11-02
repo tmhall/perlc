@@ -16,7 +16,11 @@ This script creates a startup file that uses all modules in a code base so that 
 
 ## --config-delete
 
-Delete the saved configuration, whether for the whole repository or for a specific --config-opiton
+Delete the saved configuration, whether for the whole repository or for a specific --config-option
+
+## --config-description &lt;description&gt;
+
+The description of the specified --config-option that is returned by --config-list.
 
 ## --config-list
 
@@ -62,9 +66,11 @@ Whenever an faked module is used during compile check, we will output a warning.
 
 Ignore the specified file, directory, package, or namespace.
 
-Sometimes a package performs operations during compile time, so we do not want to load it.  Additionally, a directory can be create for development purposes that we do not want scanned at all.  Therefore this enables us to skip those files and directories.
+Sometimes a directory is for development purposes only is not used by anything.  Therefore it is reasonable to skip it entirely.
 
-To specify a namespace simply suffix the package with "::".
+Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
+
+To specify a namespace simply suffix the package with "::" to indicate a wildcard.
 
 ## --isolated-namespace or --defer &lt;Package or Namespace&gt;
 
