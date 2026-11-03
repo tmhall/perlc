@@ -8,13 +8,16 @@ use Moose;
 
 with 'MooseX::Getopt';
 
+use MyCompileCheck::Meta::Attribute::Trait::Plugin;
+
 use namespace::autoclean;
 
 has 'env_override_cmd' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => ['Getopt'],
+    traits        => [qw(Getopt Plugin)],
+    plugin_module => 'MyCompileCheck::Plugin::EnvOverrideCmd',
     cmd_flag      => 'env-override-cmd',
     documentation => 'A command that prints a json hash of key/value pairs to set in %ENV.',
 );
@@ -23,7 +26,8 @@ has 'env_override_json' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => ['Getopt'],
+    traits        => [qw(Getopt Plugin)],
+    plugin_module => 'MyCompileCheck::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
     documentation => 'A json hash of key/value pairs to set in %ENV.',
 );
@@ -72,7 +76,8 @@ has 'verbose' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => ['Getopt'],
+    traits        => [qw(Getopt Plugin)],
+    plugin_module => 'MyCompileCheck::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
     documentation => 'Print each package name as it is compile checked.',
 );
@@ -84,6 +89,16 @@ has 'man' => (
     traits        => ['Getopt'],
     documentation => 'Print the full documentation.',
 );
+
+# The options that are implemented as plugins, sorted by name
+sub plugin_attributes {
+    my $self = shift;
+
+    return
+        sort { $a->name cmp $b->name }
+        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Plugin') }
+        $self->meta->get_all_attributes;
+}
 
 # Show the calling script's full POD for --man, before any other option is acted on
 sub BUILD {
