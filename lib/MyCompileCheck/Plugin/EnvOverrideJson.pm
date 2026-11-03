@@ -20,12 +20,13 @@ has 'env_overrides' => (
 
 # Validate as each json hash is added, so a bad option fails before the test script is built
 around 'add_config' => sub {
-    my ( $orig, $self, $json ) = @_;
+    my ( $orig, $self, $config ) = @_;
 
+    my $json      = $self->json_for_config($config);
     my $overrides = eval { decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
-        pod2usage( -msg => "--env-override-json $json must be a json hash", -verbose => 0 );
+        pod2usage( -msg => "@{[ $self->option ]} $config must @{[ $self->json_hash_requirement ]}", -verbose => 0 );
     }
 
     for my $key ( sort keys %$overrides ) {
@@ -33,7 +34,7 @@ around 'add_config' => sub {
 
         if ( ref $value ) {
             pod2usage(
-                -msg     => "--env-override-json $key must be a string, number, or null",
+                -msg     => "@{[ $self->option ]} $key must be a string, number, or null",
                 -verbose => 0,
             );
         }
@@ -41,8 +42,25 @@ around 'add_config' => sub {
         $self->env_overrides->{$key} = $value;
     }
 
-    return $self->$orig($json);
+    return $self->$orig($config);
 };
+
+# The command line option, used in error messages
+sub option {
+    return '--env-override-json';
+}
+
+# What the config must be, used in error messages
+sub json_hash_requirement {
+    return 'be a json hash';
+}
+
+# The config is the json hash itself
+sub json_for_config {
+    my ( $self, $config ) = @_;
+
+    return $config;
+}
 
 # Set %ENV before any package is used
 sub on_setup {

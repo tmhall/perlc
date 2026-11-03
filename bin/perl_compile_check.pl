@@ -44,6 +44,18 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 
 =over 4
 
+=item --env-override-cmd <script>
+
+Same as --env-override-json, except that it invokes a command to get the json hash of ENV overrides.  Can be specified multiple times, and a later command wins for the same key.
+
+    --env-override-cmd './bin/testdb_env.sh --readonly'
+
+The command is run by the shell from the repository directory, so relative paths are relative to the repository regardless of the CWD.  Its STDERR is passed through, and a non-zero exit status is an error.
+
+The command is run when the test script is built and again when it starts, so running it by hand from --test-script picks up the current output.
+
+When the same key is set by both, --env-override-json wins over --env-override-cmd.
+
 =item --env-override-json <json hash>
 
 Specific key/value pairs to set in the %ENV hash to result on a configuration change.  Can be specified multiple times, and a later value for the same key wins.
