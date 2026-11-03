@@ -11,6 +11,7 @@ use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 
 use MyCompileCheck::CLI;
+use MyCompileCheck::Perlcrc;
 use MyCompileCheck::RelativeFile;
 use MyCompileCheck::Util qw(
     natural_sort_cmp
@@ -19,8 +20,6 @@ use MyCompileCheck::Util qw(
 );
 
 use namespace::autoclean;
-
-my $PERLCRC_BASENAME = '.perlcrc';
 
 has 'repository' => (
     is      => 'rw',
@@ -32,9 +31,21 @@ has 'argv' => (
     default => undef,
 );
 
-has 'cli' => (
+# As given on the command line
+has 'cli_initial' => (
     is      => 'rw',
-    default => undef,,
+    default => undef,
+);
+
+# The command line with the defaults saved in the .perlcrc added
+has 'cli_final' => (
+    is      => 'rw',
+    default => undef,
+);
+
+has 'repository_path' => (
+    is      => 'rw',
+    default => undef,
 );
 
 has 'is_ignored_file' => (
@@ -57,16 +68,6 @@ has 'tempdir_path' => (
     is      => 'ro',
     lazy    => 1,
     default => sub { Path::Tiny->tempfile()->parent },
-);
-
-has 'repository_path' => (
-    is      => 'rw',
-    default => undef,
-);
-
-has 'perlcrc_path' => (
-    is      => 'rw',
-    default => undef,
 );
 
 has 'test_script_path' => (
@@ -168,14 +169,20 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    my $cli = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
-    $self->cli($cli);
+    my $cli_initial = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
+    $self->cli_initial($cli_initial);
 
     if ( $self->repository ) {
         $self->repository_path( path( $self->repository ) );
     } else {
         $self->determine_repository;
     }
+
+    my $perlcrc = MyCompileCheck::Perlcrc->instance;
+
+    $perlcrc->process_config_list_and_delete;
+
+    $self->cli_final( $cli_initial->add_savable( $perlcrc->default ) );
 
     $self->process_custom_argv;
 
@@ -185,12 +192,15 @@ sub process_configuration {
     $self->process_ignores;
 
     $self->process_plugins();
+
+    # Done last so that other options are validated before adding them to the saved configuration.
+    $perlcrc->process_config_add;
 }
 
 sub determine_repository {
     my $self = shift;
 
-    if ( my $repository = $self->cli->repository ) {
+    if ( my $repository = $self->cli_initial->repository ) {
         my $repo_path = path($repository);
 
         if ( !$repo_path->exists ) {
@@ -248,7 +258,7 @@ sub get_cwd_repos {
     my $dir = Path::Tiny->cwd();
 
     while (1) {
-        if ( my @cwd_repos = grep { $_->child($PERLCRC_BASENAME)->exists } $dir->children ) {
+        if ( my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children ) {
             return @cwd_repos;
         }
 
@@ -266,7 +276,7 @@ sub get_cwd_repos {
 sub get_inc_repos {
     my $self = shift;
 
-    my @inc_repos = grep { $_->child($PERLCRC_BASENAME)->exists } map { path($_) } @INC;
+    my @inc_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } map { path($_) } @INC;
 
     return @inc_repos;
 }
@@ -281,7 +291,7 @@ sub process_custom_argv {
 sub process_ignores {
     my $self = shift;
 
-    for my $ignore ( @{ $self->cli->ignore } ) {
+    for my $ignore ( @{ $self->cli_final->ignore } ) {
         my $relative_file = MyCompileCheck::RelativeFile->new(
             option => '--ignore',
             value  => $ignore,
@@ -303,9 +313,9 @@ sub process_ignores {
 sub process_plugins {
     my $self = shift;
 
-    for my $attr ( $self->cli->plugin_attributes ) {
+    for my $attr ( $self->cli_final->plugin_attributes ) {
         my $module = $attr->plugin_module;
-        my $value  = $attr->get_value( $self->cli );
+        my $value  = $attr->get_value( $self->cli_final );
 
         if ( ref $value eq 'ARRAY' ) {
             for my $config (@$value) {
@@ -316,7 +326,7 @@ sub process_plugins {
         }
     }
 
-    for my $plugin_arg ( @{ $self->cli->plugin } ) {
+    for my $plugin_arg ( @{ $self->cli_final->plugin } ) {
         my ( $module, $config ) = split /=/, $plugin_arg, 2;
 
         $self->process_plugin( $module, $config );
@@ -351,7 +361,7 @@ sub process_plugin {
 sub determine_script_suffix {
     my $self = shift;
 
-    if ( defined( my $name = $self->cli->name ) ) {
+    if ( defined( my $name = $self->cli_final->name ) ) {
         # The name becomes part of a filename in the shared tempdir, so keep it to a single plain component
         if ( $name !~ /\A[\w.-]+\z/ ) {
             pod2usage(
