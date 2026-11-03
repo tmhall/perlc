@@ -27,9 +27,11 @@ sub perl_file_to_pkg {
     my $pkg = my $file = shift;
 
     $pkg =~ s{\A\.(?:/|\z)}{};
-    # The repository root is not a namespace
-    $pkg =~ s{\.pm\z}{} or $pkg =~ s{[/]*\z}{/} if $pkg ne '';
-    $pkg =~ s{/}{::}g;
+
+    if ( $pkg ne '' ) {
+        $pkg =~ s{\.pm\z}{} or $pkg =~ s{[/]*\z}{/};
+        $pkg =~ s{/}{::}g;
+    }
 
     return $pkg;
 }
