@@ -64,6 +64,14 @@ Suffix for the generated script that is compile checked.  It may only contain le
 
 If the --repository dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
 
+=item --plugin <Module=Optional String Configuration>
+
+Add a Plugin to the compile check script.
+
+It should implement any of the following hooks: on_setup, on_namespace_start, on_preprocess_use, on_postprocess_use.
+
+The plugin architecture is also how many of the hardcoded features in perl_compile_check are implemented.
+
 =item --repository, --lib, --dir <directory>
 
 The lib directory to compile check.

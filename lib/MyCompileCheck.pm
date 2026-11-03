@@ -6,6 +6,7 @@ use warnings;
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use File::Find qw(find);
+use Module::Runtime qw(module_notional_filename use_module);
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
@@ -15,11 +16,17 @@ use MyCompileCheck::RelativeFile;
 use MyCompileCheck::Util qw(
     natural_sort_cmp
     perl_file_to_pkg
+    perl_pkg_to_file
 );
 
 use namespace::autoclean;
 
 my $PERLCRC_BASENAME = '.perlcrc';
+
+# Hardcoded options that are implemented as plugins
+my %PLUGIN_FOR_OPTION = (    #
+    verbose => 'MyCompileCheck::Plugin::Verbose',
+);
 
 has 'repository' => (
     is      => 'rw',
@@ -39,6 +46,12 @@ has 'cli' => (
 has 'is_ignored_file' => (
     is      => 'ro',
     default => sub { {} },
+);
+
+# The plugin singletons, in the order their hooks are called
+has 'plugins' => (
+    is      => 'ro',
+    default => sub { [] },
 );
 
 has 'tempdir_path' => (
@@ -92,7 +105,6 @@ use warnings;
 use autodie;
 
 use lib @{[ pp( $self->lib_for_this_package ) ]};
-use lib @{[ pp( $self->repository_path->realpath->stringify ) ]};
 
 use @{[ __PACKAGE__ ]};
 
@@ -168,8 +180,12 @@ sub process_configuration {
 
     $self->process_custom_argv;
 
+    # Load the repo into INC so that custom plugins can be used.
+    lib->import( $self->repository_path->realpath->stringify );
+
     $self->process_ignores;
 
+    $self->process_plugins();
 }
 
 sub determine_repository {
@@ -285,6 +301,41 @@ sub process_ignores {
     return;
 }
 
+sub process_plugins {
+    my $self = shift;
+
+    my @plugin_args = (    #
+        ( map { $PLUGIN_FOR_OPTION{$_} } grep { $self->cli->$_ } sort keys %PLUGIN_FOR_OPTION ),
+        @{ $self->cli->plugin },
+    );
+
+    my %instance_for_plugin;
+
+    for my $plugin_arg (@plugin_args) {
+        my ( $module, $config ) = split /=/, $plugin_arg, 2;
+
+        my $plugin = $instance_for_plugin{$module} ||= do {
+            my $file = perl_pkg_to_file($module);
+            eval { require $file };
+
+            if ($@) {
+                pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
+            }
+
+            my $instance = $module->instance;
+
+            push @{ $self->plugins }, $instance;
+
+            $instance;
+        };
+
+        $plugin->add_config($config) if defined $config;
+    }
+
+    return;
+}
+
+
 sub determine_script_suffix {
     my $self = shift;
 
@@ -348,6 +399,19 @@ sub setup_test_script {
 
     $self->process_configuration();
 
+    $self->on_setup();
+
+    return;
+}
+
+# Call the hook on each plugin that implements it
+sub dispatch_hook {
+    my ( $self, $hook, @args ) = @_;
+
+    for my $plugin ( grep { $_->can($hook) } @{ $self->plugins } ) {
+        $plugin->$hook(@args);
+    }
+
     return;
 }
 
@@ -366,21 +430,23 @@ sub used_pkg_at_line {
 
 sub on_setup {
     my $self = shift;
+
+    $self->dispatch_hook('on_setup');
 }
 
 sub on_namespace_start {
-    my $self = shift;
+    my ( $self, $namespace ) = @_;
+
+    $self->dispatch_hook( 'on_namespace_start', $namespace );
 }
 
+# The package is found here, as used_pkg_at_line depends on being called from the test script
 sub on_preprocess_use {
     my $self = shift;
 
-    # Display the title
-    if ( $self->cli->verbose ) {
-        my $pkgname = $self->used_pkg_at_line();
+    my $pkgname = $self->used_pkg_at_line();
 
-        print "    $pkgname\n";
-    }
+    $self->dispatch_hook( 'on_preprocess_use', $pkgname );
 }
 
 sub on_postprocess_use {
@@ -394,6 +460,8 @@ sub on_postprocess_use {
     die "Package not loaded $pkgname\n" . pp( \%INC ) if !$INC{$file};
 
     #    print STDERR "        warning: no strict in $pkgname\n" if !$has_strict{ $INC{$file} };
+
+    $self->dispatch_hook( 'on_postprocess_use', $pkgname );
 }
 
 1;

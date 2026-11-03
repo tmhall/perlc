@@ -25,6 +25,14 @@ has 'name' => (
     documentation => 'Suffix for the generated script that is compile checked.',
 );
 
+has 'plugin' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => ['Getopt'],
+    documentation => 'Add a Plugin to the compile check script, as Module=Optional String Configuration.',
+);
+
 has 'repository' => (
     is            => 'ro',
     isa           => 'Str',
