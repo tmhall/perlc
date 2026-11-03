@@ -22,13 +22,6 @@ use namespace::autoclean;
 
 my $PERLCRC_BASENAME = '.perlcrc';
 
-# Hardcoded options that are implemented as plugins
-my %PLUGIN_FOR_OPTION = (    #
-    env_override_cmd  => 'MyCompileCheck::Plugin::EnvOverrideCmd',
-    env_override_json =>'MyCompileCheck::Plugin::EnvOverrideJson',
-    verbose           => 'MyCompileCheck::Plugin::Verbose',
-);
-
 has 'repository' => (
     is      => 'rw',
     default => undef,
@@ -310,9 +303,9 @@ sub process_ignores {
 sub process_plugins {
     my $self = shift;
 
-    for my $option ( sort keys %PLUGIN_FOR_OPTION ) {
-        my $module = $PLUGIN_FOR_OPTION{$option};
-        my $value  = $self->cli->$option;
+    for my $attr ( $self->cli->plugin_attributes ) {
+        my $module = $attr->plugin_module;
+        my $value  = $attr->get_value( $self->cli );
 
         if ( ref $value eq 'ARRAY' ) {
             for my $config (@$value) {
