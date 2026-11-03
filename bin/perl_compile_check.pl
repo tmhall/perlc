@@ -44,6 +44,16 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 
 =over 4
 
+=item --env-override-json <json hash>
+
+Specific key/value pairs to set in the %ENV hash to result on a configuration change.  Can be specified multiple times, and a later value for the same key wins.
+
+    --env-override-json '{"DB_HOST":"testdb","DB_PORT":5432,"DB_READONLY":null}'
+
+Values must be strings, numbers, or null.  A null value deletes the key from %ENV.
+
+The overrides are applied in the generated test script before any package is used, so they also apply when running it by hand from --test-script.
+
 =item --ignore <file, dir, package or namespace>
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.

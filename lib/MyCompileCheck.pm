@@ -6,7 +6,6 @@ use warnings;
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use File::Find qw(find);
-use Module::Runtime qw(module_notional_filename use_module);
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
@@ -25,7 +24,8 @@ my $PERLCRC_BASENAME = '.perlcrc';
 
 # Hardcoded options that are implemented as plugins
 my %PLUGIN_FOR_OPTION = (    #
-    verbose => 'MyCompileCheck::Plugin::Verbose',
+    env_override_json => 'MyCompileCheck::Plugin::EnvOverrideJson',
+    verbose           => 'MyCompileCheck::Plugin::Verbose',
 );
 
 has 'repository' => (
@@ -52,6 +52,11 @@ has 'is_ignored_file' => (
 has 'plugins' => (
     is      => 'ro',
     default => sub { [] },
+);
+
+has 'instance_for_plugin' => (
+    is      => 'ro',
+    default => sub { {} },
 );
 
 has 'tempdir_path' => (
@@ -304,37 +309,50 @@ sub process_ignores {
 sub process_plugins {
     my $self = shift;
 
-    my @plugin_args = (    #
-        ( map { $PLUGIN_FOR_OPTION{$_} } grep { $self->cli->$_ } sort keys %PLUGIN_FOR_OPTION ),
-        @{ $self->cli->plugin },
-    );
+    for my $option ( sort keys %PLUGIN_FOR_OPTION ) {
+        my $module = $PLUGIN_FOR_OPTION{$option};
+        my $value  = $self->cli->$option;
 
-    my %instance_for_plugin;
+        if ( ref $value eq 'ARRAY' ) {
+            for my $config (@$value) {
+                $self->process_plugin( $module, $config );
+            }
+        } elsif ($value) {
+            $self->process_plugin($module);
+        }
+    }
 
-    for my $plugin_arg (@plugin_args) {
+    for my $plugin_arg ( @{ $self->cli->plugin } ) {
         my ( $module, $config ) = split /=/, $plugin_arg, 2;
 
-        my $plugin = $instance_for_plugin{$module} ||= do {
-            my $file = perl_pkg_to_file($module);
-            eval { require $file };
-
-            if ($@) {
-                pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
-            }
-
-            my $instance = $module->instance;
-
-            push @{ $self->plugins }, $instance;
-
-            $instance;
-        };
-
-        $plugin->add_config($config) if defined $config;
+        $self->process_plugin( $module, $config );
     }
 
     return;
 }
 
+sub process_plugin {
+    my ( $self, $module, $config ) = @_;
+
+    my $plugin = $self->instance_for_plugin->{$module} ||= do {
+        my $file = perl_pkg_to_file($module);
+        eval { require $file };
+
+        if ($@) {
+            pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
+        }
+
+        my $instance = $module->instance;
+
+        push @{ $self->plugins }, $instance;
+
+        $instance;
+    };
+
+    $plugin->add_config($config) if defined $config;
+
+    return;
+}
 
 sub determine_script_suffix {
     my $self = shift;
