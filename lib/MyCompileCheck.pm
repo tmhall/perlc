@@ -24,7 +24,8 @@ my $PERLCRC_BASENAME = '.perlcrc';
 
 # Hardcoded options that are implemented as plugins
 my %PLUGIN_FOR_OPTION = (    #
-    env_override_json => 'MyCompileCheck::Plugin::EnvOverrideJson',
+    env_override_cmd  => 'MyCompileCheck::Plugin::EnvOverrideCmd',
+    env_override_json =>'MyCompileCheck::Plugin::EnvOverrideJson',
     verbose           => 'MyCompileCheck::Plugin::Verbose',
 );
 
