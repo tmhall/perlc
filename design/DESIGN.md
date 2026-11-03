@@ -16,7 +16,9 @@ This script creates a startup file that uses all modules in a code base so that 
 
 ## --config-delete
 
-Delete the saved configuration, whether for the whole repository or for a specific --config-option
+Delete the saved configuration, whether for the whole repository or for a specific 
+
+--config-option
 
 ## --config-description &lt;description&gt;
 

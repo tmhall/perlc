@@ -9,6 +9,7 @@ BEGIN {
         natural_sort_cmp
         perl_file_to_pkg
         perl_pkg_to_file
+        shell_quote
     );
 }
 
@@ -43,6 +44,17 @@ sub perl_pkg_to_file {
     $file =~ s{::}{/}g;
 
     return $file;
+}
+
+# Quote for the shell, unless it is plainly safe as is
+sub shell_quote {
+    my $string = shift;
+
+    return $string if $string =~ m{\A[\w./:=,+\@%-]+\z};
+
+    $string =~ s/'/'\\''/g;
+
+    return "'$string'";
 }
 
 1;

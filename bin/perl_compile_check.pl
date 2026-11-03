@@ -18,7 +18,7 @@ sub main {
     my $perlc_builder = MyCompileCheck->initialize( argv => [@ARGV] );
     my $test_script   = $perlc_builder->build_test_script();
 
-    if ( $perlc_builder->cli->test_script ) {
+    if ( $perlc_builder->cli_final->test_script ) {
         print $test_script->absolute, "\n";
         return;
     }
@@ -43,6 +43,30 @@ perl_compile_check.pl - Run perl -c on a constructed startup file
 =head1 OPTIONS
 
 =over 4
+
+=item --config-add
+
+Save the given options as defaults for the repository, then exit without running the compile check.  The saved defaults are applied every time the repository is compile checked.
+
+    --config-add --ignore QA/ --ignore Legacy::
+
+For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
+
+When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override key, and --name on the command line wins over a saved one.
+
+The options are validated before they are saved, such as an --ignore needing to match something.
+
+The configuration is saved in yaml format in the .perlcrc file in the repository directory, with each value of an option that can be given multiple times on its own line.
+
+=item --config-delete
+
+Delete only the given options from the saved defaults, then exit without running the compile check.  Each value must already be saved.
+
+    --config-delete --ignore Legacy::
+
+=item --config-list
+
+List the saved defaults for the repository as command line options, then exit without running the compile check.
 
 =item --env-override-cmd <script>
 
