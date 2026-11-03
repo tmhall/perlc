@@ -10,6 +10,15 @@ with 'MooseX::Getopt';
 
 use namespace::autoclean;
 
+has 'env_override_json' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => ['Getopt'],
+    cmd_flag      => 'env-override-json',
+    documentation => 'A json hash of key/value pairs to set in %ENV.',
+);
+
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
