@@ -19,25 +19,38 @@ use namespace::autoclean;
 # is this object serialized as yaml, which puts each array element on its
 # own line so that the git history of a .perlcrc shows when each was added.
 #
-# A change to the defaults is built as a new CLI object with add_savable or
-# subtract_savable, so that it can be validated before it is saved.
+# Every field is loaded together when the instance is built, and saved
+# together.  A change to the defaults is applied to the default CLI object in
+# place with merge_cli or remove_cli, which validates the command line against
+# it, as the default is savable, and then saved.
 
 my $BASENAME = '.perlcrc';
 
 has 'path' => (
-    is      => 'ro',
-    isa     => 'Path::Tiny',
-    lazy    => 1,
-    default => sub { MyCompileCheck->instance->repository_path->child($BASENAME) },
+    is       => 'ro',
+    isa      => 'Path::Tiny',
+    required => 1,
 );
 
+# Set when the .perlcrc is loaded, along with every other saved field
 has 'default' => (
-    is      => 'ro',
-    isa     => 'MyCompileCheck::CLI',
-    lazy    => 1,
-    builder => '_build_default',
-    writer  => '_set_default',
+    is       => 'ro',
+    isa      => 'MyCompileCheck::CLI',
+    required => 1,
 );
+
+# Every field is loaded from the .perlcrc of the repository when the instance
+# is built, with any given arguments taking precedence.  This is done here
+# rather than in BUILD, which MooseX::Singleton does not call once immutable.
+around BUILDARGS => sub {
+    my ( $orig, $class, @args ) = @_;
+
+    my $args = $class->$orig(@args);
+
+    my $path = $args->{path} // MyCompileCheck->instance->repository_path->child($BASENAME);
+
+    return { %{ $class->_load($path) }, %$args, path => $path };
+};
 
 # True if the directory is a repository
 sub is_in_dir {
@@ -46,36 +59,59 @@ sub is_in_dir {
     return $dir->child($BASENAME)->exists;
 }
 
-# An empty .perlcrc has no defaults
-sub _build_default {
-    my $self = shift;
+# Every field saved in the .perlcrc at $path, keyed by its name.  An empty
+# .perlcrc has nothing saved.
+sub _load {
+    my ( $class, $path ) = @_;
 
-    my $perlcrc = $self->path;
-    my $content = $perlcrc->slurp_utf8;
+    my $fields = $class->_read_fields($path);
+
+    return { default => $class->_load_default( $path, $fields->{default} // {} ) };
+}
+
+# The .perlcrc parsed as a yaml hash of the saved fields
+sub _read_fields {
+    my ( $class, $path ) = @_;
+
+    my $content = $path->slurp_utf8;
+
+    # Empty file
+    if ( $content =~ /\A\s+\z/ ) {
+        return {};
+    }
 
     my $documents = eval { CPAN::Meta::YAML->read_string($content) };
 
     if ( !$documents ) {
         ( my $error = $@ ) =~ s/ at \S+ line \d+\.?\n?\z//;
-        pod2usage( -msg => "$perlcrc is not valid yaml: $error", -verbose => 0 );
+        pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
     }
 
-    my $fields = $content =~ /\S/ ? $documents->[0] : {};
+    my $fields = $documents->[0];
 
-    if ( @$documents > 1 || ref $fields ne 'HASH' || ref( $fields->{default} // {} ) ne 'HASH' ) {
-        pod2usage( -msg => "$perlcrc must be a yaml hash, with default as a yaml hash", -verbose => 0 );
+    if ( @$documents > 1 || ref $fields ne 'HASH' ) {
+        pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
     }
 
-    my $saved = $fields->{default} // {};
+    return $fields;
+}
+
+# The saved defaults, a yaml hash of savable options, as a savable CLI object
+sub _load_default {
+    my ( $class, $path, $saved ) = @_;
+
+    if ( ref $saved ne 'HASH' ) {
+        pod2usage( -msg => "$path must have default as a yaml hash", -verbose => 0 );
+    }
 
     my %attr_for_name = map { $_->name => $_ } MyCompileCheck::CLI->savable_attributes;
 
     for my $name ( sort keys %$saved ) {
         my $attr = $attr_for_name{$name}
-            or pod2usage( -msg => "$perlcrc has default $name, which cannot be saved", -verbose => 0 );
+            or pod2usage( -msg => "$path has default $name, which cannot be saved", -verbose => 0 );
 
         if ( !$attr->type_constraint->check( $saved->{$name} ) ) {
-            pod2usage( -msg => "$perlcrc has an invalid value for default $name", -verbose => 0 );
+            pod2usage( -msg => "$path has an invalid value for default $name", -verbose => 0 );
         }
     }
 
@@ -105,7 +141,8 @@ sub process_config_list_and_delete {
 
     if ( $cli->config_delete ) {
         $self->validate_savable_options('--config-delete');
-        $self->save( $self->default->subtract_savable($cli) );
+        $self->default->remove_cli($cli);
+        $self->save;
         print $self->default->format_savable;
         exit 0;
     }
@@ -140,7 +177,8 @@ sub process_config_add {
     return if !$cli->config_add;
 
     $self->validate_savable_options('--config-add');
-    $self->save( $self->default->add_savable($cli) );
+    $self->default->merge_cli($cli);
+    $self->save;
     print $self->default->format_savable;
     exit 0;
 }
@@ -152,10 +190,9 @@ sub TO_HASH {
     return { default => $self->default->TO_HASH };
 }
 
+# Write every field to the .perlcrc
 sub save {
-    my ( $self, $default ) = @_;
-
-    $self->_set_default($default);
+    my $self = shift;
 
     $self->path->spew_utf8( CPAN::Meta::YAML->new( $self->TO_HASH )->write_string );
 

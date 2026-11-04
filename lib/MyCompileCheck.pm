@@ -182,7 +182,9 @@ sub process_configuration {
 
     $perlcrc->process_config_list_and_delete;
 
-    $self->cli_final( $cli_initial->add_savable( $perlcrc->default ) );
+    # The defaults are merged first, so that the command line replaces a default
+    # scalar, and its array values come after the default ones.
+    $self->cli_final( MyCompileCheck::CLI->new->merge_cli( $perlcrc->default )->merge_cli($cli_initial) );
 
     $self->process_custom_argv;
 
