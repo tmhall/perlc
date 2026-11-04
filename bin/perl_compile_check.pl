@@ -64,9 +64,38 @@ Delete only the given options from the saved defaults, then exit without running
 
     --config-delete --ignore Legacy::
 
+With --config-option, this deletes from that config option instead.  Given only the --config-option, the whole config option is deleted.
+
+    --config-delete --config-option no-soap
+
+=item --config-description <description>
+
+The description of the --config-option, which is shown by --config-list.  Only given with --config-add, and required when the config option is new.  Given without any other options, this changes only the description.
+
+    --config-add --config-option no-soap --config-description 'Skip the Soap modules, which are slow and rarely change'
+
 =item --config-list
 
-List the saved defaults for the repository as command line options, then exit without running the compile check.
+List the saved defaults for the repository as command line options, then exit without running the compile check.  Each config option follows, with its description and its own options indented beneath it.
+
+With --config-option, only that config option is listed.
+
+=item --config-option <custom command line option to trigger configuration>
+
+Sometimes we want to be able to save a specific configuration to be optionally executed.
+
+Some examples of that are sections of the code base to be ignored during compile checking if they are not changed often and take a long time to verify.  Another would be some optional ENV overrides to be able to reconfigure the repo to, for example, point to a testing database.
+
+With --config-add, --config-delete, or --config-list, this acts on the options saved for the custom option rather than on the defaults for the repository.
+
+    --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
+    --config-add --config-option testdb --config-description 'Point to the test db' --env-override-cmd './bin/testdb_env.sh'
+
+The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
+
+    ./perl_compile_check.pl --no-soap --testdb
+
+The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
 =item --env-override-cmd <script>
 
