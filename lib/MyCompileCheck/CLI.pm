@@ -297,11 +297,42 @@ sub BUILD {
     $self->_validate_only_savable if $self->is_savable;
 }
 
-# Show the calling script's POD for --help, instead of the generated usage
+# Show a short summary of the options for --help, from their documentation,
+# leaving the full descriptions to --man
 sub print_usage_text {
-    my $self = shift;
+    my $class = shift;
 
-    pod2usage( -verbose => 1, -exitval => 0 );
+    my @rows;
+
+    for my $attr (
+        sort { $a->insertion_order <=> $b->insertion_order }
+        grep { $_->name ne 'help_flag' }
+        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $_->has_documentation }
+        $class->meta->get_all_attributes
+        )
+    {
+        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+        my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
+
+        my $type = $attr->type_constraint;
+        if ( $type && !$type->is_a_type_of('Bool') ) {
+            $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+        }
+
+        push @rows, [ $flags, $attr->documentation ];
+    }
+
+    push @rows, [ '--help -?', 'Print this summary of the options.' ];
+
+    my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows;
+
+    ( my $script = $0 ) =~ s{.*/}{};
+
+    print "Usage: $script [options]\n\n";
+    printf "    %-*s  %s\n", $width, @$_ for @rows;
+    print "\nRun with --man for the full documentation.\n";
+
+    exit 0;
 }
 
 1;

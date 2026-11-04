@@ -138,7 +138,7 @@ It is common for the first few packages to take a disproportionate amount of tim
 
 =item --help -?
 
-This help text
+A short summary of the options.  Use --man for their full descriptions.
 
 =item --man
 
