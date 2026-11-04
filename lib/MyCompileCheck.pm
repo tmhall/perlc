@@ -179,7 +179,20 @@ sub process_configuration {
         $self->determine_repository;
     }
 
+    # Without a repository, --help can only show the core options
+    MyCompileCheck::CLI->print_help if $cli_initial->help_flag && !$self->repository_path;
+
     my $perlcrc = MyCompileCheck::Perlcrc->instance;
+
+    # Done before anything else is validated, so that --help is shown even
+    # alongside an invalid option
+    if ( $cli_initial->help_flag ) {
+        MyCompileCheck::CLI->print_help(
+            path   => $perlcrc->path,
+            option => { map { $_ => $perlcrc->option->{$_}{description} } keys %{ $perlcrc->option } },
+        );
+    }
+
     $perlcrc->process_config_list_and_delete;
 
     $self->process_custom_argv;
@@ -212,6 +225,15 @@ sub determine_repository {
 
     my @cwd_repos = $self->get_cwd_repos;
     my @inc_repos = $self->get_inc_repos;
+
+    # A unique repository is not required for --help, which then shows only the core options
+    if ( $self->cli_initial->help_flag ) {
+        my @repos = @cwd_repos ? @cwd_repos : @inc_repos;
+
+        $self->repository_path( $repos[0] ) if @repos == 1;
+
+        return;
+    }
 
     if ( @cwd_repos > 1 ) {
         pod2usage(

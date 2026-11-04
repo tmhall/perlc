@@ -337,10 +337,27 @@ sub BUILD {
     $self->_validate_only_savable if $self->is_savable;
 }
 
+# --help is deferred until the repository is known, so that the config options
+# saved in its .perlcrc can be listed with the others.  MooseX::Getopt would
+# otherwise print the usage and exit while parsing the command line, which it
+# only does when given the usage object, so that is dropped and the help_flag
+# is passed through to be acted on by MyCompileCheck process_configuration.
+around _parse_argv => sub {
+    my ( $orig, $class, @args ) = @_;
+
+    my %processed = $class->$orig(@args);
+
+    delete $processed{usage} if $processed{params}{help_flag};
+
+    return %processed;
+};
+
 # Show a short summary of the options for --help, from their documentation,
-# leaving the full descriptions to --man
-sub print_usage_text {
-    my $class = shift;
+# leaving the full descriptions to --man.  The config options saved in the
+# .perlcrc follow, given as a hash of each name to its description, when the
+# repository is known.
+sub print_help {
+    my ( $class, %args ) = @_;
 
     my @rows;
 
@@ -364,12 +381,21 @@ sub print_usage_text {
 
     push @rows, [ '--help -?', 'Print this summary of the options.' ];
 
-    my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows;
+    my $option = $args{option} || {};
+    my @option_rows = map { [ "--$_", $option->{$_} ] } sort keys %$option;
+
+    my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
 
     ( my $script = $0 ) =~ s{.*/}{};
 
     print "Usage: $script [options]\n\n";
     printf "    %-*s  %s\n", $width, @$_ for @rows;
+
+    if (@option_rows) {
+        print "\nConfig options saved in @{[ $args{path} ]}:\n\n";
+        printf "    %-*s  %s\n", $width, @$_ for @option_rows;
+    }
+
     print "\nRun with --man for the full documentation.\n";
 
     exit 0;

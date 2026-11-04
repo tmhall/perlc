@@ -153,7 +153,7 @@ sub _read_fields {
     my $content = $path->slurp_utf8;
 
     # Empty file
-    if ( $content =~ /\A\s+\z/ ) {
+    if ( $content =~ /\A\s*\z/ ) {
         return {};
     }
 
