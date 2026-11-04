@@ -169,6 +169,8 @@ It is common for the first few packages to take a disproportionate amount of tim
 
 A short summary of the options.  Use --man for their full descriptions.
 
+When the repository is known, the config options saved in its .perlcrc are listed after the others, with their descriptions.
+
 =item --man
 
 The full documentation, including the description below
