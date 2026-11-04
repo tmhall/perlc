@@ -6,6 +6,7 @@ use warnings;
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use File::Find qw(find);
+use Getopt::Long ();
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
@@ -179,12 +180,7 @@ sub process_configuration {
     }
 
     my $perlcrc = MyCompileCheck::Perlcrc->instance;
-
     $perlcrc->process_config_list_and_delete;
-
-    # The defaults are merged first, so that the command line replaces a default
-    # scalar, and its array values come after the default ones.
-    $self->cli_final( MyCompileCheck::CLI->new->merge_cli( $perlcrc->default )->merge_cli($cli_initial) );
 
     $self->process_custom_argv;
 
@@ -285,6 +281,46 @@ sub get_inc_repos {
 
 sub process_custom_argv {
     my $self = shift;
+
+    my $perlcrc = MyCompileCheck::Perlcrc->instance;
+
+    # The options not known to the CLI were passed through, so the final check
+    # of the command line is that each is a config option saved in the .perlcrc
+    my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
+    my @given_options;
+    my @warnings;
+
+    my $is_valid = do {
+        local $SIG{__WARN__} = sub { push @warnings, @_ };
+
+        # A parser of its own, as Getopt::Long::Descriptive changes the global config
+        Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )->getoptionsfromarray(
+            \@extra_argv,
+            map {
+                my $name = $_;
+                ( $name => sub { push @given_options, $name } )
+            } sort keys %{ $perlcrc->option }
+        );
+    };
+
+    if ( !$is_valid || @extra_argv ) {
+        my $msg = join '', @warnings;
+        $msg .= "Unknown argument: $_\n" for @extra_argv;
+
+        my @saved = map {"--$_"} sort keys %{ $perlcrc->option };
+        $msg .= "Saved config options: @{[ @saved ? join( ', ', @saved ) : 'none' ]}\n";
+
+        pod2usage( -msg => $msg, -verbose => 0 );
+    }
+
+    # The defaults are merged first, then each config option in the order given,
+    # so that the command line replaces a default scalar, and its array values
+    # come after the default ones.
+    my $cli_final = MyCompileCheck::CLI->new;
+    $cli_final->merge_cli( $perlcrc->default );
+    $cli_final->merge_cli( $perlcrc->option->{$_}{default} ) for @given_options;
+    $cli_final->merge_cli( $self->cli_initial );
+    $self->cli_final($cli_final);
 
     return;
 }

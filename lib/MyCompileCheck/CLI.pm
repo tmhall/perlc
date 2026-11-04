@@ -6,7 +6,10 @@ use warnings;
 use Pod::Usage qw(pod2usage);
 use Moose;
 
-with 'MooseX::Getopt';
+# Unknown options are passed through to extra_argv, as they may be config
+# options saved in the .perlcrc, which is only read once the repository is
+# known.  They are validated by MyCompileCheck process_custom_argv.
+with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
 use MyCompileCheck::Meta::Attribute::Trait::Control;
 use MyCompileCheck::Meta::Attribute::Trait::Plugin;
@@ -42,6 +45,14 @@ has 'config_delete' => (
     documentation => 'Delete the given options from the defaults in the .perlcrc of the repository.',
 );
 
+has 'config_description' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => [qw(Getopt Control)],
+    cmd_flag      => 'config-description',
+    documentation => 'The description of the --config-option, for --config-list.',
+);
+
 has 'config_list' => (
     is            => 'ro',
     isa           => 'Bool',
@@ -49,6 +60,14 @@ has 'config_list' => (
     traits        => [qw(Getopt Control)],
     cmd_flag      => 'config-list',
     documentation => 'List the defaults in the .perlcrc of the repository.',
+);
+
+has 'config_option' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => [qw(Getopt Control)],
+    cmd_flag      => 'config-option',
+    documentation => 'Act on the config saved for this custom option, which applies it when given.',
 );
 
 has 'env_override_cmd' => (
@@ -154,6 +173,27 @@ sub option_name {
     my ( $self, $attr ) = @_;
 
     return $attr->can('has_cmd_flag') && $attr->has_cmd_flag ? $attr->cmd_flag : $attr->name;
+}
+
+# Every name that Getopt::Long recognizes for the options, including the
+# aliases and the negations of the Bool options
+sub getopt_names {
+    my $class = shift;
+
+    my @names;
+
+    for my $attr ( grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') } $class->meta->get_all_attributes ) {
+        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+
+        push @names, @flags;
+
+        my $type = $attr->type_constraint;
+        if ( $type && $type->is_a_type_of('Bool') ) {
+            push @names, map { ( "no$_", "no-$_" ) } @flags;
+        }
+    }
+
+    return @names;
 }
 
 # True if the option was given, rather than left as its default
