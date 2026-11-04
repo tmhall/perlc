@@ -11,7 +11,8 @@ use namespace::autoclean;
 # --config-add.  Add the trait with traits => ['Savable'].  Only options that
 # change the behavior of the compile check should be savable, so not
 # --repository, which is implied by where the .perlcrc is, nor display only
-# options like --verbose.  CLI add_savable and subtract_savable merge only these.
+# options like --verbose.  CLI merge_cli and remove_cli
+# apply only these to the savable defaults.
 Moose::Util::meta_attribute_alias('Savable');
 
 1;

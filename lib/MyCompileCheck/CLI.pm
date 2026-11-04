@@ -196,76 +196,74 @@ sub _validate_only_savable {
     return;
 }
 
-# The savable options given to the right operand of add_savable and
-# subtract_savable.  When the result is savable, the right operand may not be
-# given any other option, except for Control options which are skipped.
-sub _savable_operand_attributes {
+# The command line options given to $other, which merge_cli and remove_cli
+# apply to $self.  When $self is savable, $other may only be given savable
+# options, except for Control options which are skipped, and only the savable
+# options are applied.  Otherwise every option given to $other is applied.
+sub _operand_attributes {
     my ( $self, $other ) = @_;
 
-    $other->_validate_only_savable( allow_control => 1 ) if $self->is_savable;
+    if ( $self->is_savable ) {
+        $other->_validate_only_savable( allow_control => 1 );
 
-    return $other->specified_savable_attributes;
-}
-
-# A new CLI object with the savable options of $other added, keeping whether
-# $self is savable.  The command line takes precedence over the savable
-# defaults, and otherwise $other does.  Arrays are merged, with the values
-# taking precedence last and skipping values already given, and a scalar
-# taking precedence replaces the other.
-sub add_savable {
-    my ( $self, $other ) = @_;
-
-    my ( $under, $over ) = $other->is_savable && !$self->is_savable ? ( $other, $self ) : ( $self, $other );
-
-    my %args;
-
-    for my $attr ( $self->_savable_operand_attributes($other) ) {
-        my $value;
-
-        if ( ref $attr->get_value($other) eq 'ARRAY' ) {
-            my @values     = @{ $attr->get_value($under) };
-            my %is_present = map { $_ => 1 } @values;
-
-            $value = [ @values, grep { !$is_present{$_}++ } @{ $attr->get_value($over) } ];
-        } else {
-            $value = $over->is_specified($attr) ? $attr->get_value($over) : $attr->get_value($under);
-        }
-
-        $args{ $attr->name } = $value;
+        return $other->specified_savable_attributes;
     }
 
-    return $self->meta->clone_object( $self, %args );
+    return
+        sort { $a->name cmp $b->name }
+        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) }
+        $other->meta->get_all_attributes;
 }
 
-# A new CLI object with the savable options of $other removed.  Only the given
-# values are removed, and each must already be given.
-sub subtract_savable {
+# Merge the options given to $other into $self, in place, and return $self.
+# Arrays are merged, with the values of $other after those of $self, skipping
+# values already present, and a scalar given to $other replaces that of $self.
+sub merge_cli {
     my ( $self, $other ) = @_;
 
-    my $clone = $self->meta->clone_object($self);
-
-    for my $attr ( $self->_savable_operand_attributes($other) ) {
+    for my $attr ( $self->_operand_attributes($other) ) {
         my $value = $attr->get_value($other);
 
-        for my $subtract ( ref $value eq 'ARRAY' ? @$value : $value ) {
-            my $present = $attr->get_value($clone);
-            my @values  = ref $present eq 'ARRAY' ? @$present : $clone->is_specified($attr) ? $present : ();
+        if ( ref $value eq 'ARRAY' ) {
+            my @values     = @{ $attr->get_value($self) };
+            my %is_present = map { $_ => 1 } @values;
 
-            if ( !grep { $_ eq $subtract } @values ) {
-                pod2usage( -msg => "--@{[ $self->option_name($attr) ]} $subtract is not saved", -verbose => 0 );
+            $value = [ @values, grep { !$is_present{$_}++ } @$value ];
+        }
+
+        $attr->set_value( $self, $value );
+    }
+
+    return $self;
+}
+
+# Remove the options given to $other from $self, in place, and return $self.
+# Only the given values are removed, and each must already be given to $self.
+sub remove_cli {
+    my ( $self, $other ) = @_;
+
+    for my $attr ( $self->_operand_attributes($other) ) {
+        my $value = $attr->get_value($other);
+
+        for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
+            my $present = $attr->get_value($self);
+            my @values  = ref $present eq 'ARRAY' ? @$present : $self->is_specified($attr) ? $present : ();
+
+            if ( !grep { $_ eq $remove } @values ) {
+                pod2usage( -msg => "--@{[ $self->option_name($attr) ]} $remove is not saved", -verbose => 0 );
             }
 
             if ( ref $present eq 'ARRAY' ) {
-                $attr->set_value( $clone, [ grep { $_ ne $subtract } @values ] );
+                $attr->set_value( $self, [ grep { $_ ne $remove } @values ] );
             } elsif ( $attr->has_default ) {
-                $attr->set_value( $clone, $attr->default($clone) );
+                $attr->set_value( $self, $attr->default($self) );
             } else {
-                $attr->clear_value($clone);
+                $attr->clear_value($self);
             }
         }
     }
 
-    return $clone;
+    return $self;
 }
 
 # The savable options that were given as command line options, one per line
