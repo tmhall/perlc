@@ -162,6 +162,16 @@ has 'verbose' => (
     documentation => 'Print each package name as it is compile checked.',
 );
 
+has 'warn_with_stack_trace' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => [qw(Getopt Plugin)],
+    plugin_module => 'MyCompileCheck::Plugin::WarnWithStackTrace',
+    cmd_flag      => 'warn-with-stack-trace',
+    documentation => 'Trap perl warnings to add a stack trace to them.',
+);
+
 has 'man' => (
     is            => 'ro',
     isa           => 'Bool',
