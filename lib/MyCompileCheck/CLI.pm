@@ -90,6 +90,16 @@ has 'env_override_json' => (
     documentation => 'A json hash of key/value pairs to set in %ENV.',
 );
 
+has 'fake_missing_cpan' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => [qw(Getopt Plugin Savable)],
+    plugin_module => 'MyCompileCheck::Plugin::FakeMissingCpan',
+    cmd_flag      => 'fake-missing-cpan',
+    documentation => 'Fake a missing CPAN package, warning whenever it is used.',
+);
+
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',

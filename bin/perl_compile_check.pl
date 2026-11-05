@@ -119,6 +119,18 @@ Values must be strings, numbers, or null.  A null value deletes the key from %EN
 
 The overrides are applied in the generated test script before any package is used, so they also apply when running it by hand from --test-script.
 
+=item --fake-missing-cpan <Package::Name>
+
+This is a development tool to temporarily ignore the use requirement of a new CPAN Module.
+
+Sometimes pulling the latest code breaks compile checking because of newly introduced CPAN module dependencies.  To avoid breaking a developer's workflow, this option lets someone temporarily fake a missing CPAN module when compile checking their local repository.
+
+Whenever a faked module is used during compile check, we will output a warning.  We only allow a developer to fake a module that is outside of the repository, and not within any of its top level namespaces.  Can be specified multiple times.
+
+    --fake-missing-cpan Some::New::Module
+
+The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated test script before any package is used, so it also applies when running it by hand from --test-script.
+
 =item --ignore <file, dir, package or namespace>
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
