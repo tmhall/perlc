@@ -123,6 +123,18 @@ has 'plugin' => (
     documentation => 'Add a Plugin to the compile check script, as Module=Optional String Configuration.',
 );
 
+# Only changes the display, so it is not savable
+has 'quiet_fake_missing_cpan' => (
+    is               => 'ro',
+    isa              => 'Bool',
+    default          => 0,
+    traits           => [qw(Getopt Plugin)],
+    plugin_module    => 'MyCompileCheck::Plugin::FakeMissingCpan',
+    plugin_attribute => 'quiet',
+    cmd_flag         => 'quiet-fake-missing-cpan',
+    documentation    => 'Silence the warnings when a faked CPAN package is used.',
+);
+
 has 'repository' => (
     is            => 'ro',
     isa           => 'Str',

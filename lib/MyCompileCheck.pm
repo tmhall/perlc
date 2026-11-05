@@ -377,7 +377,12 @@ sub process_plugins {
         my $module = $attr->plugin_module;
         my $value  = $attr->get_value( $self->cli_final );
 
-        if ( ref $value eq 'ARRAY' ) {
+        if ( $attr->has_plugin_attribute ) {
+            if ($value) {
+                my $plugin_attribute = $attr->plugin_attribute;
+                $self->process_plugin($module)->$plugin_attribute($value);
+            }
+        } elsif ( ref $value eq 'ARRAY' ) {
             for my $config (@$value) {
                 $self->process_plugin( $module, $config );
             }
@@ -415,7 +420,7 @@ sub process_plugin {
 
     $plugin->add_config($config) if defined $config;
 
-    return;
+    return $plugin;
 }
 
 sub determine_script_suffix {
