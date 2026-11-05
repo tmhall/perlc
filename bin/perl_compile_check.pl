@@ -159,6 +159,12 @@ It should implement any of the following hooks: on_setup, on_namespace_start, on
 
 The plugin architecture is also how many of the hardcoded features in perl_compile_check are implemented.
 
+=item --quiet-fake-missing-cpan
+
+Silence the warnings that are output whenever a package faked by --fake-missing-cpan is used.  As it only changes what is displayed, it cannot be saved in the .perlcrc.
+
+    --fake-missing-cpan Some::New::Module --quiet-fake-missing-cpan
+
 =item --repository, --lib, --dir <directory>
 
 The lib directory to compile check.
