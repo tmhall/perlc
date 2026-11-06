@@ -97,6 +97,13 @@ sub is_valid_pkg {
     return $self->pkg =~ /\A\w+(?:::\w+)*(?:::)?\z/;
 }
 
+# The last component of file, such as Bar.pm for a package or Bar for a namespace
+sub basename {
+    my $self = shift;
+
+    return path( $self->file )->basename;
+}
+
 sub exists {
     my $self = shift;
 
