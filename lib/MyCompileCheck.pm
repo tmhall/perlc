@@ -502,7 +502,8 @@ sub dispatch_hook {
     return;
 }
 
-sub used_pkg_at_line {
+# The package used at the calling line of the test script
+sub relative_file_at_line {
     my $self = shift;
 
     my ( undef, undef, $linenum ) = caller(1);
@@ -512,7 +513,10 @@ sub used_pkg_at_line {
     my ($pkgname) = $line =~ / use (\S+)/
         or die "Can't find pkg at line $linenum: $line\n";
 
-    return $pkgname;
+    return MyCompileCheck::RelativeFile->new(
+        option => 'use',
+        value  => $pkgname,
+    );
 }
 
 sub on_setup {
@@ -524,28 +528,31 @@ sub on_setup {
 sub on_namespace_start {
     my ( $self, $namespace ) = @_;
 
-    $self->dispatch_hook( 'on_namespace_start', $namespace );
+    my $relative_file = MyCompileCheck::RelativeFile->new(
+        option => 'namespace',
+        value  => $namespace,
+    );
+
+    $self->dispatch_hook( 'on_namespace_start', $relative_file );
 }
 
-# The package is found here, as used_pkg_at_line depends on being called from the test script
+# The package is found here, as relative_file_at_line depends on being called from the test script
 sub on_preprocess_use {
     my $self = shift;
 
-    my $pkgname = $self->used_pkg_at_line();
+    my $relative_file = $self->relative_file_at_line();
 
-    $self->dispatch_hook( 'on_preprocess_use', $pkgname );
+    $self->dispatch_hook( 'on_preprocess_use', $relative_file );
 }
 
 sub on_postprocess_use {
     my $self = shift;
 
-    my $pkgname = $self->used_pkg_at_line();
+    my $relative_file = $self->relative_file_at_line();
 
-    ( my $file = $pkgname . '.pm' ) =~ s{::}{/}g;
+    die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
 
-    die "Package not loaded $pkgname\n" if !$INC{$file};
-
-    $self->dispatch_hook( 'on_postprocess_use', $pkgname );
+    $self->dispatch_hook( 'on_postprocess_use', $relative_file );
 }
 
 1;
