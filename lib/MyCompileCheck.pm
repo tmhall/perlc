@@ -273,21 +273,12 @@ END_OF_MSG
 sub get_cwd_repos {
     my $self = shift;
 
-    my $dir = Path::Tiny->cwd();
+    my $dir = Path::Tiny->cwd;
 
     while (1) {
-        if ( my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children ) {
-            return @cwd_repos;
-        }
-
-        my $parent = $dir->parent;
-
-        if ( $parent->realpath eq $dir->realpath ) {
-            # No change, therefore at root dir
-            return;
-        }
-
-        $dir = $parent;
+        my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children;
+        return @cwd_repos if @cwd_repos || $dir->is_rootdir;
+        $dir = $dir->parent;
     }
 }
 
