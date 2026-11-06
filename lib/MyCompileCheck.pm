@@ -133,7 +133,11 @@ EoHEADER
                 # Skipping a directory/namespace here also skips everything beneath it
                 @files_and_dirs = grep { !$self->is_ignored_file->{"$File::Find::dir/$_"} } @files_and_dirs;
 
-                return sort { natural_sort_cmp( $a, $b ) } @files_and_dirs;
+                my @relative_files
+                    = map { MyCompileCheck::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) }
+                    @files_and_dirs;
+
+                return map { $_->basename } sort { $self->on_sort( $a, $b ) } @relative_files;
             },
             wanted => sub {
                 my $pkg = perl_file_to_pkg($File::Find::name);
@@ -500,6 +504,36 @@ sub dispatch_hook {
     }
 
     return;
+}
+
+# The plugins that implement on_sort, by sort_priority descending.  Plugins of
+# equal priority keep the order they were added.
+sub sort_plugins {
+    my $self = shift;
+
+    my @plugins = grep { $_->can('on_sort') } @{ $self->plugins };
+
+    for my $plugin (@plugins) {
+        confess "Plugin @{[ ref $plugin ]} implements on_sort but not sort_priority\n"
+            if !$plugin->can('sort_priority');
+    }
+
+    my %order_for = map { $plugins[$_] => $_ } 0 .. $#plugins;
+
+    return sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @plugins;
+}
+
+# Compare two MyCompileCheck::RelativeFile within the same directory.  The
+# first plugin to return non-zero decides, else they are naturally sorted.
+sub on_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    for my $plugin ( $self->sort_plugins ) {
+        my $cmp = $plugin->on_sort( $relative_file_a, $relative_file_b );
+        return $cmp if $cmp;
+    }
+
+    return natural_sort_cmp( $relative_file_a->value, $relative_file_b->value );
 }
 
 # The package used at the calling line of the test script

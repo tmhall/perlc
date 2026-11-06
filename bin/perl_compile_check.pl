@@ -155,7 +155,9 @@ If the --repository dir is within a git repo, the branch name will be used as de
 
 Add a Plugin to the compile check script.
 
-It should implement any of the following hooks: on_setup, on_namespace_start, on_preprocess_use, on_postprocess_use.
+It should implement any of the following hooks: on_setup, on_sort, on_namespace_start, on_preprocess_use, on_postprocess_use.
+
+A plugin implementing on_sort( $relative_file_a, $relative_file_b ) must also implement sort_priority, returning a static integer.  The on_sort hooks are called by sort_priority descending, and the first non-zero result decides the order.  A natural sort is the final fallback.
 
 The plugin architecture is also how many of the hardcoded features in perl_compile_check are implemented.
 
