@@ -182,11 +182,7 @@ sub process_configuration {
     my $cli_initial = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    if ( $self->repository ) {
-        $self->repository_path( path( $self->repository ) );
-    } else {
-        $self->determine_repository;
-    }
+    $self->determine_repository;
 
     my $perlcrc = MyCompileCheck::Perlcrc->instance;
 
@@ -211,6 +207,13 @@ sub process_configuration {
 
 sub determine_repository {
     my $self = shift;
+
+    # Given by the generated test script, which already determined it
+    if ( my $repository = $self->repository ) {
+        $self->repository_path( path($repository) );
+
+        return 1;
+    }
 
     if ( my $repository = $self->cli_initial->repository ) {
         my $repo_path = path($repository);
