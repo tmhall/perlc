@@ -32,8 +32,9 @@ has 'config_add' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-add',
+    cmd_synonyms  => [qw(config-save)],
     documentation => 'Save the given options as defaults in the .perlcrc of the repository.',
 );
 
