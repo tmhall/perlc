@@ -3,6 +3,7 @@ package MyCompileCheck::Perlcrc;
 use strict;
 use warnings;
 
+use Carp qw(confess);
 use CPAN::Meta::YAML ();
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
@@ -66,7 +67,12 @@ around BUILDARGS => sub {
 
     my $args = $class->$orig(@args);
 
-    my $path = $args->{path} // MyCompileCheck->instance->repository_path->child($BASENAME);
+    my $path = $args->{path} // do {
+        my $repository_path = MyCompileCheck->instance->repository_path
+            or confess('MyCompileCheck must determine the repository_path before the .perlcrc is loaded');
+
+        $repository_path->child($BASENAME);
+    };
 
     return { %{ $class->_load($path) }, %$args, path => $path };
 };
