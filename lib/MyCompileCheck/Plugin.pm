@@ -16,11 +16,12 @@ use namespace::autoclean;
 # plugins were added:
 #
 #   on_setup()                             The test script has started
-#   on_namespace_start( $namespace )       Before the packages of a namespace
+#   on_namespace_start( $relative_file )   Before the packages of a namespace
 #   on_preprocess_use( $relative_file )    Before the package is used
 #   on_postprocess_use( $relative_file )   After the package is used
 #
-# $relative_file is a MyCompileCheck::RelativeFile for the used package.
+# $relative_file is a MyCompileCheck::RelativeFile for the namespace or the
+# used package.
 
 has 'config' => (
     is      => 'ro',

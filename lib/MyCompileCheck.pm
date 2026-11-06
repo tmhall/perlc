@@ -528,7 +528,12 @@ sub on_setup {
 sub on_namespace_start {
     my ( $self, $namespace ) = @_;
 
-    $self->dispatch_hook( 'on_namespace_start', $namespace );
+    my $relative_file = MyCompileCheck::RelativeFile->new(
+        option => 'namespace',
+        value  => $namespace,
+    );
+
+    $self->dispatch_hook( 'on_namespace_start', $relative_file );
 }
 
 # The package is found here, as relative_file_at_line depends on being called from the test script
