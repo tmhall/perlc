@@ -398,10 +398,10 @@ around _parse_argv => sub {
 
 # Show a short summary of the options for --help, from their documentation,
 # leaving the full descriptions to --man.  The config options saved in the
-# .perlcrc follow, given as a hash of each name to its description, when the
-# repository is known.
+# .perlcrc follow when its MyCompileCheck::Perlcrc is given, which requires
+# the repository to be known.
 sub print_help {
-    my ( $class, %args ) = @_;
+    my ( $class, $perlcrc ) = @_;
 
     my @rows;
 
@@ -425,8 +425,8 @@ sub print_help {
 
     push @rows, [ '--help -?', 'Print this summary of the options.' ];
 
-    my $option = $args{option} || {};
-    my @option_rows = map { [ "--$_", $option->{$_} ] } sort keys %$option;
+    my $option = $perlcrc ? $perlcrc->option : {};
+    my @option_rows = map { [ "--$_", $option->{$_}{description} ] } sort keys %$option;
 
     my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
 
@@ -436,7 +436,7 @@ sub print_help {
     printf "    %-*s  %s\n", $width, @$_ for @rows;
 
     if (@option_rows) {
-        print "\nConfig options saved in @{[ $args{path} ]}:\n\n";
+        print "\nConfig options saved in @{[ $perlcrc->path ]}:\n\n";
         printf "    %-*s  %s\n", $width, @$_ for @option_rows;
     }
 

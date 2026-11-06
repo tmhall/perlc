@@ -193,10 +193,7 @@ sub process_configuration {
     # Done before anything else is validated, so that --help is shown even
     # alongside an invalid option
     if ( $cli_initial->help_flag ) {
-        MyCompileCheck::CLI->print_help(
-            path   => $perlcrc->path,
-            option => { map { $_ => $perlcrc->option->{$_}{description} } keys %{ $perlcrc->option } },
-        );
+        MyCompileCheck::CLI->print_help($perlcrc);
     }
 
     $perlcrc->process_config_list_and_delete;
