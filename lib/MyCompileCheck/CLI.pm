@@ -104,7 +104,8 @@ has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Savable)],
+    traits        => [qw(Getopt Plugin Savable)],
+    plugin_module => 'MyCompileCheck::Plugin::Ignore',
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
 

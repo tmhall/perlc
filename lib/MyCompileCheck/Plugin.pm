@@ -16,6 +16,8 @@ use namespace::autoclean;
 # plugins were added, except on_sort which is called by sort_priority:
 #
 #   on_setup()                             The test script has started
+#   on_filter( @relative_files )           Return only the entries of a
+#                                          directory that should be used
 #   on_sort( $relative_file_a, $relative_file_b )
 #                                          Compare two entries of the same
 #                                          directory, to order the packages
@@ -25,6 +27,10 @@ use namespace::autoclean;
 #
 # $relative_file is a MyCompileCheck::RelativeFile for the namespace or the
 # used package.
+#
+# on_filter is given the packages and subdirectories of one directory while
+# the test script is built, and each plugin receives what the previous one
+# kept.  Filtering out a namespace also skips everything beneath it.
 #
 # on_sort returns -1, 0, or 1 like cmp, or 0 to leave the decision to the next
 # plugin.  A plugin implementing it must also implement sort_priority(),

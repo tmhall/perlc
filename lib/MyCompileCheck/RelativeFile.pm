@@ -16,9 +16,9 @@ use MyCompileCheck::Util qw(
 
 use namespace::autoclean;
 
-# A file, directory, package, or namespace within the repository, as given to
-# a command line option.  Directories and namespaces are kept with a trailing
-# "/" and "::" respectively, so Foo/Bar/ is the same as Foo::Bar::
+# An existing file, directory, package, or namespace within the repository, as
+# given to a command line option.  Directories and namespaces are kept with a
+# trailing "/" and "::" respectively, so Foo/Bar/ is the same as Foo::Bar::
 
 # The command line option, used in error messages
 has 'option' => (
@@ -58,6 +58,13 @@ sub BUILD {
     my $self = shift;
 
     $self->pkg;
+
+    if ( !$self->exists ) {
+        pod2usage(
+            -msg     => "@{[ $self->option ]} @{[ $self->value ]} does not match anything in @{[ MyCompileCheck->instance->repository_path ]}",
+            -verbose => 0,
+        );
+    }
 
     return;
 }

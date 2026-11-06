@@ -49,10 +49,15 @@ has 'repository_path' => (
     default => undef,
 );
 
-has 'is_ignored_file' => (
-    is      => 'ro',
-    default => sub { {} },
-);
+# Kept absolute, as build_test_script changes directory into the repository,
+# after which a relative --repository would no longer resolve.
+around 'repository_path' => sub {
+    my ( $orig, $self, @args ) = @_;
+
+    @args = map { defined $_ ? path($_)->absolute : $_ } @args;
+
+    return $self->$orig(@args);
+};
 
 # The plugin singletons, in the order their hooks are called
 has 'plugins' => (
@@ -130,12 +135,12 @@ EoHEADER
                 # Filtering based off of Package naming convensions
                 @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
 
-                # Skipping a directory/namespace here also skips everything beneath it
-                @files_and_dirs = grep { !$self->is_ignored_file->{"$File::Find::dir/$_"} } @files_and_dirs;
-
                 my @relative_files
                     = map { MyCompileCheck::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) }
                     @files_and_dirs;
+
+                # Filtering out a directory/namespace here also skips everything beneath it
+                @relative_files = $self->on_filter(@relative_files);
 
                 return map { $_->basename } sort { $self->on_sort( $a, $b ) } @relative_files;
             },
@@ -203,8 +208,6 @@ sub process_configuration {
 
     # Load the repo into INC so that custom plugins can be used.
     lib->import( $self->repository_path->realpath->stringify );
-
-    $self->process_ignores;
 
     $self->process_plugins();
 
@@ -351,29 +354,6 @@ sub process_custom_argv {
     return;
 }
 
-# A relative --repository depends on the cwd, so this must run before changing directory.
-sub process_ignores {
-    my $self = shift;
-
-    for my $ignore ( @{ $self->cli_final->ignore } ) {
-        my $relative_file = MyCompileCheck::RelativeFile->new(
-            option => '--ignore',
-            value  => $ignore,
-        );
-
-        if ( !$relative_file->exists ) {
-            pod2usage(
-                -msg     => "--ignore $ignore does not match anything in @{[ $self->repository_path ]}",
-                -verbose => 0,
-            );
-        }
-
-        $self->is_ignored_file->{ './' . $relative_file->file } = 1;
-    }
-
-    return;
-}
-
 sub process_plugins {
     my $self = shift;
 
@@ -504,6 +484,19 @@ sub dispatch_hook {
     }
 
     return;
+}
+
+# Pass the MyCompileCheck::RelativeFile entries of a directory through the
+# on_filter of each plugin, in the order they were added, each receiving the
+# entries kept by the previous one.  Returns the entries to be used.
+sub on_filter {
+    my ( $self, @relative_files ) = @_;
+
+    for my $plugin ( grep { $_->can('on_filter') } @{ $self->plugins } ) {
+        @relative_files = $plugin->on_filter(@relative_files);
+    }
+
+    return @relative_files;
 }
 
 # The plugins that implement on_sort, by sort_priority descending.  Plugins of
