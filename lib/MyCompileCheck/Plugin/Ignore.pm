@@ -4,10 +4,7 @@ use strict;
 use warnings;
 
 use MooseX::Singleton;
-use Pod::Usage qw(pod2usage);
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
 use MyCompileCheck::RelativeFile;
 
 with 'MyCompileCheck::Plugin';
@@ -25,7 +22,8 @@ has 'is_ignored_file' => (
     default => sub { {} },
 );
 
-# Validate as each is added, so a bad option fails before the test script is built
+# Validated as each is added, as a RelativeFile must exist, so a bad option
+# fails before the test script is built
 around 'add_config' => sub {
     my ( $orig, $self, $ignore ) = @_;
 
@@ -33,13 +31,6 @@ around 'add_config' => sub {
         option => '--ignore',
         value  => $ignore,
     );
-
-    if ( !$relative_file->exists ) {
-        pod2usage(
-            -msg     => "--ignore $ignore does not match anything in @{[ MyCompileCheck->instance->repository_path ]}",
-            -verbose => 0,
-        );
-    }
 
     $self->is_ignored_file->{ $relative_file->file } = 1;
 

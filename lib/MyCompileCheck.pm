@@ -49,6 +49,16 @@ has 'repository_path' => (
     default => undef,
 );
 
+# Kept absolute, as build_test_script changes directory into the repository,
+# after which a relative --repository would no longer resolve.
+around 'repository_path' => sub {
+    my ( $orig, $self, @args ) = @_;
+
+    @args = map { defined $_ ? path($_)->absolute : $_ } @args;
+
+    return $self->$orig(@args);
+};
+
 # The plugin singletons, in the order their hooks are called
 has 'plugins' => (
     is      => 'ro',
@@ -199,8 +209,6 @@ sub process_configuration {
     # Load the repo into INC so that custom plugins can be used.
     lib->import( $self->repository_path->realpath->stringify );
 
-    # A relative --repository depends on the cwd, so the plugins, which may
-    # validate their configuration against it, are processed before changing directory.
     $self->process_plugins();
 
     # Done last so that other options are validated before adding them to the saved configuration.
