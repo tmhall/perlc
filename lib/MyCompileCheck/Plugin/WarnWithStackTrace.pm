@@ -12,7 +12,7 @@ use namespace::autoclean;
 
 # Add a stack trace to each warning, to help track down its source
 sub on_preprocess_use {
-    my ( $self, $pkgname ) = @_;
+    my ( $self, $relative_file ) = @_;
 
     # Full override.  Not local
     $SIG{__WARN__} = sub {

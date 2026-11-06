@@ -15,10 +15,12 @@ use namespace::autoclean;
 # A plugin may implement any of these hooks, which are called in the order the
 # plugins were added:
 #
-#   on_setup()                          The test script has started
-#   on_namespace_start( $namespace )    Before the packages of a namespace
-#   on_preprocess_use( $pkgname )       Before the package is used
-#   on_postprocess_use( $pkgname )      After the package is used
+#   on_setup()                             The test script has started
+#   on_namespace_start( $namespace )       Before the packages of a namespace
+#   on_preprocess_use( $relative_file )    Before the package is used
+#   on_postprocess_use( $relative_file )   After the package is used
+#
+# $relative_file is a MyCompileCheck::RelativeFile for the used package.
 
 has 'config' => (
     is      => 'ro',

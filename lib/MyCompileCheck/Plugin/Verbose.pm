@@ -11,9 +11,9 @@ use namespace::autoclean;
 
 # Display the title
 sub on_preprocess_use {
-    my ( $self, $pkgname ) = @_;
+    my ( $self, $relative_file ) = @_;
 
-    print "    $pkgname\n";
+    print "    @{[ $relative_file->pkg ]}\n";
 
     return;
 }
