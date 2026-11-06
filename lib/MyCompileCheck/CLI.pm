@@ -109,6 +109,17 @@ has 'ignore' => (
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
 
+has 'isolated_namespace' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => [qw(Getopt Plugin Savable)],
+    plugin_module => 'MyCompileCheck::Plugin::IsolatedNamespace',
+    cmd_flag      => 'isolated-namespace',
+    cmd_aliases   => [qw(defer)],
+    documentation => 'Compile the specified namespace last, failing if it was already loaded.',
+);
+
 has 'name' => (
     is            => 'ro',
     isa           => 'Str',

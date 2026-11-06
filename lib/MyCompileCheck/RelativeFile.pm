@@ -70,6 +70,7 @@ sub BUILD {
 }
 
 # Anything containing a "/" or ending in ".pm" is a path, otherwise a package.
+# Given is_namespace, a package is made a namespace, and a .pm path is an error.
 sub _build_pkg {
     my $self = shift;
 
@@ -89,6 +90,11 @@ sub _build_pkg {
 
     if ( $relative_path->is_absolute || grep { $_ eq '..' } split m{/}, $relative_path ) {
         pod2usage( -msg => "@{[ $self->option ]} path must be relative to the repository: $value", -verbose => 0 );
+    }
+
+    # Any other path is already a directory
+    if ( $self->is_namespace && $value =~ /\.pm\z/ ) {
+        pod2usage( -msg => "@{[ $self->option ]} $value must be a namespace or directory, not a file", -verbose => 0 );
     }
 
     my $pkg = perl_file_to_pkg( $relative_path->stringify );
