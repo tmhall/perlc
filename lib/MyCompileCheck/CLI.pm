@@ -14,6 +14,7 @@ with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 use MyCompileCheck::Meta::Attribute::Trait::Control;
 use MyCompileCheck::Meta::Attribute::Trait::Plugin;
 use MyCompileCheck::Meta::Attribute::Trait::Savable;
+use MyCompileCheck::Meta::Attribute::Trait::Synonym;
 use MyCompileCheck::Util qw(shell_quote);
 
 use namespace::autoclean;
@@ -40,8 +41,9 @@ has 'config_delete' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-delete',
+    cmd_synonyms  => [qw(config-remove config-subtract)],
     documentation => 'Delete the given options from the defaults in the .perlcrc of the repository.',
 );
 
@@ -413,7 +415,10 @@ sub print_help {
         $class->meta->get_all_attributes
         )
     {
-        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+        my %synonym = map { $_ => 1 } @{ $attr->can('cmd_synonyms') && $attr->cmd_synonyms || [] };
+
+        my @flags = ( $class->option_name($attr),
+            grep { !$synonym{$_} } @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
         my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
 
         my $type = $attr->type_constraint;
