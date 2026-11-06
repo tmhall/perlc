@@ -145,6 +145,18 @@ Anything containing a "/" or ending in ".pm" is treated as a path, which must be
 
 An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
+=item --isolated-namespace or --defer <Namespace>
+
+Compile the specified namespace after the others in its directory, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
+
+    --isolated-namespace QA::
+
+A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
+
+The namespace and everything beneath it are compile checked after its sibling packages and namespaces, so a top level namespace is compile checked after everything else.
+
+The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
+
 =item --name <Name for the generated script>
 
 Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
