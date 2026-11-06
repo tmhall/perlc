@@ -14,6 +14,7 @@ with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 use MyCompileCheck::Meta::Attribute::Trait::Control;
 use MyCompileCheck::Meta::Attribute::Trait::Plugin;
 use MyCompileCheck::Meta::Attribute::Trait::Savable;
+use MyCompileCheck::Meta::Attribute::Trait::Synonym;
 use MyCompileCheck::Util qw(shell_quote);
 
 use namespace::autoclean;
@@ -31,8 +32,9 @@ has 'config_add' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-add',
+    cmd_synonyms  => [qw(config-save)],
     documentation => 'Save the given options as defaults in the .perlcrc of the repository.',
 );
 
@@ -40,8 +42,9 @@ has 'config_delete' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-delete',
+    cmd_synonyms  => [qw(config-remove config-subtract)],
     documentation => 'Delete the given options from the defaults in the .perlcrc of the repository.',
 );
 
@@ -106,6 +109,7 @@ has 'ignore' => (
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
     plugin_module => 'MyCompileCheck::Plugin::Ignore',
+    cmd_aliases   => [qw(i)],
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
 
@@ -398,10 +402,10 @@ around _parse_argv => sub {
 
 # Show a short summary of the options for --help, from their documentation,
 # leaving the full descriptions to --man.  The config options saved in the
-# .perlcrc follow, given as a hash of each name to its description, when the
-# repository is known.
+# .perlcrc follow when its MyCompileCheck::Perlcrc is given, which requires
+# the repository to be known.
 sub print_help {
-    my ( $class, %args ) = @_;
+    my ( $class, $perlcrc ) = @_;
 
     my @rows;
 
@@ -412,7 +416,10 @@ sub print_help {
         $class->meta->get_all_attributes
         )
     {
-        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+        my %synonym = map { $_ => 1 } @{ $attr->can('cmd_synonyms') && $attr->cmd_synonyms || [] };
+
+        my @flags = ( $class->option_name($attr),
+            grep { !$synonym{$_} } @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
         my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
 
         my $type = $attr->type_constraint;
@@ -425,8 +432,8 @@ sub print_help {
 
     push @rows, [ '--help -?', 'Print this summary of the options.' ];
 
-    my $option = $args{option} || {};
-    my @option_rows = map { [ "--$_", $option->{$_} ] } sort keys %$option;
+    my $option = $perlcrc ? $perlcrc->option : {};
+    my @option_rows = map { [ "--$_", $option->{$_}{description} ] } sort keys %$option;
 
     my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
 
@@ -436,7 +443,7 @@ sub print_help {
     printf "    %-*s  %s\n", $width, @$_ for @rows;
 
     if (@option_rows) {
-        print "\nConfig options saved in @{[ $args{path} ]}:\n\n";
+        print "\nConfig options saved in @{[ $perlcrc->path ]}:\n\n";
         printf "    %-*s  %s\n", $width, @$_ for @option_rows;
     }
 

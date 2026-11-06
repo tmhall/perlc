@@ -182,24 +182,14 @@ sub process_configuration {
     my $cli_initial = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    if ( $self->repository ) {
-        $self->repository_path( path( $self->repository ) );
-    } else {
-        $self->determine_repository;
-    }
-
-    # Without a repository, --help can only show the core options
-    MyCompileCheck::CLI->print_help if $cli_initial->help_flag && !$self->repository_path;
+    $self->determine_repository;
 
     my $perlcrc = MyCompileCheck::Perlcrc->instance;
 
     # Done before anything else is validated, so that --help is shown even
     # alongside an invalid option
     if ( $cli_initial->help_flag ) {
-        MyCompileCheck::CLI->print_help(
-            path   => $perlcrc->path,
-            option => { map { $_ => $perlcrc->option->{$_}{description} } keys %{ $perlcrc->option } },
-        );
+        MyCompileCheck::CLI->print_help($perlcrc);
     }
 
     $perlcrc->process_config_list_and_delete;
@@ -218,11 +208,18 @@ sub process_configuration {
 sub determine_repository {
     my $self = shift;
 
+    # Given by the generated test script, which already determined it
+    if ( my $repository = $self->repository ) {
+        $self->repository_path( path($repository) );
+
+        return 1;
+    }
+
     if ( my $repository = $self->cli_initial->repository ) {
         my $repo_path = path($repository);
 
         if ( !$repo_path->exists ) {
-            pod2usage( -msg => 'Specified --repository does exist.', -verbose => 0 );
+            pod2usage( -msg => "Specified --repository does not exist: $repo_path", -verbose => 0 );
         }
 
         $self->repository_path($repo_path);
@@ -233,21 +230,11 @@ sub determine_repository {
     my @cwd_repos = $self->get_cwd_repos;
     my @inc_repos = $self->get_inc_repos;
 
-    # A unique repository is not required for --help, which then shows only the core options
-    if ( $self->cli_initial->help_flag ) {
-        my @repos = @cwd_repos ? @cwd_repos : @inc_repos;
-
-        $self->repository_path( $repos[0] ) if @repos == 1;
-
-        return;
-    }
+    my $error_determining_repo;
 
     if ( @cwd_repos > 1 ) {
-        pod2usage(
-            -msg => 'Must use --repository to specify a unique repo, as multiple found relative to cwd: '
-                . join( ', ', @cwd_repos ),
-            -verbose => 0,
-        );
+        $error_determining_repo
+            = 'Must use --repository to specify a unique repo, as multiple found relative to cwd: ' . join( ', ', @cwd_repos );
 
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
@@ -264,11 +251,8 @@ END_OF_MSG
         return 1;
 
     } elsif ( @inc_repos > 1 ) {
-        pod2usage(
-            -msg => 'Must use --repository to specify a unique repo, as multiple found relative to @INC: '
-                . join( ', ', @inc_repos ),
-            -verbose => 0
-        );
+        $error_determining_repo
+            = 'Must use --repository to specify a unique repo, as multiple found relative to @INC: ' . join( ', ', @inc_repos );
 
     } elsif ( @inc_repos == 1 ) {
         warn "Warning: not called from within a branch.  Using \@INC\n";
@@ -276,27 +260,25 @@ END_OF_MSG
         return 1;
     }
 
-    pod2usage( -msg => 'Unable to determine --repository from cwd or @INC.', -verbose => 1 );
+    # A request for --help overrides an error finding the --repository.
+    if ( $self->cli_initial->help_flag ) {
+        MyCompileCheck::CLI->print_help;
+    }
+
+    $error_determining_repo ||= 'Unable to determine --repository from cwd or @INC.';
+
+    pod2usage( -msg => $error_determining_repo, -verbose => 0 );
 }
 
 sub get_cwd_repos {
     my $self = shift;
 
-    my $dir = Path::Tiny->cwd();
+    my $dir = Path::Tiny->cwd;
 
     while (1) {
-        if ( my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children ) {
-            return @cwd_repos;
-        }
-
-        my $parent = $dir->parent;
-
-        if ( $parent->realpath eq $dir->realpath ) {
-            # No change, therefore at root dir
-            return;
-        }
-
-        $dir = $parent;
+        my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children;
+        return @cwd_repos if @cwd_repos || $dir->is_rootdir;
+        $dir = $dir->parent;
     }
 }
 
