@@ -539,14 +539,11 @@ sub on_preprocess_use {
 sub on_postprocess_use {
     my $self = shift;
 
-    # Verify use strict
     my $pkgname = $self->used_pkg_at_line();
 
     ( my $file = $pkgname . '.pm' ) =~ s{::}{/}g;
 
-    die "Package not loaded $pkgname\n" . pp( \%INC ) if !$INC{$file};
-
-    #    print STDERR "        warning: no strict in $pkgname\n" if !$has_strict{ $INC{$file} };
+    die "Package not loaded $pkgname\n" if !$INC{$file};
 
     $self->dispatch_hook( 'on_postprocess_use', $pkgname );
 }
