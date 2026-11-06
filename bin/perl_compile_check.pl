@@ -131,7 +131,7 @@ Whenever a faked module is used during compile check, we will output a warning. 
 
 The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated test script before any package is used, so it also applies when running it by hand from --test-script.
 
-=item --ignore <file, dir, package or namespace>
+=item --ignore -i <file, dir, package or namespace>
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
 

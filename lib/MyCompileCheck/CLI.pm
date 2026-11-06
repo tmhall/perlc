@@ -106,6 +106,7 @@ has 'ignore' => (
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
     plugin_module => 'MyCompileCheck::Plugin::Ignore',
+    cmd_aliases   => [qw(i)],
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
 
