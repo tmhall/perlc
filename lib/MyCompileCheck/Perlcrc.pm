@@ -97,7 +97,7 @@ sub config_option_cli {
 around instance => sub {
     my ( $orig, $class ) = @_;
 
-    return $class->meta->existing_singleton // $class->_load;
+    return $class->meta->existing_singleton // $class->FROM_HASH( $class->_read_yaml );
 };
 
 # True if the directory is a repository
@@ -105,13 +105,6 @@ sub is_in_dir {
     my ( $class, $dir ) = @_;
 
     return $dir->child($BASENAME)->exists;
-}
-
-# The instance loaded from the .perlcrc of the repository
-sub _load {
-    my $class = shift;
-
-    return $class->FROM_HASH( $class->_read_fields );
 }
 
 # Every field, for the .perlcrc
@@ -152,7 +145,7 @@ sub FROM_HASH {
 }
 
 # The .perlcrc parsed as yaml, which FROM_HASH validates
-sub _read_fields {
+sub _read_yaml {
     my $class = shift;
 
     my $path = $class->path;
