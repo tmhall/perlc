@@ -149,9 +149,10 @@ EoHEADER
 
                 return if $pkg eq '';
 
+                # The spaces align the namespace with the packages that follow it in the test script
                 my $line
                     = -d
-                    ? qq{BEGIN { \$perlc->on_namespace_start(@{[ pp( $pkg ) ]}); }\n}
+                    ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
                     : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
 
                 $fh->print($line);
