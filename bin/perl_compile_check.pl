@@ -1,9 +1,9 @@
 #!/usr/bin/env perl
 
-$VERSION = '0.1';
-
 use strict;
 use warnings;
+
+our $VERSION = '0.1';
 
 use FindBin qw($Bin);
 
@@ -27,8 +27,6 @@ sub main {
 
     exec 'perl', '-wc', $test_script->basename;
 }
-
-1;
 
 __END__
 

@@ -118,7 +118,7 @@ sub basename {
     return path( $self->file )->basename;
 }
 
-sub exists {
+sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confused with the builtin
     my $self = shift;
 
     return 0 if !$self->is_valid_pkg;

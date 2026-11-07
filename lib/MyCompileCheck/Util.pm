@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 BEGIN {
-    our @EXPORT    = qw();
     our @EXPORT_OK = qw(
         natural_sort_cmp
         perl_file_to_pkg

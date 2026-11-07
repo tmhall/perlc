@@ -1,0 +1,15 @@
+# Perl::Critic profile.  Severity 4 to start; lower it as the code is cleaned up.
+severity           = 4
+verbose            = %f:%l:%c [%s %p] %m\n
+program-extensions = .pl
+
+# perltidy is enforced on its own, against .perltidyrc and the pinned Perl::Tidy
+[-CodeLayout::RequireTidyCode]
+
+# pod2usage exits
+[Subroutines::RequireFinalReturn]
+terminal_funcs = pod2usage
+
+# Disabling only a named warning category, such as no warnings 'redefine', is deliberate
+[TestingAndDebugging::ProhibitNoWarnings]
+allow_with_category_restriction = 1
