@@ -40,7 +40,9 @@ has '_config_option' => (
 sub names {
     my $self = shift;
 
-    return sort keys %{ $self->_config_option };
+    my @names = sort keys %{ $self->_config_option };
+
+    return @names;
 }
 
 # The config option $name, which must be saved

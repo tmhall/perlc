@@ -70,7 +70,7 @@ sub on_setup {
 
     for my $key ( sort keys %$overrides ) {
         if ( defined $overrides->{$key} ) {
-            $ENV{$key} = $overrides->{$key};
+            $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
         } else {
             delete $ENV{$key};
         }

@@ -15,7 +15,7 @@ sub on_preprocess_use {
     my ( $self, $relative_file ) = @_;
 
     # Full override.  Not local
-    $SIG{__WARN__} = sub {
+    $SIG{__WARN__} = sub {    ## no critic (RequireLocalizedPunctuationVars)
         my $warning  = "@_";
         my $longmess = Carp::longmess();
         print STDERR "$warning - $longmess\n";

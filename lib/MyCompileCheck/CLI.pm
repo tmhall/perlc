@@ -200,16 +200,20 @@ has 'man' => (
 sub plugin_attributes {
     my $self = shift;
 
-    return sort { $a->name cmp $b->name }
+    my @attributes = sort { $a->name cmp $b->name }
         grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
+
+    return @attributes;
 }
 
 # The options that can be saved in the .perlcrc, sorted by name
 sub savable_attributes {
     my $self = shift;
 
-    return sort { $a->name cmp $b->name }
+    my @attributes = sort { $a->name cmp $b->name }
         grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
+
+    return @attributes;
 }
 
 # The command line option without the dashes, used in messages
@@ -291,8 +295,10 @@ sub _operand_attributes {
         return $other->specified_savable_attributes;
     }
 
-    return sort { $a->name cmp $b->name }
+    my @attributes = sort { $a->name cmp $b->name }
         grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) } $other->meta->get_all_attributes;
+
+    return @attributes;
 }
 
 # Merge the options given to $other into $self, in place, and return $self.
@@ -399,6 +405,8 @@ sub BUILD {
     pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
 
     $self->_validate_only_savable if $self->is_savable;
+
+    return;
 }
 
 # --help is deferred until the repository is known, so that the config options

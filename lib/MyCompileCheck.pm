@@ -204,6 +204,8 @@ sub process_configuration {
 
     # Done last so that other options are validated before adding them to the saved configuration.
     $perlcrc->process_config_add;
+
+    return;
 }
 
 sub determine_repository {
@@ -275,12 +277,15 @@ sub get_cwd_repos {
     my $self = shift;
 
     my $dir = Path::Tiny->cwd;
+    my @cwd_repos;
 
     while (1) {
-        my @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children;
-        return @cwd_repos if @cwd_repos || $dir->is_rootdir;
+        @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children;
+        last if @cwd_repos || $dir->is_rootdir;
         $dir = $dir->parent;
     }
+
+    return @cwd_repos;
 }
 
 sub get_inc_repos {
@@ -496,7 +501,9 @@ sub sort_plugins {
 
     my %order_for = map { $plugins[$_] => $_ } 0 .. $#plugins;
 
-    return sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @plugins;
+    my @sorted = sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @plugins;
+
+    return @sorted;
 }
 
 # Compare two MyCompileCheck::RelativeFile within the same directory.  The
@@ -533,6 +540,8 @@ sub on_setup {
     my $self = shift;
 
     $self->dispatch_hook('on_setup');
+
+    return;
 }
 
 sub on_namespace_start {
@@ -544,6 +553,8 @@ sub on_namespace_start {
     );
 
     $self->dispatch_hook( 'on_namespace_start', $relative_file );
+
+    return;
 }
 
 # The package is found here, as relative_file_at_line depends on being called from the test script
@@ -553,6 +564,8 @@ sub on_preprocess_use {
     my $relative_file = $self->relative_file_at_line();
 
     $self->dispatch_hook( 'on_preprocess_use', $relative_file );
+
+    return;
 }
 
 sub on_postprocess_use {
@@ -563,6 +576,8 @@ sub on_postprocess_use {
     die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
 
     $self->dispatch_hook( 'on_postprocess_use', $relative_file );
+
+    return;
 }
 
 1;
