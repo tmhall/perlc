@@ -200,20 +200,16 @@ has 'man' => (
 sub plugin_attributes {
     my $self = shift;
 
-    return
-        sort { $a->name cmp $b->name }
-        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Plugin') }
-        $self->meta->get_all_attributes;
+    return sort { $a->name cmp $b->name }
+        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
 }
 
 # The options that can be saved in the .perlcrc, sorted by name
 sub savable_attributes {
     my $self = shift;
 
-    return
-        sort { $a->name cmp $b->name }
-        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') }
-        $self->meta->get_all_attributes;
+    return sort { $a->name cmp $b->name }
+        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
 }
 
 # The command line option without the dashes, used in messages
@@ -268,11 +264,9 @@ sub specified_savable_attributes {
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @unsavable
-        = grep { !$_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') }
+    my @unsavable = grep { !$_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') }
         grep { !$args{allow_control} || !$_->does('MyCompileCheck::Meta::Attribute::Trait::Control') }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) }
-        $self->meta->get_all_attributes;
+        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
         pod2usage(
@@ -297,10 +291,8 @@ sub _operand_attributes {
         return $other->specified_savable_attributes;
     }
 
-    return
-        sort { $a->name cmp $b->name }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) }
-        $other->meta->get_all_attributes;
+    return sort { $a->name cmp $b->name }
+        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) } $other->meta->get_all_attributes;
 }
 
 # Merge the options given to $other into $self, in place, and return $self.
@@ -436,14 +428,13 @@ sub print_help {
     for my $attr (
         sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $_->has_documentation }
-        $class->meta->get_all_attributes
+        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $_->has_documentation } $class->meta->get_all_attributes
         )
     {
         my %synonym = map { $_ => 1 } @{ $attr->can('cmd_synonyms') && $attr->cmd_synonyms || [] };
 
-        my @flags = ( $class->option_name($attr),
-            grep { !$synonym{$_} } @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+        my @flags
+            = ( $class->option_name($attr), grep { !$synonym{$_} } @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
         my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
 
         my $type = $attr->type_constraint;

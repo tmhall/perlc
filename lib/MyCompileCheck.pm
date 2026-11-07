@@ -311,7 +311,7 @@ sub process_custom_argv {
             map {
                 my $name = $_;
                 ( $name => sub { push @given_options, $name } )
-            } $perlcrc->config_options
+                } $perlcrc->config_options
         );
     };
 

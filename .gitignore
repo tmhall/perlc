@@ -4,7 +4,10 @@
 /META.json
 /MYMETA.*
 *.o
-*.pm.tdy
+*.tdy
+*.bak
+*.ERR
+*.LOG
 *.bs
 
 # Devel::Cover
