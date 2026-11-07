@@ -376,6 +376,30 @@ sub TO_HASH {
     return { map { $_->name => $_->get_value($self) } $self->specified_savable_attributes };
 }
 
+# The savable CLI object of the defaults saved as $hash by TO_HASH, which must
+# only have savable options with valid values.  Errors name the $field of the
+# .perlcrc at $path.
+sub FROM_HASH {
+    my ( $class, $hash, $path, $field ) = @_;
+
+    if ( ref $hash ne 'HASH' ) {
+        pod2usage( -msg => "$path must have $field as a yaml hash", -verbose => 0 );
+    }
+
+    my %attr_for_name = map { $_->name => $_ } $class->savable_attributes;
+
+    for my $name ( sort keys %$hash ) {
+        my $attr = $attr_for_name{$name}
+            or pod2usage( -msg => "$path has $field $name, which cannot be saved", -verbose => 0 );
+
+        if ( !$attr->type_constraint->check( $hash->{$name} ) ) {
+            pod2usage( -msg => "$path has an invalid value for $field $name", -verbose => 0 );
+        }
+    }
+
+    return $class->new( %$hash, is_savable => 1 );
+}
+
 # Show the calling script's full POD for --man, before any other option is acted on
 sub BUILD {
     my $self = shift;
@@ -432,8 +456,7 @@ sub print_help {
 
     push @rows, [ '--help -?', 'Print this summary of the options.' ];
 
-    my $option = $perlcrc ? $perlcrc->option : {};
-    my @option_rows = map { [ "--$_", $option->{$_}{description} ] } sort keys %$option;
+    my @option_rows = $perlcrc ? map { [ "--$_", $perlcrc->config_option_description($_) ] } $perlcrc->config_options : ();
 
     my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
 

@@ -11,6 +11,8 @@ use Pod::Usage qw(pod2usage);
 # Circular, as MyCompileCheck also uses this package, but only needed at runtime
 use MyCompileCheck ();
 use MyCompileCheck::CLI;
+use MyCompileCheck::Perlcrc::ConfigOption;
+use MyCompileCheck::Perlcrc::CustomOptions;
 
 use namespace::autoclean;
 
@@ -20,29 +22,41 @@ use namespace::autoclean;
 # is this object serialized as yaml, which puts each array element on its
 # own line so that the git history of a .perlcrc shows when each was added.
 #
-# The config options saved with --config-add --config-option are held the
-# same way, each with its description, and are only merged when their custom
-# option is given on the command line:
+# The config options saved with --config-add --config-option are held as a
+# MyCompileCheck::Perlcrc::CustomOptions, each a ConfigOption with its
+# description and its own savable CLI object, and are only merged when their
+# custom option is given on the command line:
 #
-#     option:
+#     custom_options:
 #       no-soap:
 #         description: Skip the slow Soap modules
 #         default:
 #           ignore:
 #             - Soap::
 #
-# Every field is loaded together when the instance is built, and saved
-# together.  A change to the defaults is applied to the default CLI object in
-# place with merge_cli or remove_cli, which validates the command line against
-# it, as the default is savable, and then saved.
+# Each class serializes its own fields, with TO_HASH to save them and
+# FROM_HASH to load and validate them, so the file holds only plain yaml
+# hashes, arrays, and strings, not the internals of the objects.  Every field
+# is loaded together when the instance is first used, and saved together.  A
+# change to the defaults is applied to the default CLI object in place with
+# merge_cli or remove_cli, which validates the command line against it, as
+# the default is savable, and then saved.
 
 my $BASENAME = '.perlcrc';
 
-has 'path' => (
-    is       => 'ro',
-    isa      => 'Path::Tiny',
-    required => 1,
-);
+# The .perlcrc in the repository directory, which is where this is loaded
+# from and saved to, so it is not one of the saved fields
+sub path {
+    my $repository_path = MyCompileCheck->instance->repository_path
+        or confess('MyCompileCheck must determine the repository_path before the .perlcrc is used');
+
+    return $repository_path->child($BASENAME);
+}
+
+# The command line, which the config options act on
+sub cli_initial {
+    return MyCompileCheck->instance->cli_initial;
+}
 
 # Set when the .perlcrc is loaded, along with every other saved field
 has 'default' => (
@@ -51,30 +65,39 @@ has 'default' => (
     required => 1,
 );
 
-# The config options, keyed by the name of their custom command line option,
-# each a hash of its description and its savable CLI object of defaults
-has 'option' => (
+# The config options, keyed by the name of their custom command line option
+has 'custom_options' => (
     is      => 'ro',
-    isa     => 'HashRef[HashRef]',
-    default => sub { {} },
+    isa     => 'MyCompileCheck::Perlcrc::CustomOptions',
+    default => sub { MyCompileCheck::Perlcrc::CustomOptions->new },
 );
 
-# Every field is loaded from the .perlcrc of the repository when the instance
-# is built, with any given arguments taking precedence.  This is done here
-# rather than in BUILD, which MooseX::Singleton does not call once immutable.
-around BUILDARGS => sub {
-    my ( $orig, $class, @args ) = @_;
+# The names of the config options, sorted
+sub config_options {
+    my $self = shift;
 
-    my $args = $class->$orig(@args);
+    return $self->custom_options->names;
+}
 
-    my $path = $args->{path} // do {
-        my $repository_path = MyCompileCheck->instance->repository_path
-            or confess('MyCompileCheck must determine the repository_path before the .perlcrc is loaded');
+# The description of the config option $name
+sub config_option_description {
+    my ( $self, $name ) = @_;
 
-        $repository_path->child($BASENAME);
-    };
+    return $self->custom_options->get($name)->description;
+}
 
-    return { %{ $class->_load($path) }, %$args, path => $path };
+# The savable CLI object of the defaults of the config option $name
+sub config_option_cli {
+    my ( $self, $name ) = @_;
+
+    return $self->custom_options->get($name)->default;
+}
+
+# The instance is loaded from the .perlcrc of the repository when first used
+around instance => sub {
+    my ( $orig, $class ) = @_;
+
+    return $class->meta->existing_singleton // $class->FROM_HASH( $class->_read_yaml );
 };
 
 # True if the directory is a repository
@@ -84,77 +107,48 @@ sub is_in_dir {
     return $dir->child($BASENAME)->exists;
 }
 
-# Every field saved in the .perlcrc at $path, keyed by its name.  An empty
-# .perlcrc has nothing saved.
-sub _load {
-    my ( $class, $path ) = @_;
+# Every field, for the .perlcrc
+sub TO_HASH {
+    my $self = shift;
 
-    my $fields = $class->_read_fields($path);
+    my %hash = ( default => $self->default->TO_HASH );
 
-    return {
-        default => $class->_load_default( $path, 'default', $fields->{default} // {} ),
-        option  => $class->_load_option( $path, $fields->{option} // {} ),
-    };
+    $hash{custom_options} = $self->custom_options->TO_HASH if !$self->custom_options->is_empty;
+
+    return \%hash;
 }
 
-# The saved config options, a yaml hash of each name to its description and defaults
-sub _load_option {
-    my ( $class, $path, $saved ) = @_;
+# The instance saved as $hash by TO_HASH in the .perlcrc.  An empty .perlcrc
+# has nothing saved.
+sub FROM_HASH {
+    my ( $class, $hash ) = @_;
 
-    if ( ref $saved ne 'HASH' ) {
-        pod2usage( -msg => "$path must have option as a yaml hash", -verbose => 0 );
+    my $path = $class->path;
+
+    if ( ref $hash ne 'HASH' ) {
+        pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
     }
 
-    my %option;
+    # Every attribute is saved
+    my %is_field = map { $_->name => 1 } $class->meta->get_all_attributes;
 
-    for my $name ( sort keys %$saved ) {
-        my $config = $saved->{$name};
-
-        if ( my $error = $class->option_name_error($name) ) {
-            pod2usage( -msg => "$path has option $name, which $error", -verbose => 0 );
-        }
-
-        if ( ref $config ne 'HASH' ) {
-            pod2usage( -msg => "$path must have option $name as a yaml hash", -verbose => 0 );
-        }
-
-        if ( my @unknown = grep { $_ ne 'description' && $_ ne 'default' } sort keys %$config ) {
-            pod2usage( -msg => "$path has option $name with unknown fields: @unknown", -verbose => 0 );
-        }
-
-        if ( ref \( $config->{description} // '' ) ne 'SCALAR' ) {
-            pod2usage( -msg => "$path must have option $name description as a string", -verbose => 0 );
-        }
-
-        $option{$name} = {
-            description => $config->{description} // '',
-            default     => $class->_load_default( $path, "option $name default", $config->{default} // {} ),
-        };
+    if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
+        pod2usage( -msg => "$path has unknown fields: @unknown", -verbose => 0 );
     }
 
-    return \%option;
+    return $class->new(
+        default        => MyCompileCheck::CLI->FROM_HASH( $hash->{default} // {}, $path, 'default' ),
+        custom_options => MyCompileCheck::Perlcrc::CustomOptions->FROM_HASH(
+            $hash->{custom_options} // {}, $path, 'custom_options'
+        ),
+    );
 }
 
-# Why $name cannot be used as a custom command line option, if it cannot.  It
-# must not be any option that Getopt::Long already recognizes, including as an
-# abbreviation, as those are parsed before the custom options.
-sub option_name_error {
-    my ( $class, $name ) = @_;
+# The .perlcrc parsed as yaml, which FROM_HASH validates
+sub _read_yaml {
+    my $class = shift;
 
-    if ( $name !~ /\A[a-zA-Z0-9][\w-]*\z/ ) {
-        return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
-    }
-
-    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } MyCompileCheck::CLI->getopt_names ) {
-        return "conflicts with the existing --$builtin";
-    }
-
-    return;
-}
-
-# The .perlcrc parsed as a yaml hash of the saved fields
-sub _read_fields {
-    my ( $class, $path ) = @_;
+    my $path = $class->path;
 
     my $content = $path->slurp_utf8;
 
@@ -170,40 +164,11 @@ sub _read_fields {
         pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
     }
 
-    my $fields = $documents->[0];
-
-    if ( @$documents > 1 || ref $fields ne 'HASH' ) {
+    if ( @$documents > 1 ) {
         pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
     }
 
-    return $fields;
-}
-
-# The saved defaults, a yaml hash of savable options, as a savable CLI object
-sub _load_default {
-    my ( $class, $path, $field, $saved ) = @_;
-
-    if ( ref $saved ne 'HASH' ) {
-        pod2usage( -msg => "$path must have $field as a yaml hash", -verbose => 0 );
-    }
-
-    my %attr_for_name = map { $_->name => $_ } MyCompileCheck::CLI->savable_attributes;
-
-    for my $name ( sort keys %$saved ) {
-        my $attr = $attr_for_name{$name}
-            or pod2usage( -msg => "$path has $field $name, which cannot be saved", -verbose => 0 );
-
-        if ( !$attr->type_constraint->check( $saved->{$name} ) ) {
-            pod2usage( -msg => "$path has an invalid value for $field $name", -verbose => 0 );
-        }
-    }
-
-    return MyCompileCheck::CLI->new( %$saved, is_savable => 1 );
-}
-
-# The command line, which the config options act on
-sub cli {
-    return MyCompileCheck->instance->cli_initial;
+    return $documents->[0];
 }
 
 # The name of the --config-option given on the command line, without any
@@ -211,7 +176,7 @@ sub cli {
 sub option_name {
     my $self = shift;
 
-    my $name = $self->cli->config_option;
+    my $name = $self->cli_initial->config_option;
 
     return if !defined $name;
 
@@ -227,7 +192,7 @@ sub target_default {
 
     my $name = $self->option_name;
 
-    return defined $name ? $self->option->{$name}{default} : $self->default;
+    return defined $name ? $self->config_option_cli($name) : $self->default;
 }
 
 # The listing of the saved config, as command line options.  The repository
@@ -238,7 +203,7 @@ sub format_config {
 
     my @sections = ( $self->default->format_savable );
 
-    for my $name ( sort keys %{ $self->option } ) {
+    for my $name ( $self->config_options ) {
         push @sections, $self->format_option($name);
     }
 
@@ -249,12 +214,8 @@ sub format_config {
 sub format_option {
     my ( $self, $name ) = @_;
 
-    my $option = $self->option->{$name};
-
-    my $output = "--$name";
-    $output .= "  # $option->{description}" if length $option->{description};
-    $output .= "\n";
-    $output .= $option->{default}->format_savable =~ s/^/    /mgr;
+    my $output = sprintf "--%s  # %s\n", $name, $self->config_option_description($name);
+    $output .= $self->config_option_cli($name)->format_savable =~ s/^/    /mgr;
 
     return $output;
 }
@@ -272,7 +233,7 @@ sub format_target {
 sub validate_config_options {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     if ( 1 < grep { $cli->$_ } qw(config_add config_delete config_list) ) {
         pod2usage( -msg => 'Only one of --config-add, --config-delete, and --config-list may be given.', -verbose => 0 );
@@ -291,13 +252,13 @@ sub validate_config_options {
         pod2usage( -msg => '--config-description requires --config-add and --config-option.', -verbose => 0 );
     }
 
-    return if !defined $name || $self->option->{$name};
+    return if !defined $name || $self->custom_options->is_saved($name);
 
     if ( !$cli->config_add ) {
         pod2usage( -msg => "--config-option $name is not saved", -verbose => 0 );
     }
 
-    if ( my $error = $self->option_name_error($name) ) {
+    if ( my $error = $self->custom_options->name_error($name) ) {
         pod2usage( -msg => "--config-option $name $error", -verbose => 0 );
     }
 
@@ -313,7 +274,7 @@ sub validate_config_options {
 sub process_config_list_and_delete {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     $self->validate_config_options;
 
@@ -327,7 +288,7 @@ sub process_config_list_and_delete {
 
         # Only the config option itself is given, so the whole of it is deleted
         if ( defined $name && !$cli->specified_savable_attributes ) {
-            delete $self->option->{$name};
+            $self->custom_options->delete($name);
             $self->save;
             print $self->format_config;
             exit 0;
@@ -347,7 +308,7 @@ sub process_config_list_and_delete {
 sub validate_savable_options {
     my ( $self, $option ) = @_;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     if ( !$cli->specified_savable_attributes ) {
         pod2usage(
@@ -365,7 +326,7 @@ sub validate_savable_options {
 sub process_config_add {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     return if !$cli->config_add;
 
@@ -377,34 +338,20 @@ sub process_config_add {
     }
 
     if ( defined $name ) {
-        $self->option->{$name} ||= { default => MyCompileCheck::CLI->new( is_savable => 1 ) };
-        $self->option->{$name}{description} = $cli->config_description if defined $cli->config_description;
+        if ( $self->custom_options->is_saved($name) ) {
+            my $option = $self->custom_options->get($name);
+            $option->description( $cli->config_description ) if defined $cli->config_description;
+        } else {
+            # validate_config_options requires a new config option to have a description
+            $self->custom_options->set(
+                $name => MyCompileCheck::Perlcrc::ConfigOption->new( description => $cli->config_description ) );
+        }
     }
 
     $self->target_default->merge_cli($cli);
     $self->save;
     print $self->format_target;
     exit 0;
-}
-
-# The path is where this is saved, so it is not part of it
-sub TO_HASH {
-    my $self = shift;
-
-    my %hash = ( default => $self->default->TO_HASH );
-
-    if ( %{ $self->option } ) {
-        $hash{option} = {
-            map {
-                $_ => {
-                    description => $self->option->{$_}{description},
-                    default     => $self->option->{$_}{default}->TO_HASH,
-                }
-            } keys %{ $self->option }
-        };
-    }
-
-    return \%hash;
 }
 
 # Write every field to the .perlcrc
