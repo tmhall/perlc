@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+#
+# Reject the commit unless it is on an issue branch and its subject names that
+# issue:
+#
+#     branch   issue-48-github-enforcement
+#     subject  Issue #48 Check branch names and commit subjects
+#
+# Merge commits are not checked.  A fixup!, squash! or amend! prefix is allowed
+# in front of the subject, for git rebase --autosquash.  During a rebase the
+# branch being rebased is used.
+#
+# Enable once per clone with:
+#
+#     git config core.hooksPath githooks
+#
+# Skip once with git commit --no-verify; the CI check still applies to pull
+# requests.
+
+msg_file=$1
+git_dir=$(git rev-parse --git-dir) || exit 1
+
+# A merge in progress, or a merge commit written by hand
+[ -f "$git_dir/MERGE_HEAD" ] && exit 0
+
+# Skip the comment lines git strips; core.commentChar=auto picks one per
+# message, which is never a letter, so the default is close enough
+comment_char=$(git config core.commentChar)
+[ "${#comment_char}" -eq 1 ] || comment_char='#'
+subject=$(awk -v c="$comment_char" 'index($0, c) != 1 && NF { print; exit }' "$msg_file")
+
+case $subject in
+    'Merge '*) exit 0 ;;
+esac
+
+# The branch, or the branch being rebased when HEAD is detached
+branch=$(git symbolic-ref --short -q HEAD)
+if [ -z "$branch" ]; then
+    for d in rebase-merge rebase-apply; do
+        if [ -f "$git_dir/$d/head-name" ]; then
+            branch=$(sed 's|^refs/heads/||' "$git_dir/$d/head-name")
+            break
+        fi
+    done
+fi
+
+if [ -z "$branch" ]; then
+    echo "commit-msg: not on a branch; commit on an issue branch such as issue-48-short-name" >&2
+    exit 1
+fi
+
+if [[ ! $branch =~ ^issue-([0-9]+)-[a-z0-9][a-z0-9-]*$ ]]; then
+    echo "commit-msg: branch '$branch' is not an issue branch" >&2
+    echo "Commit on a branch named issue-<number>-<short-name>, such as issue-48-github-enforcement" >&2
+    exit 1
+fi
+issue=${BASH_REMATCH[1]}
+
+while [[ $subject =~ ^(fixup|squash|amend)!\ (.*)$ ]]; do
+    subject=${BASH_REMATCH[2]}
+done
+
+if [[ ! $subject =~ ^Issue\ \#$issue\ [^[:space:]] ]]; then
+    echo "commit-msg: the subject must start with 'Issue #$issue ' on branch $branch:" >&2
+    echo "    $subject" >&2
+    exit 1
+fi
+
+exit 0
