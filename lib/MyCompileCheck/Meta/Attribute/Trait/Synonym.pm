@@ -27,7 +27,7 @@ around 'cmd_aliases' => sub {
     return [ @{ $self->$orig || [] }, @{ $self->cmd_synonyms } ];
 };
 
-around 'has_cmd_aliases' => sub { 1 };
+around 'has_cmd_aliases' => sub {1};
 
 1;
 

@@ -38,9 +38,9 @@ around 'add_config' => sub {
     # Only packages outside of the repository may be faked, including any
     # within a top level namespace of the repository
     my $repository_path = MyCompileCheck->instance->repository_path;
-    my ($top_level) = split /::/, $pkg;
+    my ($top_level)     = split /::/, $pkg;
 
-    if ( $repository_path->child( perl_pkg_to_file($pkg) )->exists
+    if (   $repository_path->child( perl_pkg_to_file($pkg) )->exists
         || $repository_path->child($top_level)->is_dir
         || $repository_path->child("$top_level.pm")->is_file )
     {

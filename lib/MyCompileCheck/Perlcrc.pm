@@ -138,9 +138,8 @@ sub FROM_HASH {
 
     return $class->new(
         default        => MyCompileCheck::CLI->FROM_HASH( $hash->{default} // {}, $path, 'default' ),
-        custom_options => MyCompileCheck::Perlcrc::CustomOptions->FROM_HASH(
-            $hash->{custom_options} // {}, $path, 'custom_options'
-        ),
+        custom_options =>
+            MyCompileCheck::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
     );
 }
 
@@ -207,7 +206,7 @@ sub format_config {
         push @sections, $self->format_option($name);
     }
 
-    return join "\n", grep { length } @sections;
+    return join "\n", grep {length} @sections;
 }
 
 # The listing of the config option $name

@@ -35,8 +35,8 @@ has 'value' => (
 );
 
 has 'is_namespace' => (
-    is      => 'rw',
-    isa     => 'Str',
+    is  => 'rw',
+    isa => 'Str',
 );
 
 has 'pkg' => (
@@ -61,7 +61,8 @@ sub BUILD {
 
     if ( !$self->exists ) {
         pod2usage(
-            -msg     => "@{[ $self->option ]} @{[ $self->value ]} does not match anything in @{[ MyCompileCheck->instance->repository_path ]}",
+            -msg =>
+                "@{[ $self->option ]} @{[ $self->value ]} does not match anything in @{[ MyCompileCheck->instance->repository_path ]}",
             -verbose => 0,
         );
     }
