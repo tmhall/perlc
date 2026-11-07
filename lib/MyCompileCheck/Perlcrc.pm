@@ -53,11 +53,40 @@ has 'default' => (
 
 # The config options, keyed by the name of their custom command line option,
 # each a hash of its description and its savable CLI object of defaults
-has 'option' => (
-    is      => 'ro',
-    isa     => 'HashRef[HashRef]',
-    default => sub { {} },
+has '_option' => (
+    is       => 'ro',
+    init_arg => 'option',
+    isa      => 'HashRef[HashRef]',
+    default  => sub { {} },
 );
+
+# The names of the config options, sorted
+sub config_options {
+    my $self = shift;
+
+    return sort keys %{ $self->_option };
+}
+
+# The description of the config option $name
+sub config_option_description {
+    my ( $self, $name ) = @_;
+
+    return $self->_config_option($name)->{description};
+}
+
+# The savable CLI object of the defaults of the config option $name
+sub config_option_cli {
+    my ( $self, $name ) = @_;
+
+    return $self->_config_option($name)->{default};
+}
+
+# The config option $name, which must be saved
+sub _config_option {
+    my ( $self, $name ) = @_;
+
+    return $self->_option->{$name} // confess("No config option $name is saved");
+}
 
 # Every field is loaded from the .perlcrc of the repository when the instance
 # is built, with any given arguments taking precedence.  This is done here
@@ -122,12 +151,14 @@ sub _load_option {
             pod2usage( -msg => "$path has option $name with unknown fields: @unknown", -verbose => 0 );
         }
 
-        if ( ref \( $config->{description} // '' ) ne 'SCALAR' ) {
+        my $description = $config->{description};
+
+        if ( !defined $description || ref \$description ne 'SCALAR' ) {
             pod2usage( -msg => "$path must have option $name description as a string", -verbose => 0 );
         }
 
         $option{$name} = {
-            description => $config->{description} // '',
+            description => $description,
             default     => $class->_load_default( $path, "option $name default", $config->{default} // {} ),
         };
     }
@@ -202,7 +233,7 @@ sub _load_default {
 }
 
 # The command line, which the config options act on
-sub cli {
+sub cli_initial {
     return MyCompileCheck->instance->cli_initial;
 }
 
@@ -211,7 +242,7 @@ sub cli {
 sub option_name {
     my $self = shift;
 
-    my $name = $self->cli->config_option;
+    my $name = $self->cli_initial->config_option;
 
     return if !defined $name;
 
@@ -227,7 +258,7 @@ sub target_default {
 
     my $name = $self->option_name;
 
-    return defined $name ? $self->option->{$name}{default} : $self->default;
+    return defined $name ? $self->config_option_cli($name) : $self->default;
 }
 
 # The listing of the saved config, as command line options.  The repository
@@ -238,7 +269,7 @@ sub format_config {
 
     my @sections = ( $self->default->format_savable );
 
-    for my $name ( sort keys %{ $self->option } ) {
+    for my $name ( $self->config_options ) {
         push @sections, $self->format_option($name);
     }
 
@@ -249,12 +280,8 @@ sub format_config {
 sub format_option {
     my ( $self, $name ) = @_;
 
-    my $option = $self->option->{$name};
-
-    my $output = "--$name";
-    $output .= "  # $option->{description}" if length $option->{description};
-    $output .= "\n";
-    $output .= $option->{default}->format_savable =~ s/^/    /mgr;
+    my $output = sprintf "--%s  # %s\n", $name, $self->config_option_description($name);
+    $output .= $self->config_option_cli($name)->format_savable =~ s/^/    /mgr;
 
     return $output;
 }
@@ -272,7 +299,7 @@ sub format_target {
 sub validate_config_options {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     if ( 1 < grep { $cli->$_ } qw(config_add config_delete config_list) ) {
         pod2usage( -msg => 'Only one of --config-add, --config-delete, and --config-list may be given.', -verbose => 0 );
@@ -291,7 +318,7 @@ sub validate_config_options {
         pod2usage( -msg => '--config-description requires --config-add and --config-option.', -verbose => 0 );
     }
 
-    return if !defined $name || $self->option->{$name};
+    return if !defined $name || $self->_option->{$name};
 
     if ( !$cli->config_add ) {
         pod2usage( -msg => "--config-option $name is not saved", -verbose => 0 );
@@ -313,7 +340,7 @@ sub validate_config_options {
 sub process_config_list_and_delete {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     $self->validate_config_options;
 
@@ -327,7 +354,7 @@ sub process_config_list_and_delete {
 
         # Only the config option itself is given, so the whole of it is deleted
         if ( defined $name && !$cli->specified_savable_attributes ) {
-            delete $self->option->{$name};
+            delete $self->_option->{$name};
             $self->save;
             print $self->format_config;
             exit 0;
@@ -347,7 +374,7 @@ sub process_config_list_and_delete {
 sub validate_savable_options {
     my ( $self, $option ) = @_;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     if ( !$cli->specified_savable_attributes ) {
         pod2usage(
@@ -365,7 +392,7 @@ sub validate_savable_options {
 sub process_config_add {
     my $self = shift;
 
-    my $cli = $self->cli;
+    my $cli = $self->cli_initial;
 
     return if !$cli->config_add;
 
@@ -377,8 +404,8 @@ sub process_config_add {
     }
 
     if ( defined $name ) {
-        $self->option->{$name} ||= { default => MyCompileCheck::CLI->new( is_savable => 1 ) };
-        $self->option->{$name}{description} = $cli->config_description if defined $cli->config_description;
+        $self->_option->{$name} ||= { default => MyCompileCheck::CLI->new( is_savable => 1 ) };
+        $self->_option->{$name}{description} = $cli->config_description if defined $cli->config_description;
     }
 
     $self->target_default->merge_cli($cli);
@@ -393,14 +420,14 @@ sub TO_HASH {
 
     my %hash = ( default => $self->default->TO_HASH );
 
-    if ( %{ $self->option } ) {
+    if ( %{ $self->_option } ) {
         $hash{option} = {
             map {
                 $_ => {
-                    description => $self->option->{$_}{description},
-                    default     => $self->option->{$_}{default}->TO_HASH,
+                    description => $self->config_option_description($_),
+                    default     => $self->config_option_cli($_)->TO_HASH,
                 }
-            } keys %{ $self->option }
+            } $self->config_options
         };
     }
 

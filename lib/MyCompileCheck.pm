@@ -310,7 +310,7 @@ sub process_custom_argv {
             map {
                 my $name = $_;
                 ( $name => sub { push @given_options, $name } )
-            } sort keys %{ $perlcrc->option }
+            } $perlcrc->config_options
         );
     };
 
@@ -318,7 +318,7 @@ sub process_custom_argv {
         my $msg = join '', @warnings;
         $msg .= "Unknown argument: $_\n" for @extra_argv;
 
-        my @saved = map {"--$_"} sort keys %{ $perlcrc->option };
+        my @saved = map {"--$_"} $perlcrc->config_options;
         $msg .= "Saved config options: @{[ @saved ? join( ', ', @saved ) : 'none' ]}\n";
 
         pod2usage( -msg => $msg, -verbose => 0 );
@@ -329,7 +329,7 @@ sub process_custom_argv {
     # come after the default ones.
     my $cli_final = MyCompileCheck::CLI->new;
     $cli_final->merge_cli( $perlcrc->default );
-    $cli_final->merge_cli( $perlcrc->option->{$_}{default} ) for @given_options;
+    $cli_final->merge_cli( $perlcrc->config_option_cli($_) ) for @given_options;
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 

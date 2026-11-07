@@ -432,8 +432,7 @@ sub print_help {
 
     push @rows, [ '--help -?', 'Print this summary of the options.' ];
 
-    my $option = $perlcrc ? $perlcrc->option : {};
-    my @option_rows = map { [ "--$_", $option->{$_}{description} ] } sort keys %$option;
+    my @option_rows = $perlcrc ? map { [ "--$_", $perlcrc->config_option_description($_) ] } $perlcrc->config_options : ();
 
     my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
 
