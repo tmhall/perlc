@@ -34,6 +34,7 @@ inc/
 /Makefile
 /Makefile.old
 /MANIFEST.bak
+/App-perlc-*/
 /pm_to_blib
 /*.zip
 

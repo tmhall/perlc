@@ -10,7 +10,7 @@ plan 5;
 use FindBin qw($Bin);
 use lib "$Bin/../../lib";
 
-use MyCompileCheck::Util qw(
+use App::perlc::Util qw(
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file

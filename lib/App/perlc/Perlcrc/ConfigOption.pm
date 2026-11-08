@@ -1,4 +1,4 @@
-package MyCompileCheck::Perlcrc::ConfigOption;
+package App::perlc::Perlcrc::ConfigOption;
 
 use strict;
 use warnings;
@@ -6,14 +6,14 @@ use warnings;
 use Moose;
 use Pod::Usage qw(pod2usage);
 
-use MyCompileCheck::CLI;
+use App::perlc::CLI;
 
 use namespace::autoclean;
 
 # A config option saved in the .perlcrc with --config-add --config-option,
 # whose defaults are merged only when its custom option is given on the
 # command line.  It is saved under its name, which is the custom option, so
-# the name is held by MyCompileCheck::Perlcrc::CustomOptions rather than here:
+# the name is held by App::perlc::Perlcrc::CustomOptions rather than here:
 #
 #     description: Skip the slow Soap modules
 #     default:
@@ -30,8 +30,8 @@ has 'description' => (
 # The savable CLI object of the defaults, merged when the option is given
 has 'default' => (
     is      => 'ro',
-    isa     => 'MyCompileCheck::CLI',
-    default => sub { MyCompileCheck::CLI->new( is_savable => 1 ) },
+    isa     => 'App::perlc::CLI',
+    default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
 # The fields, for the .perlcrc
@@ -68,7 +68,7 @@ sub FROM_HASH {
 
     return $class->new(
         description => $description,
-        default     => MyCompileCheck::CLI->FROM_HASH( $hash->{default} // {}, $path, "$field default" ),
+        default     => App::perlc::CLI->FROM_HASH( $hash->{default} // {}, $path, "$field default" ),
     );
 }
 

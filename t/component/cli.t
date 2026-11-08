@@ -10,12 +10,12 @@ plan 7;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use MyCompileCheck::CLI;
+use App::perlc::CLI;
 
 sub cli {
     my @argv = @_;
 
-    return MyCompileCheck::CLI->new_with_options( argv => \@argv );
+    return App::perlc::CLI->new_with_options( argv => \@argv );
 }
 
 subtest 'parses options and aliases' => sub {
@@ -50,7 +50,7 @@ subtest 'specified_savable_attributes' => sub {
 subtest merge_cli => sub {
     plan 2;
 
-    my $base = MyCompileCheck::CLI->new;
+    my $base = App::perlc::CLI->new;
     $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --name first)) );
     $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --name second)) );
 
@@ -61,7 +61,7 @@ subtest merge_cli => sub {
 subtest remove_cli => sub {
     plan 2;
 
-    my $base = MyCompileCheck::CLI->new;
+    my $base = App::perlc::CLI->new;
     $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --name first)) );
     $base->remove_cli( cli(qw(--ignore A:: --name first)) );
 
@@ -81,7 +81,7 @@ subtest 'TO_HASH and FROM_HASH round trip' => sub {
         'only the given savable options',
       );
 
-    my $loaded = MyCompileCheck::CLI->FROM_HASH( $hash, '.perlcrc', 'default' );
+    my $loaded = App::perlc::CLI->FROM_HASH( $hash, '.perlcrc', 'default' );
 
     ok( $loaded->is_savable, 'loaded as savable' );
     is( $loaded->TO_HASH, $hash, 'round trips' );

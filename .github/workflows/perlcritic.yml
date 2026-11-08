@@ -20,6 +20,6 @@ jobs:
 
       - name: Check policies
         run: |
-          git ls-files -z -- '*.pm' '*.pl' '*.t' |
+          git ls-files -z -- '*.pm' '*.pl' '*.t' 'bin/*' |
               xargs -0 perlcritic --profile .perlcriticrc --quiet \
                   --verbose '::error file=%f,line=%l,col=%c::[%s %p] %m\n'

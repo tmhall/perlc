@@ -12,7 +12,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use PerlcTest qw(new_perlc make_repo);
 
-use MyCompileCheck::RelativeFile;
+use App::perlc::RelativeFile;
 
 my $repo = make_repo(
     {   'A.pm'          => "package A;\n1;\n",
@@ -26,7 +26,7 @@ my $repo = make_repo(
 
 # The top level entries of the repository, as File::Find gives them to on_filter
 sub top_level {
-    return map { MyCompileCheck::RelativeFile->new( option => 'find', value => "./$_" ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
+    return map { App::perlc::RelativeFile->new( option => 'find', value => "./$_" ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
 }
 
 sub ordered {
@@ -47,7 +47,7 @@ subtest Ignore => sub {
     plan 1;
 
     my $perlc = new_perlc($repo);
-    $perlc->process_plugin( 'MyCompileCheck::Plugin::Ignore', $_ ) for qw(B Legacy::);
+    $perlc->process_plugin( 'App::perlc::Plugin::Ignore', $_ ) for qw(B Legacy::);
 
     is( ordered( $perlc, top_level() ), [qw(A QA:: Z2 Z10)], 'package and namespace left out' );
 };
@@ -56,12 +56,12 @@ subtest IsolatedNamespace => sub {
     plan 3;
 
     my $perlc = new_perlc($repo);
-    $perlc->process_plugin( 'MyCompileCheck::Plugin::IsolatedNamespace', 'QA' );
+    $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA' );
 
     is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace sorts last' );
 
-    my $plugin = $perlc->instance_for_plugin->{'MyCompileCheck::Plugin::IsolatedNamespace'};
-    my $qa     = MyCompileCheck::RelativeFile->new( option => 'namespace', value => 'QA::' );
+    my $plugin = $perlc->instance_for_plugin->{'App::perlc::Plugin::IsolatedNamespace'};
+    my $qa     = App::perlc::RelativeFile->new( option => 'namespace', value => 'QA::' );
 
     ok( lives { $plugin->on_namespace_start($qa) }, 'nothing loaded yet' );
 
@@ -78,8 +78,8 @@ subtest 'Ignore and IsolatedNamespace together' => sub {
     plan 1;
 
     my $perlc = new_perlc($repo);
-    $perlc->process_plugin( 'MyCompileCheck::Plugin::IsolatedNamespace', 'QA::' );
-    $perlc->process_plugin( 'MyCompileCheck::Plugin::Ignore',            'A' );
+    $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA::' );
+    $perlc->process_plugin( 'App::perlc::Plugin::Ignore',            'A' );
 
     is( ordered( $perlc, top_level() ), [qw(B Legacy:: Z2 Z10 QA::)], 'filtered, then sorted' );
 };
@@ -99,8 +99,8 @@ subtest 'process_plugin reuses the instance' => sub {
 
     my $perlc = new_perlc($repo);
 
-    my $first  = $perlc->process_plugin( 'MyCompileCheck::Plugin::Ignore', 'A' );
-    my $second = $perlc->process_plugin( 'MyCompileCheck::Plugin::Ignore', 'B' );
+    my $first  = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'A' );
+    my $second = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'B' );
 
     ref_is( $first, $second, 'same singleton' );
     is( $first->config,              [qw(A B)], 'config accumulates' );

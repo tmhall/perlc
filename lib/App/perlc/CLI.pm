@@ -1,4 +1,4 @@
-package MyCompileCheck::CLI;
+package App::perlc::CLI;
 
 use strict;
 use warnings;
@@ -8,14 +8,14 @@ use Moose;
 
 # Unknown options are passed through to extra_argv, as they may be config
 # options saved in the .perlcrc, which is only read once the repository is
-# known.  They are validated by MyCompileCheck process_custom_argv.
+# known.  They are validated by App::perlc process_custom_argv.
 with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
-use MyCompileCheck::Meta::Attribute::Trait::Control;
-use MyCompileCheck::Meta::Attribute::Trait::Plugin;
-use MyCompileCheck::Meta::Attribute::Trait::Savable;
-use MyCompileCheck::Meta::Attribute::Trait::Synonym;
-use MyCompileCheck::Util qw(shell_quote);
+use App::perlc::Meta::Attribute::Trait::Control;
+use App::perlc::Meta::Attribute::Trait::Plugin;
+use App::perlc::Meta::Attribute::Trait::Savable;
+use App::perlc::Meta::Attribute::Trait::Synonym;
+use App::perlc::Util qw(shell_quote);
 
 use namespace::autoclean;
 
@@ -78,7 +78,7 @@ has 'env_override_cmd' => (
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'MyCompileCheck::Plugin::EnvOverrideCmd',
+    plugin_module => 'App::perlc::Plugin::EnvOverrideCmd',
     cmd_flag      => 'env-override-cmd',
     documentation => 'A command that prints a json hash of key/value pairs to set in %ENV.',
 );
@@ -88,7 +88,7 @@ has 'env_override_json' => (
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'MyCompileCheck::Plugin::EnvOverrideJson',
+    plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
     documentation => 'A json hash of key/value pairs to set in %ENV.',
 );
@@ -98,7 +98,7 @@ has 'fake_missing_cpan' => (
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'MyCompileCheck::Plugin::FakeMissingCpan',
+    plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
     documentation => 'Fake a missing CPAN package, warning whenever it is used.',
 );
@@ -108,7 +108,7 @@ has 'ignore' => (
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'MyCompileCheck::Plugin::Ignore',
+    plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
     documentation => 'Ignore the specified file, directory, package, or namespace.',
 );
@@ -118,7 +118,7 @@ has 'isolated_namespace' => (
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'MyCompileCheck::Plugin::IsolatedNamespace',
+    plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
     cmd_aliases   => [qw(defer)],
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
@@ -145,7 +145,7 @@ has 'quiet_fake_missing_cpan' => (
     isa              => 'Bool',
     default          => 0,
     traits           => [qw(Getopt Plugin)],
-    plugin_module    => 'MyCompileCheck::Plugin::FakeMissingCpan',
+    plugin_module    => 'App::perlc::Plugin::FakeMissingCpan',
     plugin_attribute => 'quiet',
     cmd_flag         => 'quiet-fake-missing-cpan',
     documentation    => 'Silence the warnings when a faked CPAN package is used.',
@@ -173,7 +173,7 @@ has 'verbose' => (
     isa           => 'Bool',
     default       => 0,
     traits        => [qw(Getopt Plugin)],
-    plugin_module => 'MyCompileCheck::Plugin::Verbose',
+    plugin_module => 'App::perlc::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
     documentation => 'Print each package name as it is compile checked.',
 );
@@ -183,7 +183,7 @@ has 'warn_with_stack_trace' => (
     isa           => 'Bool',
     default       => 0,
     traits        => [qw(Getopt Plugin)],
-    plugin_module => 'MyCompileCheck::Plugin::WarnWithStackTrace',
+    plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
     documentation => 'Trap perl warnings to add a stack trace to them.',
 );
@@ -201,7 +201,7 @@ sub plugin_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
+        grep { $_->does('App::perlc::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -211,7 +211,7 @@ sub savable_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
+        grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -268,8 +268,8 @@ sub specified_savable_attributes {
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @unsavable = grep { !$_->does('MyCompileCheck::Meta::Attribute::Trait::Savable') }
-        grep { !$args{allow_control} || !$_->does('MyCompileCheck::Meta::Attribute::Trait::Control') }
+    my @unsavable = grep { !$_->does('App::perlc::Meta::Attribute::Trait::Savable') }
+        grep { !$args{allow_control} || !$_->does('App::perlc::Meta::Attribute::Trait::Control') }
         grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
@@ -413,7 +413,7 @@ sub BUILD {
 # saved in its .perlcrc can be listed with the others.  MooseX::Getopt would
 # otherwise print the usage and exit while parsing the command line, which it
 # only does when given the usage object, so that is dropped and the help_flag
-# is passed through to be acted on by MyCompileCheck process_configuration.
+# is passed through to be acted on by App::perlc process_configuration.
 around _parse_argv => sub {
     my ( $orig, $class, @args ) = @_;
 
@@ -426,7 +426,7 @@ around _parse_argv => sub {
 
 # Show a short summary of the options for --help, from their documentation,
 # leaving the full descriptions to --man.  The config options saved in the
-# .perlcrc follow when its MyCompileCheck::Perlcrc is given, which requires
+# .perlcrc follow when its App::perlc::Perlcrc is given, which requires
 # the repository to be known.
 sub print_help {
     my ( $class, $perlcrc ) = @_;

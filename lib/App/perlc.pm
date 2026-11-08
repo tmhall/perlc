@@ -1,7 +1,9 @@
-package MyCompileCheck;
+package App::perlc;
 
 use strict;
 use warnings;
+
+our $VERSION = '0.1';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -11,10 +13,10 @@ use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 
-use MyCompileCheck::CLI;
-use MyCompileCheck::Perlcrc;
-use MyCompileCheck::RelativeFile;
-use MyCompileCheck::Util qw(
+use App::perlc::CLI;
+use App::perlc::Perlcrc;
+use App::perlc::RelativeFile;
+use App::perlc::Util qw(
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file
@@ -136,8 +138,7 @@ EoHEADER
                 @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
 
                 my @relative_files
-                    = map { MyCompileCheck::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) }
-                    @files_and_dirs;
+                    = map { App::perlc::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) } @files_and_dirs;
 
                 # Filtering out a directory/namespace here also skips everything beneath it
                 @relative_files = $self->on_filter(@relative_files);
@@ -180,17 +181,17 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    my $cli_initial = MyCompileCheck::CLI->new_with_options( argv => $self->argv );
+    my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
     $self->determine_repository;
 
-    my $perlcrc = MyCompileCheck::Perlcrc->instance;
+    my $perlcrc = App::perlc::Perlcrc->instance;
 
     # Done before anything else is validated, so that --help is shown even
     # alongside an invalid option
     if ( $cli_initial->help_flag ) {
-        MyCompileCheck::CLI->print_help($perlcrc);
+        App::perlc::CLI->print_help($perlcrc);
     }
 
     $perlcrc->process_config_list_and_delete;
@@ -265,7 +266,7 @@ END_OF_MSG
 
     # A request for --help overrides an error finding the --repository.
     if ( $self->cli_initial->help_flag ) {
-        MyCompileCheck::CLI->print_help;
+        App::perlc::CLI->print_help;
     }
 
     $error_determining_repo ||= 'Unable to determine --repository from cwd or @INC.';
@@ -280,7 +281,7 @@ sub get_cwd_repos {
     my @cwd_repos;
 
     while (1) {
-        @cwd_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } $dir->children;
+        @cwd_repos = grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
         last if @cwd_repos || $dir->is_rootdir;
         $dir = $dir->parent;
     }
@@ -291,7 +292,7 @@ sub get_cwd_repos {
 sub get_inc_repos {
     my $self = shift;
 
-    my @inc_repos = grep { MyCompileCheck::Perlcrc->is_in_dir($_) } map { path($_) } @INC;
+    my @inc_repos = grep { App::perlc::Perlcrc->is_in_dir($_) } map { path($_) } @INC;
 
     return @inc_repos;
 }
@@ -299,7 +300,7 @@ sub get_inc_repos {
 sub process_custom_argv {
     my $self = shift;
 
-    my $perlcrc = MyCompileCheck::Perlcrc->instance;
+    my $perlcrc = App::perlc::Perlcrc->instance;
 
     # The options not known to the CLI were passed through, so the final check
     # of the command line is that each is a config option saved in the .perlcrc
@@ -333,7 +334,7 @@ sub process_custom_argv {
     # The defaults are merged first, then each config option in the order given,
     # so that the command line replaces a default scalar, and its array values
     # come after the default ones.
-    my $cli_final = MyCompileCheck::CLI->new;
+    my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default );
     $cli_final->merge_cli( $perlcrc->config_option_cli($_) ) for @given_options;
     $cli_final->merge_cli( $self->cli_initial );
@@ -474,7 +475,7 @@ sub dispatch_hook {
     return;
 }
 
-# Pass the MyCompileCheck::RelativeFile entries of a directory through the
+# Pass the App::perlc::RelativeFile entries of a directory through the
 # on_filter of each plugin, in the order they were added, each receiving the
 # entries kept by the previous one.  Returns the entries to be used.
 sub on_filter {
@@ -506,7 +507,7 @@ sub sort_plugins {
     return @sorted;
 }
 
-# Compare two MyCompileCheck::RelativeFile within the same directory.  The
+# Compare two App::perlc::RelativeFile within the same directory.  The
 # first plugin to return non-zero decides, else they are naturally sorted.
 sub on_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
@@ -530,7 +531,7 @@ sub relative_file_at_line {
     my ($pkgname) = $line =~ / use (\S+)/
         or die "Can't find pkg at line $linenum: $line\n";
 
-    return MyCompileCheck::RelativeFile->new(
+    return App::perlc::RelativeFile->new(
         option => 'use',
         value  => $pkgname,
     );
@@ -547,7 +548,7 @@ sub on_setup {
 sub on_namespace_start {
     my ( $self, $namespace ) = @_;
 
-    my $relative_file = MyCompileCheck::RelativeFile->new(
+    my $relative_file = App::perlc::RelativeFile->new(
         option => 'namespace',
         value  => $namespace,
     );
@@ -583,3 +584,34 @@ sub on_postprocess_use {
 1;
 
 __END__
+
+=head1 NAME
+
+App::perlc - Compile check a whole Perl repository in one pass
+
+=head1 SYNOPSIS
+
+    perlc --repository /path/to/repo
+
+=head1 DESCRIPTION
+
+This is the implementation behind the L<perlc> script.  It builds a startup
+file that uses every module in a repository, and compile checks that file
+with C<perl -wc>, so the repository is checked in one pass instead of one
+package at a time.
+
+See L<perlc> for the command line options, the F<.perlcrc> configuration and
+the plugins.
+
+=head1 AUTHOR
+
+Miller Hall
+
+=head1 LICENSE
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+=cut

@@ -1,13 +1,13 @@
-package MyCompileCheck::Plugin::IsolatedNamespace;
+package App::perlc::Plugin::IsolatedNamespace;
 
 use strict;
 use warnings;
 
 use MooseX::Singleton;
 
-use MyCompileCheck::RelativeFile;
+use App::perlc::RelativeFile;
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
@@ -17,7 +17,7 @@ use namespace::autoclean;
 # directory, and anything within it that was already loaded by other code is
 # an error.
 
-# The directory of each isolated MyCompileCheck::RelativeFile, as a set
+# The directory of each isolated App::perlc::RelativeFile, as a set
 has 'is_isolated_file' => (
     is      => 'ro',
     isa     => 'HashRef',
@@ -30,7 +30,7 @@ has 'is_isolated_file' => (
 around 'add_config' => sub {
     my ( $orig, $self, $isolated ) = @_;
 
-    my $relative_file = MyCompileCheck::RelativeFile->new(
+    my $relative_file = App::perlc::RelativeFile->new(
         option       => '--isolated-namespace',
         value        => $isolated,
         is_namespace => 1,

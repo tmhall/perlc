@@ -1,4 +1,4 @@
-package MyCompileCheck::Perlcrc::CustomOptions;
+package App::perlc::Perlcrc::CustomOptions;
 
 use strict;
 use warnings;
@@ -7,13 +7,13 @@ use Carp qw(confess);
 use Moose;
 use Pod::Usage qw(pod2usage);
 
-use MyCompileCheck::CLI;
-use MyCompileCheck::Perlcrc::ConfigOption;
+use App::perlc::CLI;
+use App::perlc::Perlcrc::ConfigOption;
 
 use namespace::autoclean;
 
 # The config options saved in the .perlcrc with --config-add --config-option,
-# each a MyCompileCheck::Perlcrc::ConfigOption keyed by the name of its custom
+# each a App::perlc::Perlcrc::ConfigOption keyed by the name of its custom
 # command line option, which applies it when given:
 #
 #     no-soap:
@@ -25,7 +25,7 @@ use namespace::autoclean;
 has '_config_option' => (
     is       => 'ro',
     init_arg => 'config_option',
-    isa      => 'HashRef[MyCompileCheck::Perlcrc::ConfigOption]',
+    isa      => 'HashRef[App::perlc::Perlcrc::ConfigOption]',
     default  => sub { {} },
     traits   => ['Hash'],
     handles  => {
@@ -62,7 +62,7 @@ sub name_error {
         return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
     }
 
-    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } MyCompileCheck::CLI->getopt_names ) {
+    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->getopt_names ) {
         return "conflicts with the existing --$builtin";
     }
 
@@ -92,7 +92,7 @@ sub FROM_HASH {
             pod2usage( -msg => "$path has $field $name, which $error", -verbose => 0 );
         }
 
-        $config_option{$name} = MyCompileCheck::Perlcrc::ConfigOption->FROM_HASH( $hash->{$name}, $path, "$field $name" );
+        $config_option{$name} = App::perlc::Perlcrc::ConfigOption->FROM_HASH( $hash->{$name}, $path, "$field $name" );
     }
 
     return $class->new( config_option => \%config_option );

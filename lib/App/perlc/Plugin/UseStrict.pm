@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin::UseStrict;
+package App::perlc::Plugin::UseStrict;
 
 use strict;
 use warnings;
@@ -6,10 +6,10 @@ use warnings;
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
+# Circular, as App::perlc also uses this package, but only needed at runtime
+use App::perlc ();
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
@@ -56,7 +56,7 @@ sub on_setup {
 sub save_preloaded {
     my $self = shift;
 
-    my $repository = MyCompileCheck->instance->repository_path->realpath;
+    my $repository = App::perlc->instance->repository_path->realpath;
 
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};

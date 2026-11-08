@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 12;
+plan 13;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -192,6 +192,19 @@ subtest '--repository must exist' => sub {
     like( $result->{stderr}, qr/Specified --repository does not exist/, 'explains why' );
 };
 
+subtest '--repository needs no .perlcrc' => sub {
+    plan 1;
+
+    my $repo = make_repo( \%clean );
+    $repo->child('.perlcrc')->remove;
+
+    my $result = run_perlc( '--repository', $repo );
+
+    is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
+};
+
+# The CPAN distribution leaves out lib/.perlcrc, which would be installed
+# alongside the modules, so this also checks that it is not needed
 subtest 'compile checks its own lib' => sub {
     plan 1;
 

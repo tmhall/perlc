@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin::FakeMissingCpan;
+package App::perlc::Plugin::FakeMissingCpan;
 
 use strict;
 use warnings;
@@ -7,11 +7,11 @@ use Data::Dump qw(pp);
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
-use MyCompileCheck::Util qw(perl_pkg_to_file);
+# Circular, as App::perlc also uses this package, but only needed at runtime
+use App::perlc ();
+use App::perlc::Util qw(perl_pkg_to_file);
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
@@ -37,7 +37,7 @@ around 'add_config' => sub {
 
     # Only packages outside of the repository may be faked, including any
     # within a top level namespace of the repository
-    my $repository_path = MyCompileCheck->instance->repository_path;
+    my $repository_path = App::perlc->instance->repository_path;
     my ($top_level)     = split /::/, $pkg;
 
     if (   $repository_path->child( perl_pkg_to_file($pkg) )->exists
