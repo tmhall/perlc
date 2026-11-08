@@ -29,5 +29,6 @@ t/component/plugins.t
 t/component/relative_file.t
 t/e2e/compile_check.t
 t/e2e/config.t
+t/e2e/install.t
 t/lib/PerlcTest.pm
 t/unit/util.t
