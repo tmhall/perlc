@@ -26,5 +26,5 @@ jobs:
                   echo "::error file=$f::not tidy under .perltidyrc (run: perltidy -b -bext='/' $f)"
                   status=1
               fi
-          done < <(git ls-files -z -- '*.pm' '*.pl' '*.t')
+          done < <(git ls-files -z -- '*.pm' '*.pl' '*.t' 'bin/*')
           exit $status

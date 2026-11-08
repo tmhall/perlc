@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin::EnvOverrideCmd;
+package App::perlc::Plugin::EnvOverrideCmd;
 
 use strict;
 use warnings;
@@ -7,10 +7,10 @@ use MooseX::Singleton;
 use Path::Tiny ();
 use Pod::Usage qw(pod2usage);
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
+# Circular, as App::perlc also uses this package, but only needed at runtime
+use App::perlc ();
 
-extends 'MyCompileCheck::Plugin::EnvOverrideJson';
+extends 'App::perlc::Plugin::EnvOverrideJson';
 
 use namespace::autoclean;
 
@@ -32,7 +32,7 @@ sub json_for_config {
 
     my $cwd = Path::Tiny->cwd;
 
-    chdir MyCompileCheck->instance->repository_path
+    chdir App::perlc->instance->repository_path
         or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the repository: $!", -verbose => 0 );
 
     # Always use the shell, as qx{} skips it for commands without metacharacters

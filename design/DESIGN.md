@@ -96,11 +96,11 @@ Add a Plugin to the compile check script.
 
 It should implement any of the following hooks: on_setup, on_filter, on_sort, on_namespace_start, on_preprocess_use, on_postprocess_use.
 
-A plugin implementing on_filter( @relative_files ) is given the packages and directories of each directory as MyCompileCheck::RelativeFile objects, and returns only those that should be used.  Each plugin receives what the previous one kept, and filtering out a directory also skips everything beneath it.
+A plugin implementing on_filter( @relative_files ) is given the packages and directories of each directory as App::perlc::RelativeFile objects, and returns only those that should be used.  Each plugin receives what the previous one kept, and filtering out a directory also skips everything beneath it.
 
 A plugin implementing on_sort( $relative_file_a, $relative_file_b ) must also implement sort_priority, returning a static integer.  The on_sort hooks are called by sort_priority descending, and the first non-zero result decides the order.  A natural sort is the final fallback.
 
-The plugin architecture is also how many of the hardcoded features in perl_compile_check are implemented.
+The plugin architecture is also how many of the hardcoded features in perlc are implemented.
 
 ## --quietly-fake-missing-cpan
 

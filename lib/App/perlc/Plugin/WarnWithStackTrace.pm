@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin::WarnWithStackTrace;
+package App::perlc::Plugin::WarnWithStackTrace;
 
 use strict;
 use warnings;
@@ -6,7 +6,7 @@ use warnings;
 use Carp ();
 use MooseX::Singleton;
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 

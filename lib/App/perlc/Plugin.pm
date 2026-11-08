@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin;
+package App::perlc::Plugin;
 
 use strict;
 use warnings;
@@ -25,7 +25,7 @@ use namespace::autoclean;
 #   on_preprocess_use( $relative_file )    Before the package is used
 #   on_postprocess_use( $relative_file )   After the package is used
 #
-# $relative_file is a MyCompileCheck::RelativeFile for the namespace or the
+# $relative_file is a App::perlc::RelativeFile for the namespace or the
 # used package.
 #
 # on_filter is given the packages and subdirectories of one directory while

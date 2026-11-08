@@ -1,13 +1,13 @@
-package MyCompileCheck::Plugin::Ignore;
+package App::perlc::Plugin::Ignore;
 
 use strict;
 use warnings;
 
 use MooseX::Singleton;
 
-use MyCompileCheck::RelativeFile;
+use App::perlc::RelativeFile;
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
@@ -15,7 +15,7 @@ use namespace::autoclean;
 # repository to leave out of the test script.  Ignoring a directory or
 # namespace also ignores everything beneath it.
 
-# The file of each ignored MyCompileCheck::RelativeFile, as a set
+# The file of each ignored App::perlc::RelativeFile, as a set
 has 'is_ignored_file' => (
     is      => 'ro',
     isa     => 'HashRef',
@@ -27,7 +27,7 @@ has 'is_ignored_file' => (
 around 'add_config' => sub {
     my ( $orig, $self, $ignore ) = @_;
 
-    my $relative_file = MyCompileCheck::RelativeFile->new(
+    my $relative_file = App::perlc::RelativeFile->new(
         option => '--ignore',
         value  => $ignore,
     );

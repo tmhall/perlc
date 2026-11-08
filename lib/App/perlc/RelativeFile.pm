@@ -1,4 +1,4 @@
-package MyCompileCheck::RelativeFile;
+package App::perlc::RelativeFile;
 
 use strict;
 use warnings;
@@ -7,9 +7,9 @@ use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 use Moose;
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
-use MyCompileCheck::Util qw(
+# Circular, as App::perlc also uses this package, but only needed at runtime
+use App::perlc ();
+use App::perlc::Util qw(
     perl_file_to_pkg
     perl_pkg_to_file
 );
@@ -62,7 +62,7 @@ sub BUILD {
     if ( !$self->exists ) {
         pod2usage(
             -msg =>
-                "@{[ $self->option ]} @{[ $self->value ]} does not match anything in @{[ MyCompileCheck->instance->repository_path ]}",
+                "@{[ $self->option ]} @{[ $self->value ]} does not match anything in @{[ App::perlc->instance->repository_path ]}",
             -verbose => 0,
         );
     }
@@ -123,7 +123,7 @@ sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confus
 
     return 0 if !$self->is_valid_pkg;
 
-    my $target = MyCompileCheck->instance->repository_path->child( $self->file );
+    my $target = App::perlc->instance->repository_path->child( $self->file );
 
     return $self->is_namespace ? $target->is_dir : $target->is_file;
 }

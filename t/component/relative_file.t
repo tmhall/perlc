@@ -12,7 +12,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use PerlcTest qw(new_perlc make_repo);
 
-use MyCompileCheck::RelativeFile;
+use App::perlc::RelativeFile;
 
 my $repo = make_repo(
     {   'Foo.pm'         => "package Foo;\n1;\n",
@@ -26,7 +26,7 @@ new_perlc($repo);
 sub relative_file {
     my ( $value, %args ) = @_;
 
-    return MyCompileCheck::RelativeFile->new( option => '--test', value => $value, %args );
+    return App::perlc::RelativeFile->new( option => '--test', value => $value, %args );
 }
 
 subtest 'packages and paths' => sub {

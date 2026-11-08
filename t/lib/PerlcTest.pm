@@ -17,8 +17,8 @@ use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
 
-use MyCompileCheck;
-use MyCompileCheck::Perlcrc;
+use App::perlc;
+use App::perlc::Perlcrc;
 
 # Shared helpers for the tests under t/.  Load with:
 #
@@ -48,7 +48,7 @@ use MyCompileCheck::Perlcrc;
 #     };
 
 my $ROOT   = path(__FILE__)->parent(3)->realpath;
-my $SCRIPT = $ROOT->child( 'bin', 'perl_compile_check.pl' );
+my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
 
 # A repository in a new temp directory, removed when the returned Path::Tiny
 # goes out of scope.  $files maps each path relative to the repository to its
@@ -70,7 +70,7 @@ sub make_repo {
     return $repo;
 }
 
-# Run bin/perl_compile_check.pl in a new process with @args, returning a hash
+# Run bin/perlc in a new process with @args, returning a hash
 # of its stdout, stderr, and exit status.  A subprocess is needed whenever the
 # code under test exits, as pod2usage and the --config-* options do.
 sub run_perlc {
@@ -88,10 +88,10 @@ sub run_perlc {
     };
 }
 
-# Clear MyCompileCheck, its Perlcrc, and every plugin singleton, so that
+# Clear App::perlc, its Perlcrc, and every plugin singleton, so that
 # nothing carries over between tests in the same process.
 sub reset_singletons {
-    for my $class ( 'MyCompileCheck', 'MyCompileCheck::Perlcrc', grep {/\AMyCompileCheck::Plugin::\w+\z/} loaded_classes() ) {
+    for my $class ( 'App::perlc', 'App::perlc::Perlcrc', grep {/\AApp::perlc::Plugin::\w+\z/} loaded_classes() ) {
         $class->_clear_instance if $class->can('_clear_instance');
     }
 
@@ -103,14 +103,14 @@ sub loaded_classes {
     return map { s{/}{::}gr =~ s{\.pm\z}{}r } grep {/\.pm\z/} keys %INC;
 }
 
-# A fresh MyCompileCheck for the repository $repo, for testing in process,
+# A fresh App::perlc for the repository $repo, for testing in process,
 # with @argv parsed as its command line.
 sub new_perlc {
     my ( $repo, @argv ) = @_;
 
     reset_singletons();
 
-    my $perlc = MyCompileCheck->initialize( argv => \@argv );
+    my $perlc = App::perlc->initialize( argv => \@argv );
     $perlc->repository_path($repo);
 
     return $perlc;

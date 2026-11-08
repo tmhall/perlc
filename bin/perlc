@@ -3,19 +3,20 @@
 use strict;
 use warnings;
 
-our $VERSION = '0.1';
-
 use FindBin qw($Bin);
 
-use lib "$Bin/../lib";
+# Run from a checkout, use its lib; once installed, use the installed App::perlc
+use lib grep { -e "$_/App/perlc.pm" } "$Bin/../lib";
 
-use MyCompileCheck;
+use App::perlc;
+
+our $VERSION = $App::perlc::VERSION;
 
 main();
 exit;
 
 sub main {
-    my $perlc_builder = MyCompileCheck->initialize( argv => [@ARGV] );
+    my $perlc_builder = App::perlc->initialize( argv => [@ARGV] );
     my $test_script   = $perlc_builder->build_test_script();
 
     if ( $perlc_builder->cli_final->test_script ) {
@@ -25,18 +26,19 @@ sub main {
 
     chdir $test_script->parent;
 
-    exec 'perl', '-wc', $test_script->basename;
+    # The perl running perlc, which has App::perlc and its dependencies
+    exec $^X, '-wc', $test_script->basename;
 }
 
 __END__
 
 =head1 NAME
 
-perl_compile_check.pl - Run perl -c on a constructed startup file
+perlc - Run perl -c on a constructed startup file
 
 =head1 SYNOPSIS
 
-./perl_compile_check.pl
+./perlc
 
 =head1 OPTIONS
 
@@ -91,7 +93,7 @@ With --config-add, --config-delete, or --config-list, this acts on the options s
 
 The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
 
-    ./perl_compile_check.pl --no-soap --testdb
+    ./perlc --no-soap --testdb
 
 The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
@@ -167,11 +169,11 @@ Add a Plugin to the compile check script.
 
 It should implement any of the following hooks: on_setup, on_filter, on_sort, on_namespace_start, on_preprocess_use, on_postprocess_use.
 
-A plugin implementing on_filter( @relative_files ) is given the packages and directories of each directory as MyCompileCheck::RelativeFile objects, and returns only those that should be used.  Each plugin receives what the previous one kept, and filtering out a directory also skips everything beneath it.
+A plugin implementing on_filter( @relative_files ) is given the packages and directories of each directory as App::perlc::RelativeFile objects, and returns only those that should be used.  Each plugin receives what the previous one kept, and filtering out a directory also skips everything beneath it.
 
 A plugin implementing on_sort( $relative_file_a, $relative_file_b ) must also implement sort_priority, returning a static integer.  The on_sort hooks are called by sort_priority descending, and the first non-zero result decides the order.  A natural sort is the final fallback.
 
-The plugin architecture is also how many of the hardcoded features in perl_compile_check are implemented.
+The plugin architecture is also how many of the hardcoded features in perlc are implemented.
 
 =item --quiet-fake-missing-cpan
 

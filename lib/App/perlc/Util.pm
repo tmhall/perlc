@@ -1,4 +1,4 @@
-package MyCompileCheck::Util;
+package App::perlc::Util;
 
 use strict;
 use warnings;

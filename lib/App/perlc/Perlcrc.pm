@@ -1,4 +1,4 @@
-package MyCompileCheck::Perlcrc;
+package App::perlc::Perlcrc;
 
 use strict;
 use warnings;
@@ -8,11 +8,11 @@ use CPAN::Meta::YAML ();
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
-# Circular, as MyCompileCheck also uses this package, but only needed at runtime
-use MyCompileCheck ();
-use MyCompileCheck::CLI;
-use MyCompileCheck::Perlcrc::ConfigOption;
-use MyCompileCheck::Perlcrc::CustomOptions;
+# Circular, as App::perlc also uses this package, but only needed at runtime
+use App::perlc ();
+use App::perlc::CLI;
+use App::perlc::Perlcrc::ConfigOption;
+use App::perlc::Perlcrc::CustomOptions;
 
 use namespace::autoclean;
 
@@ -23,7 +23,7 @@ use namespace::autoclean;
 # own line so that the git history of a .perlcrc shows when each was added.
 #
 # The config options saved with --config-add --config-option are held as a
-# MyCompileCheck::Perlcrc::CustomOptions, each a ConfigOption with its
+# App::perlc::Perlcrc::CustomOptions, each a ConfigOption with its
 # description and its own savable CLI object, and are only merged when their
 # custom option is given on the command line:
 #
@@ -47,29 +47,29 @@ my $BASENAME = '.perlcrc';
 # The .perlcrc in the repository directory, which is where this is loaded
 # from and saved to, so it is not one of the saved fields
 sub path {
-    my $repository_path = MyCompileCheck->instance->repository_path
-        or confess('MyCompileCheck must determine the repository_path before the .perlcrc is used');
+    my $repository_path = App::perlc->instance->repository_path
+        or confess('App::perlc must determine the repository_path before the .perlcrc is used');
 
     return $repository_path->child($BASENAME);
 }
 
 # The command line, which the config options act on
 sub cli_initial {
-    return MyCompileCheck->instance->cli_initial;
+    return App::perlc->instance->cli_initial;
 }
 
 # Set when the .perlcrc is loaded, along with every other saved field
 has 'default' => (
     is       => 'ro',
-    isa      => 'MyCompileCheck::CLI',
+    isa      => 'App::perlc::CLI',
     required => 1,
 );
 
 # The config options, keyed by the name of their custom command line option
 has 'custom_options' => (
     is      => 'ro',
-    isa     => 'MyCompileCheck::Perlcrc::CustomOptions',
-    default => sub { MyCompileCheck::Perlcrc::CustomOptions->new },
+    isa     => 'App::perlc::Perlcrc::CustomOptions',
+    default => sub { App::perlc::Perlcrc::CustomOptions->new },
 );
 
 # The names of the config options, sorted
@@ -137,9 +137,8 @@ sub FROM_HASH {
     }
 
     return $class->new(
-        default        => MyCompileCheck::CLI->FROM_HASH( $hash->{default} // {}, $path, 'default' ),
-        custom_options =>
-            MyCompileCheck::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
+        default        => App::perlc::CLI->FROM_HASH( $hash->{default}                           // {}, $path, 'default' ),
+        custom_options => App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
     );
 }
 
@@ -148,6 +147,11 @@ sub _read_yaml {
     my $class = shift;
 
     my $path = $class->path;
+
+    # Config file doesn't exist yet
+    if ( !$path->exists ) {
+        return {};
+    }
 
     my $content = $path->slurp_utf8;
 
@@ -343,7 +347,7 @@ sub process_config_add {
         } else {
             # validate_config_options requires a new config option to have a description
             $self->custom_options->set(
-                $name => MyCompileCheck::Perlcrc::ConfigOption->new( description => $cli->config_description ) );
+                $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->config_description ) );
         }
     }
 

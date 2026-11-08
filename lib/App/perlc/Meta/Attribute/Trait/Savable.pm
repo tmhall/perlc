@@ -1,4 +1,4 @@
-package MyCompileCheck::Meta::Attribute::Trait::Savable;
+package App::perlc::Meta::Attribute::Trait::Savable;
 
 use strict;
 use warnings;

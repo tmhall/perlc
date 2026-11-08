@@ -1,4 +1,4 @@
-package MyCompileCheck::Meta::Attribute::Trait::Plugin;
+package App::perlc::Meta::Attribute::Trait::Plugin;
 
 use strict;
 use warnings;

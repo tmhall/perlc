@@ -24,7 +24,7 @@ for tool in perltidy:Perl::Tidy perlcritic:Perl::Critic; do
 done
 
 staged_perl_files() {
-    git diff --cached --name-only -z --diff-filter=ACMR -- '*.pm' '*.pl' '*.t'
+    git diff --cached --name-only -z --diff-filter=ACMR -- '*.pm' '*.pl' '*.t' 'bin/*'
 }
 
 status=0

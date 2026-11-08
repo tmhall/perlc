@@ -1,4 +1,4 @@
-package MyCompileCheck::Plugin::EnvOverrideJson;
+package App::perlc::Plugin::EnvOverrideJson;
 
 use strict;
 use warnings;
@@ -7,7 +7,7 @@ use JSON::PP qw(decode_json);
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 

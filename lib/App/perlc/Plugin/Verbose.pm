@@ -1,11 +1,11 @@
-package MyCompileCheck::Plugin::Verbose;
+package App::perlc::Plugin::Verbose;
 
 use strict;
 use warnings;
 
 use MooseX::Singleton;
 
-with 'MyCompileCheck::Plugin';
+with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
