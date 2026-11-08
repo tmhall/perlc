@@ -1,0 +1,100 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+
+use Test2::V0;
+
+plan 5;
+
+use FindBin qw($Bin);
+use lib "$Bin/../../lib";
+
+use MyCompileCheck::Util qw(
+    natural_sort_cmp
+    perl_file_to_pkg
+    perl_pkg_to_file
+    shell_quote
+);
+
+subtest natural_sort_cmp => sub {
+    plan 6;
+
+    is( natural_sort_cmp( 'Foo2',  'Foo10' ), -1, 'numbers compare by value' );
+    is( natural_sort_cmp( 'Foo10', 'Foo2' ),   1, 'and in reverse' );
+    is( natural_sort_cmp( 'Foo',   'Foo' ),    0, 'equal strings' );
+    is( natural_sort_cmp( 'Bar',   'Foo' ),   -1, 'plain strings compare as cmp' );
+
+    is( [ sort { natural_sort_cmp( $a, $b ) } qw(V10 V9 V1 V100 V2) ], [qw(V1 V2 V9 V10 V100)], 'sorts a list naturally', );
+
+    is( [ sort { natural_sort_cmp( $a, $b ) } qw(A/B10/C A/B2/C) ],
+        [qw(A/B2/C A/B10/C)], 'each run of digits within a path is padded',
+      );
+};
+
+subtest perl_file_to_pkg => sub {
+    my @cases = (
+        [ 'Foo.pm',          'Foo',            'top level package' ],
+        [ 'Foo/Bar.pm',      'Foo::Bar',       'nested package' ],
+        [ './Foo/Bar.pm',    'Foo::Bar',       'leading ./ is removed' ],
+        [ 'Foo/Bar',         'Foo::Bar::',     'directory becomes a namespace' ],
+        [ 'Foo/Bar/',        'Foo::Bar::',     'directory with a trailing slash' ],
+        [ 'Foo/Bar//',       'Foo::Bar::',     'repeated trailing slashes' ],
+        [ './Foo',           'Foo::',          'top level directory from find' ],
+        [ '.',               '',               'the repository itself' ],
+        [ './',              '',               'the repository itself with a slash' ],
+        [ 'Foo/Bar/Baz2.pm', 'Foo::Bar::Baz2', 'digits in the name' ],
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my ( $file, $pkg, $name ) = @$case;
+        is( perl_file_to_pkg($file), $pkg, "$name: $file" );
+    }
+};
+
+subtest perl_pkg_to_file => sub {
+    my @cases = (
+        [ 'Foo',        'Foo.pm',     'top level package' ],
+        [ 'Foo::Bar',   'Foo/Bar.pm', 'nested package' ],
+        [ 'Foo::Bar::', 'Foo/Bar',    'namespace becomes a directory' ],
+        [ 'Foo::',      'Foo',        'top level namespace' ],
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my ( $pkg, $file, $name ) = @$case;
+        is( perl_pkg_to_file($pkg), $file, "$name: $pkg" );
+    }
+};
+
+subtest 'round trips' => sub {
+    my @pkgs  = qw(Foo Foo::Bar Foo::Bar::Baz Foo:: Foo::Bar::);
+    my @files = qw(Foo.pm Foo/Bar.pm Foo/Bar/Baz.pm);
+
+    plan @pkgs + @files;
+
+    for my $pkg (@pkgs) {
+        is( perl_file_to_pkg( perl_pkg_to_file($pkg) ), $pkg, "pkg -> file -> pkg: $pkg" );
+    }
+
+    for my $file (@files) {
+        is( perl_pkg_to_file( perl_file_to_pkg($file) ), $file, "file -> pkg -> file: $file" );
+    }
+};
+
+subtest shell_quote => sub {
+    plan 9;
+
+    is( shell_quote('plain'),             'plain',             'plain word is left alone' );
+    is( shell_quote('Foo::Bar'),          'Foo::Bar',          'package name is left alone' );
+    is( shell_quote('./bin/x.sh'),        './bin/x.sh',        'simple path is left alone' );
+    is( shell_quote('KEY=value,a+b@c%d'), 'KEY=value,a+b@c%d', 'other safe punctuation' );
+    is( shell_quote('two words'),         q{'two words'},      'space is quoted' );
+    is( shell_quote(''),                  q{''},               'empty string is quoted' );
+    is( shell_quote(q{it's}),             q{'it'\''s'},        'single quote is escaped' );
+    is( shell_quote('{"A":1}'),           q{'{"A":1}'},        'json is quoted' );
+    is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
+};
