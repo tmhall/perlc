@@ -1,0 +1,17 @@
+requires 'perl', '5.010';
+
+requires 'CPAN::Meta::YAML';
+requires 'Data::Dump';
+requires 'Getopt::Long::Descriptive';
+requires 'JSON::PP';
+requires 'Moose';
+requires 'MooseX::Getopt';
+requires 'MooseX::Singleton';
+requires 'namespace::autoclean';
+requires 'Path::Tiny';
+requires 'Pod::Usage';
+
+on 'test' => sub {
+    requires 'Capture::Tiny';
+    requires 'Test2::V0';
+};
