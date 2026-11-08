@@ -34,14 +34,17 @@ has 'default' => (
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
-# The fields, for the .perlcrc
+# The fields, for the .perlcrc.  An empty default is left out, which
+# FROM_HASH loads as empty.
 sub TO_HASH {
     my $self = shift;
 
-    return {
-        description => $self->description,
-        default     => $self->default->TO_HASH,
-    };
+    my %hash = ( description => $self->description );
+
+    my $default = $self->default->TO_HASH;
+    $hash{default} = $default if %$default;
+
+    return \%hash;
 }
 
 # The config option saved as $hash by TO_HASH.  Errors name the $field of the

@@ -107,11 +107,15 @@ sub is_in_dir {
     return $dir->child($BASENAME)->exists;
 }
 
-# Every field, for the .perlcrc
+# Every field, for the .perlcrc.  An empty field is left out, which FROM_HASH
+# loads as empty.
 sub TO_HASH {
     my $self = shift;
 
-    my %hash = ( default => $self->default->TO_HASH );
+    my %hash;
+
+    my $default = $self->default->TO_HASH;
+    $hash{default} = $default if %$default;
 
     $hash{custom_options} = $self->custom_options->TO_HASH if !$self->custom_options->is_empty;
 
@@ -355,11 +359,14 @@ sub process_config_add {
     exit 0;
 }
 
-# Write every field to the .perlcrc
+# Write every field to the .perlcrc, which is empty when nothing is saved
+# rather than an empty yaml hash
 sub save {
     my $self = shift;
 
-    $self->path->spew_utf8( CPAN::Meta::YAML->new( $self->TO_HASH )->write_string );
+    my $hash = $self->TO_HASH;
+
+    $self->path->spew_utf8( %$hash ? CPAN::Meta::YAML->new($hash)->write_string : '' );
 
     return;
 }
