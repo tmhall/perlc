@@ -44,6 +44,16 @@ use namespace::autoclean;
 
 my $BASENAME = '.perlcrc';
 
+# Written at the top of every .perlcrc for anyone who comes across it.  The
+# whole file is rewritten by each save, so this is the only comment kept.
+sub HEADER {
+    return <<'END';
+# The perlc configuration for this repository, which also marks this
+# directory as a repository for perlc to find.  Comments added here are
+# not kept.  See perldoc perlc.
+END
+}
+
 # The .perlcrc in the repository directory, which is where this is loaded
 # from and saved to, so it is not one of the saved fields
 sub path {
@@ -107,11 +117,15 @@ sub is_in_dir {
     return $dir->child($BASENAME)->exists;
 }
 
-# Every field, for the .perlcrc
+# Every field, for the .perlcrc.  An empty field is left out, which FROM_HASH
+# loads as empty.
 sub TO_HASH {
     my $self = shift;
 
-    my %hash = ( default => $self->default->TO_HASH );
+    my %hash;
+
+    my $default = $self->default->TO_HASH;
+    $hash{default} = $default if %$default;
 
     $hash{custom_options} = $self->custom_options->TO_HASH if !$self->custom_options->is_empty;
 
@@ -165,6 +179,11 @@ sub _read_yaml {
     if ( !$documents ) {
         ( my $error = $@ ) =~ s/ at \S+ line \d+\.?\n?\z//;
         pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
+    }
+
+    # Only comments, such as the HEADER with nothing saved
+    if ( !@$documents ) {
+        return {};
     }
 
     if ( @$documents > 1 ) {
@@ -335,11 +354,9 @@ sub process_config_add {
 
     my $name = $self->option_name;
 
-    # Only changing the description of a config option
-    if ( !defined $cli->config_description || $cli->specified_savable_attributes ) {
-        $self->validate_savable_options('--config-add');
-    }
-
+    # No savable options are required, so that a bare --config-add creates
+    # the .perlcrc, marking the directory as a repository, and a config
+    # option may be given only its description.
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
             my $option = $self->custom_options->get($name);
@@ -357,11 +374,14 @@ sub process_config_add {
     exit 0;
 }
 
-# Write every field to the .perlcrc
+# Write every field to the .perlcrc after the HEADER, which is all there is
+# when nothing is saved, rather than an empty yaml hash
 sub save {
     my $self = shift;
 
-    $self->path->spew_utf8( CPAN::Meta::YAML->new( $self->TO_HASH )->write_string );
+    my $hash = $self->TO_HASH;
+
+    $self->path->spew_utf8( $self->HEADER . ( %$hash ? CPAN::Meta::YAML->new($hash)->write_string : '' ) );
 
     return;
 }

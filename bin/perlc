@@ -56,6 +56,10 @@ When the compile check runs, the command line wins over the saved defaults.  Sav
 
 The options are validated before they are saved, such as an --ignore needing to match something.
 
+Given without any options to save, this only creates the .perlcrc if it does not exist yet, which marks the directory as a repository so that perlc can find it from outside, such as relative to @INC.
+
+    --repository site_perl/ --config-add
+
 The configuration is saved in yaml format in the .perlcrc file in the repository directory, with each value of an option that can be given multiple times on its own line.
 
 =item --config-delete

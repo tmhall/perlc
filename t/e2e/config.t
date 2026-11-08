@@ -5,12 +5,14 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 7;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use PerlcTest qw(make_repo run_perlc);
+
+my $HEADER = App::perlc::Perlcrc->HEADER;
 
 my %files = (
     'Foo.pm'        => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
@@ -19,7 +21,7 @@ my %files = (
 );
 
 subtest 'defaults' => sub {
-    plan 10;
+    plan 12;
 
     my $repo = make_repo( \%files );
 
@@ -42,6 +44,27 @@ subtest 'defaults' => sub {
     $result = run_perlc( '--repository', $repo, '--config-delete', '--ignore', 'Soap::' );
     isnt( $result->{exit}, 0, 'deleting a value that is not saved is an error' );
     like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
+
+    $result = run_perlc( '--repository', $repo, '--config-delete', '--ignore', 'Legacy::' );
+    is( $result->{exit},                      0,       'deleting the last value exits 0' ) or diag $result->{stderr};
+    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'and leaves only the header in the .perlcrc' );
+};
+
+subtest 'bare --config-add creates the .perlcrc' => sub {
+    plan 6;
+
+    my $repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    $repo->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
+
+    my $result = run_perlc( '--repository', $repo, '--config-add' );
+    is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
+    is( $result->{stdout}, '', 'prints the empty defaults' );
+    ok( App::perlc::Perlcrc->is_in_dir($repo), 'the directory is now a repository' );
+    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'with only the header in the .perlcrc' );
+
+    $result = run_perlc( '--repository', $repo, '--config-list' );
+    is( $result->{exit},   0,  'a .perlcrc of only comments loads' ) or diag $result->{stderr};
+    is( $result->{stdout}, '', 'with nothing saved' );
 };
 
 subtest 'unsavable options are rejected' => sub {
@@ -94,6 +117,19 @@ subtest 'custom config options' => sub {
 
     $result = run_perlc( '--repository', $repo, '--no-soa' );
     isnt( $result->{exit}, 0, 'must be given in full' );
+};
+
+subtest 'a config option with only a description' => sub {
+    plan 2;
+
+    my $repo   = make_repo( \%files );
+    my $result = run_perlc( '--repository', $repo, '--config-add', '--config-option', 'testdb', '--config-description',
+        'Point to the test db' );
+    is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
+    is( $repo->child('.perlcrc')->slurp_utf8,
+        $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n",
+        'saves no empty defaults'
+      );
 };
 
 subtest 'invalid .perlcrc' => sub {
