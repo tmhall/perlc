@@ -44,6 +44,16 @@ use namespace::autoclean;
 
 my $BASENAME = '.perlcrc';
 
+# Written at the top of every .perlcrc for anyone who comes across it.  The
+# whole file is rewritten by each save, so this is the only comment kept.
+sub HEADER {
+    return <<'END';
+# The perlc configuration for this repository, which also marks this
+# directory as a repository for perlc to find.  Comments added here are
+# not kept.  See perldoc perlc.
+END
+}
+
 # The .perlcrc in the repository directory, which is where this is loaded
 # from and saved to, so it is not one of the saved fields
 sub path {
@@ -169,6 +179,11 @@ sub _read_yaml {
     if ( !$documents ) {
         ( my $error = $@ ) =~ s/ at \S+ line \d+\.?\n?\z//;
         pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
+    }
+
+    # Only comments, such as the HEADER with nothing saved
+    if ( !@$documents ) {
+        return {};
     }
 
     if ( @$documents > 1 ) {
@@ -359,14 +374,14 @@ sub process_config_add {
     exit 0;
 }
 
-# Write every field to the .perlcrc, which is empty when nothing is saved
-# rather than an empty yaml hash
+# Write every field to the .perlcrc after the HEADER, which is all there is
+# when nothing is saved, rather than an empty yaml hash
 sub save {
     my $self = shift;
 
     my $hash = $self->TO_HASH;
 
-    $self->path->spew_utf8( %$hash ? CPAN::Meta::YAML->new($hash)->write_string : '' );
+    $self->path->spew_utf8( $self->HEADER . ( %$hash ? CPAN::Meta::YAML->new($hash)->write_string : '' ) );
 
     return;
 }

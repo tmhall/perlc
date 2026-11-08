@@ -12,6 +12,8 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use PerlcTest qw(make_repo run_perlc);
 
+my $HEADER = App::perlc::Perlcrc->HEADER;
+
 my %files = (
     'Foo.pm'        => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
     'Legacy/Old.pm' => "package Legacy::Old;\nuse strict;\nuse warnings;\n1;\n",
@@ -44,12 +46,12 @@ subtest 'defaults' => sub {
     like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
 
     $result = run_perlc( '--repository', $repo, '--config-delete', '--ignore', 'Legacy::' );
-    is( $result->{exit},                      0,  'deleting the last value exits 0' ) or diag $result->{stderr};
-    is( $repo->child('.perlcrc')->slurp_utf8, '', 'and leaves the .perlcrc empty' );
+    is( $result->{exit},                      0,       'deleting the last value exits 0' ) or diag $result->{stderr};
+    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'and leaves only the header in the .perlcrc' );
 };
 
 subtest 'bare --config-add creates the .perlcrc' => sub {
-    plan 5;
+    plan 6;
 
     my $repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
     $repo->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
@@ -58,9 +60,10 @@ subtest 'bare --config-add creates the .perlcrc' => sub {
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
     ok( App::perlc::Perlcrc->is_in_dir($repo), 'the directory is now a repository' );
-    is( $repo->child('.perlcrc')->slurp_utf8, '', 'with an empty .perlcrc' );
+    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'with only the header in the .perlcrc' );
 
     $result = run_perlc( '--repository', $repo, '--config-list' );
+    is( $result->{exit},   0,  'a .perlcrc of only comments loads' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'with nothing saved' );
 };
 
@@ -124,7 +127,7 @@ subtest 'a config option with only a description' => sub {
         'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $repo->child('.perlcrc')->slurp_utf8,
-        "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n",
+        $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n",
         'saves no empty defaults'
       );
 };
