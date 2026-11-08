@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -42,6 +42,21 @@ subtest 'defaults' => sub {
     $result = run_perlc( '--repository', $repo, '--config-delete', '--ignore', 'Soap::' );
     isnt( $result->{exit}, 0, 'deleting a value that is not saved is an error' );
     like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
+};
+
+subtest 'bare --config-add creates the .perlcrc' => sub {
+    plan 4;
+
+    my $repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    $repo->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
+
+    my $result = run_perlc( '--repository', $repo, '--config-add' );
+    is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
+    is( $result->{stdout}, '', 'prints the empty defaults' );
+    ok( App::perlc::Perlcrc->is_in_dir($repo), 'the directory is now a repository' );
+
+    $result = run_perlc( '--repository', $repo, '--config-list' );
+    is( $result->{stdout}, '', 'with nothing saved' );
 };
 
 subtest 'unsavable options are rejected' => sub {

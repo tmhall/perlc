@@ -335,11 +335,9 @@ sub process_config_add {
 
     my $name = $self->option_name;
 
-    # Only changing the description of a config option
-    if ( !defined $cli->config_description || $cli->specified_savable_attributes ) {
-        $self->validate_savable_options('--config-add');
-    }
-
+    # No savable options are required, so that a bare --config-add creates
+    # the .perlcrc, marking the directory as a repository, and a config
+    # option may be given only its description.
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
             my $option = $self->custom_options->get($name);
