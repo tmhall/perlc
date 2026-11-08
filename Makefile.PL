@@ -51,3 +51,16 @@ WriteMakefile(
         no_index => { directory => ['t/lib'] },
     },
 );
+
+# The lib/.perlcrc configures perlc for this repository, but installed it would
+# mark the directory of the installed modules as a repository, so it is left
+# out of the files installed from lib
+package MY;
+
+sub libscan {
+    my ( $self, $path ) = @_;
+
+    return '' if $path =~ m{(?:\A|/)\.perlcrc\z};
+
+    return $self->SUPER::libscan($path);
+}
