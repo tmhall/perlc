@@ -5,10 +5,13 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        has_git
+        make_git_repo
         make_repo
         new_perlc
         reset_singletons
         run_perlc
+        run_perlc_in
     );
 }
 
@@ -70,6 +73,43 @@ sub make_repo {
     return $repo;
 }
 
+# True when git can be run, which make_git_repo needs
+sub has_git {
+    my ( undef, undef, $exit ) = capture { system 'git', '--version' };
+
+    return $exit == 0;
+}
+
+# A git repository in a new temp directory, removed when the returned
+# Path::Tiny goes out of scope.  $files maps each path relative to the
+# repository to its content, and every file is added to the index, so that
+# git ls-files lists it.  There is no .perlcrc unless given.  With
+# separate_git_dir, the .git is a file pointing to the git directory, as in a
+# worktree or submodule.
+#
+#     my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
+sub make_git_repo {
+    my ( $files, %opt ) = @_;
+
+    my $repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+
+    for my $file ( sort keys %{ $files || {} } ) {
+        $repo->child($file)->touchpath->spew_utf8( $files->{$file} );
+    }
+
+    my @separate = $opt{separate_git_dir} ? ( '--separate-git-dir', $repo->child('gitdir') ) : ();
+
+    for my $git_args ( [ '-c', 'init.defaultBranch=main', 'init', '-q', @separate, $repo ],
+        [ '-C', $repo, 'add', '-A', '--', '.', ':!gitdir' ] )
+    {
+        my ( undef, $stderr, $exit ) = capture { system 'git', @$git_args };
+
+        die "Unable to make a git repository in $repo: $stderr" if $exit;
+    }
+
+    return $repo;
+}
+
 # Run bin/perlc in a new process with @args, returning a hash
 # of its stdout, stderr, and exit status.  A subprocess is needed whenever the
 # code under test exits, as pod2usage and the --config-* options do.
@@ -86,6 +126,23 @@ sub run_perlc {
         stderr => $stderr,
         exit   => $exit,
     };
+}
+
+# run_perlc with the cwd changed to $dir, as when perlc is run from within a
+# repository without --repository
+sub run_perlc_in {
+    my ( $dir, @args ) = @_;
+
+    my $cwd = Path::Tiny->cwd;
+
+    chdir $dir or die "chdir $dir: $!";
+    my $result = eval { run_perlc(@args) };
+    my $error  = $@;
+    chdir $cwd or die "chdir $cwd: $!";
+
+    die $error if $error;
+
+    return $result;
 }
 
 # Clear App::perlc, its Perlcrc, and every plugin singleton, so that

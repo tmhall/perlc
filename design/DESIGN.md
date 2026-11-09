@@ -108,7 +108,7 @@ Silence the warnings when a faked cpan module is used.
 
 ## --repository, --lib &lt;directory&gt;
 
-The lib directory to compile check.  This can be determined dynamically via a combination of the CWD and the INC directories if a configuration state is saved for the said repository.
+The lib directory to compile check.  When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used.
 
 ## --warn-with-stack-trace
 

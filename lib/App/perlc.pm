@@ -14,6 +14,7 @@ use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 
 use App::perlc::CLI;
+use App::perlc::Git;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
@@ -231,17 +232,25 @@ sub determine_repository {
         return 1;
     }
 
-    my @cwd_repos = $self->get_cwd_repos;
+    my ( $git_root, @cwd_repos ) = $self->search_cwd;
     my @inc_repos = $self->get_inc_repos;
 
     my $error_determining_repo;
 
     if ( @cwd_repos > 1 ) {
         $error_determining_repo
-            = 'Must use --repository to specify a unique repo, as multiple found relative to cwd: ' . join( ', ', @cwd_repos );
+            = $git_root
+            ? "Must use --repository to specify a unique repo, as no lib directory holds most of the modules in the git repository at $git_root: "
+            . join( ', ', @cwd_repos )
+            : 'Must use --repository to specify a unique repo, as multiple found relative to cwd: ' . join( ', ', @cwd_repos );
 
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
+
+        if ( $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add ) {
+            warn "Using the lib directory $repo_path, found from the modules in the git repository at $git_root.\n"
+                . "Run perlc --repository $repo_path --config-add to save it.\n\n";
+        }
 
         if ( @inc_repos && !grep { $repo_path->realpath eq $_->realpath } @inc_repos ) {
             warn sprintf <<'END_OF_MSG', $repo_path, join( ', ', @inc_repos );
@@ -253,6 +262,10 @@ END_OF_MSG
 
         $self->repository_path($repo_path);
         return 1;
+
+    } elsif ($git_root) {
+        # @INC is not searched, as the cwd is within a repository other than any found there
+        $error_determining_repo = "Unable to determine --repository from the modules in the git repository at $git_root.";
 
     } elsif ( @inc_repos > 1 ) {
         $error_determining_repo
@@ -274,19 +287,35 @@ END_OF_MSG
     pod2usage( -msg => $error_determining_repo, -verbose => 0 );
 }
 
-sub get_cwd_repos {
-    my $self = shift;
+# Walk up from $dir, the cwd by default.  At each level, the subdirectories
+# with a .perlcrc are the repositories found.  Failing that, a .git marks the
+# root of a git repository, which the walk never goes beyond, and the
+# repositories are the lib directories found from its modules.  Returns the
+# root of that git repository, or undef when none was reached, followed by
+# the repositories.
+sub search_cwd {
+    my ( $self, $dir ) = @_;
 
-    my $dir = Path::Tiny->cwd;
-    my @cwd_repos;
+    $dir = path( $dir // Path::Tiny->cwd )->absolute;
+
+    my ( $git_root, @cwd_repos );
 
     while (1) {
         @cwd_repos = grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
-        last if @cwd_repos || $dir->is_rootdir;
+        last if @cwd_repos;
+
+        if ( App::perlc::Git->is_root($dir) ) {
+            $git_root  = $dir;
+            @cwd_repos = App::perlc::Git->new( root => $dir )->lib_dirs;
+            last;
+        }
+
+        last if $dir->is_rootdir;
+
         $dir = $dir->parent;
     }
 
-    return @cwd_repos;
+    return ( $git_root, @cwd_repos );
 }
 
 sub get_inc_repos {
@@ -411,7 +440,7 @@ sub determine_script_suffix {
         return $name;
     }
 
-    if ( $self->repository_path->sibling('.git')->exists ) {
+    if ( App::perlc::Git->is_root( $self->repository_path->parent ) ) {
         return $self->repository_path->parent->basename;
     }
 
