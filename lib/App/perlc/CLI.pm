@@ -3,6 +3,7 @@ package App::perlc::CLI;
 use strict;
 use warnings;
 
+use Getopt::Long ();
 use Pod::Usage qw(pod2usage);
 use Moose;
 
@@ -195,6 +196,41 @@ has 'man' => (
     traits        => ['Getopt'],
     documentation => 'Print the full documentation.',
 );
+
+# --help is deferred until the repository is known, so that the config options
+# saved in its .perlcrc can be listed with the others.  MooseX::Getopt prints
+# its own usage and exits when it parses the help flag from the command line,
+# so the flag is taken out of argv here first, and given to the constructor
+# instead, to be acted on by App::perlc process_configuration.
+#
+# Only the exact spellings are recognised, as an abbreviation such as --us
+# could also be one of another option.  A value that is spelled like the help
+# flag, as in --config-description --help, is taken as the flag, as this pass
+# knows nothing of the other options; --config-description=--help is not.
+around new_with_options => sub {
+    my ( $orig, $class, %params ) = @_;
+
+    my $attr = $class->meta->find_attribute_by_name('help_flag');
+    my $spec = join '|', $attr->cmd_flag, @{ $attr->cmd_aliases };
+
+    my @argv = @{ $params{argv} // \@ARGV };
+    my $help;
+
+    Getopt::Long::Parser->new( config => [qw(pass_through no_auto_abbrev)] )->getoptionsfromarray( \@argv, $spec => \$help );
+
+    return $class->$orig( %params, argv => \@argv, ( $help ? ( help_flag => 1 ) : () ) );
+};
+
+# Show the calling script's full POD for --man, before any other option is acted on
+sub BUILD {
+    my $self = shift;
+
+    pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
+
+    $self->_validate_only_savable if $self->is_savable;
+
+    return;
+}
 
 # The options that are implemented as plugins, sorted by name
 sub plugin_attributes {
@@ -397,32 +433,6 @@ sub FROM_HASH {
 
     return $class->new( %$hash, is_savable => 1 );
 }
-
-# Show the calling script's full POD for --man, before any other option is acted on
-sub BUILD {
-    my $self = shift;
-
-    pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
-
-    $self->_validate_only_savable if $self->is_savable;
-
-    return;
-}
-
-# --help is deferred until the repository is known, so that the config options
-# saved in its .perlcrc can be listed with the others.  MooseX::Getopt would
-# otherwise print the usage and exit while parsing the command line, which it
-# only does when given the usage object, so that is dropped and the help_flag
-# is passed through to be acted on by App::perlc process_configuration.
-around _parse_argv => sub {
-    my ( $orig, $class, @args ) = @_;
-
-    my %processed = $class->$orig(@args);
-
-    delete $processed{usage} if $processed{params}{help_flag};
-
-    return %processed;
-};
 
 # Show a short summary of the options for --help, from their documentation,
 # leaving the full descriptions to --man.  The config options saved in the
