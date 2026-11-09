@@ -5,6 +5,7 @@ use warnings;
 
 use Carp qw(confess);
 use CPAN::Meta::YAML ();
+use List::Util qw(any);
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
@@ -263,7 +264,7 @@ sub validate_config_options {
 
     my $name = $self->option_name;
 
-    if ( defined $name && !grep { $cli->$_ } qw(config_add config_delete config_list) ) {
+    if ( defined $name && !any { $cli->$_ } qw(config_add config_delete config_list) ) {
         pod2usage(
             -msg     => '--config-option requires one of --config-add, --config-delete, or --config-list.',
             -verbose => 0,

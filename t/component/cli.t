@@ -92,11 +92,11 @@ subtest format_savable => sub {
 
     my $cli = cli( qw(--ignore A:: --ignore B:: --env-override-json), '{"K":"v"}' );
 
-    is( $cli->format_savable, <<'EoFORMAT', 'one option per line, shell quoted' );
+    is( $cli->format_savable, <<'END_OF_FORMAT', 'one option per line, shell quoted' );
 --env-override-json '{"K":"v"}'
 --ignore A::
 --ignore B::
-EoFORMAT
+END_OF_FORMAT
 };
 
 subtest 'the help flag is taken from argv, without exiting' => sub {

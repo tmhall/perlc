@@ -5,6 +5,7 @@ requires 'Data::Dump';
 requires 'Getopt::Long', '2.39';
 requires 'Getopt::Long::Descriptive';
 requires 'JSON::PP';
+requires 'List::Util', '1.33';
 requires 'Moose';
 requires 'MooseX::Getopt';
 requires 'MooseX::Singleton';

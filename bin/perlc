@@ -10,7 +10,7 @@ use lib grep { -e "$_/App/perlc.pm" } "$Bin/../lib";
 
 use App::perlc;
 
-our $VERSION = $App::perlc::VERSION;    ## no critic (ProhibitComplexVersion) the script is versioned with the module
+our $VERSION = $App::perlc::VERSION;    ## no critic (ProhibitComplexVersion RequireConstantVersion) versioned with the module
 
 main();
 exit;

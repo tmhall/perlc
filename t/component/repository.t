@@ -159,7 +159,7 @@ subtest 'untracked modules are not counted' => sub {
 
     my $repo = make_git_repo( { 'lib/Foo.pm' => module('Foo') } );
 
-    $repo->child( 'scratch', 'lib', $_ )->touchpath->spew_utf8( module( $_ =~ s/\.pm\z//r ) ) for qw(A.pm B.pm C.pm);
+    $repo->child( 'scratch', 'lib', $_ )->touchpath->spew_utf8( module(s/\.pm\z//r) ) for qw(A.pm B.pm C.pm);
 
     is( search($repo), [ real( $repo, $repo->child('lib') ) ], 'only the tracked lib directory' );
 };

@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Getopt::Long ();
+use List::Util qw(any);
 use Pod::Usage qw(pod2usage);
 use Moose;
 
@@ -371,7 +372,7 @@ sub remove_cli {
             my $present = $attr->get_value($self);
             my @values  = ref $present eq 'ARRAY' ? @$present : $self->is_specified($attr) ? $present : ();
 
-            if ( !grep { $_ eq $remove } @values ) {
+            if ( !any { $_ eq $remove } @values ) {
                 pod2usage( -msg => "--@{[ $self->option_name($attr) ]} $remove is not saved", -verbose => 0 );
             }
 
