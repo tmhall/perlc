@@ -1,3 +1,76 @@
 # perlc
 
-Compile check a Perl Respository
+Compile check a whole Perl repository in one go.
+
+## Why
+
+Lazily loading modules saves memory and startup time, but it also means a
+service can start with syntax or strictures errors that are only discovered at
+runtime.
+
+A common fix is to compile check every package on its own. On a code base of
+4000 interdependent packages, that took 30 minutes, because each check loaded
+much of the code base all over again. perlc instead builds a single startup
+file that uses every module in the repository and runs `perl -c` on it, which
+brings the same check down to seconds.
+
+Tools such as `use_ok` didn't make it easy to trace where a syntax error or
+warning came from. perlc keeps that simple, with options to show each package
+as it loads and to add a stack trace to warnings.
+
+## Install
+
+```bash
+cpanm https://github.com/tmhall/perlc.git
+```
+
+Or from a checkout:
+
+```bash
+perl Makefile.PL && make && make test && make install
+```
+
+## Usage
+
+From anywhere inside a repository:
+
+```bash
+perlc
+```
+
+perlc finds the lib directory to check: the nearest directory with a saved
+`.perlcrc`, or else the directory holding most of the modules in the git
+repository. Use `--repository <dir>` to name it.
+
+Some common options:
+
+```bash
+# Skip a directory, a package, or everything beneath a namespace
+perlc --ignore QA/ --ignore Legacy::Report --ignore Legacy::
+
+# Load a namespace last, and fail if other code already loaded it
+perlc --defer QA::
+
+# Get past a newly added CPAN dependency you have not installed yet
+perlc --fake-missing-cpan New::Cpan::Module
+
+# Show each package as it loads, and add a stack trace to warnings
+perlc --verbose --warn-with-stack-trace
+```
+
+Options can be saved to the repository's `.perlcrc`, either as defaults or
+behind a custom option of your own:
+
+```bash
+perlc --config-add --ignore QA/
+perlc --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
+perlc --no-soap
+perlc --config-list
+```
+
+See `perlc --man` for every option, including environment overrides and
+plugins.
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
