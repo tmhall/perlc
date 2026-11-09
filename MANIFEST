@@ -25,6 +25,7 @@ LICENSE
 Makefile.PL
 MANIFEST			This list of files
 README.md
+t/00-report.t
 t/component/cli.t
 t/component/git.t
 t/component/plugins.t

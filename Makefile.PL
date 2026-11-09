@@ -37,8 +37,9 @@ WriteMakefile(
         'Test2::V0'     => 0,
     },
 
-    # The tests are grouped into unit, component and e2e directories
-    test => { TESTS => 't/*/*.t' },
+    # The tests are grouped into unit, component and e2e directories, after the
+    # report of the environment they run in
+    test => { TESTS => 't/*.t t/*/*.t' },
 
     META_MERGE => {
         'meta-spec' => { version => 2 },
