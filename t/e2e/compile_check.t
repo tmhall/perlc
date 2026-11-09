@@ -3,6 +3,8 @@
 use strict;
 use warnings;
 
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
 use Test2::V0;
 
 plan 13;
@@ -160,7 +162,7 @@ EoPM
         }
     );
 
-    local $ENV{PERLC_TEST_ENV};
+    local $ENV{PERLC_TEST_ENV} = undef;
 
     my $result = run_perlc( '--repository', $repo );
     isnt( $result->{exit}, 0, 'fails without it' );

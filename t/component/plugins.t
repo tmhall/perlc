@@ -3,6 +3,8 @@
 use strict;
 use warnings;
 
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
 use Test2::V0;
 
 plan 6;
@@ -99,10 +101,10 @@ subtest 'process_plugin reuses the instance' => sub {
 
     my $perlc = new_perlc($repo);
 
-    my $first  = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'A' );
-    my $second = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'B' );
+    my $first = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'A' );
+    my $again = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'B' );
 
-    ref_is( $first, $second, 'same singleton' );
+    ref_is( $first, $again, 'same singleton' );
     is( $first->config,              [qw(A B)], 'config accumulates' );
     is( scalar @{ $perlc->plugins }, 1,         'added once' );
 };

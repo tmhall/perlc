@@ -31,7 +31,7 @@ has 'quiet' => (
 around 'add_config' => sub {
     my ( $orig, $self, $pkg ) = @_;
 
-    if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/ ) {
+    if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
         pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
     }
 

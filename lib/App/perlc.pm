@@ -237,7 +237,8 @@ sub determine_repository {
 
     my $error_determining_repo;
 
-    if ( @cwd_repos > 1 ) {
+    # One branch per way the repository is found, in order of preference
+    if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
         $error_determining_repo
             = $git_root
             ? "Must use --repository to specify a unique repo, as no lib directory holds most of the modules in the git repository at $git_root: "
@@ -337,17 +338,17 @@ sub process_custom_argv {
     my @given_options;
     my @warnings;
 
+    my @option_spec;
+    for my $name ( $perlcrc->config_options ) {
+        push @option_spec, $name => sub { push @given_options, $name };
+    }
+
     my $is_valid = do {
         local $SIG{__WARN__} = sub { push @warnings, @_ };
 
         # A parser of its own, as Getopt::Long::Descriptive changes the global config
-        Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )->getoptionsfromarray(
-            \@extra_argv,
-            map {
-                my $name = $_;
-                ( $name => sub { push @given_options, $name } )
-                } $perlcrc->config_options
-        );
+        Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )
+            ->getoptionsfromarray( \@extra_argv, @option_spec );
     };
 
     if ( !$is_valid || @extra_argv ) {
@@ -407,11 +408,8 @@ sub process_plugin {
 
     my $plugin = $self->instance_for_plugin->{$module} ||= do {
         my $file = perl_pkg_to_file($module);
-        eval { require $file };
-
-        if ($@) {
-            pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
-        }
+        eval { require $file; 1 }
+            or pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
 
         my $instance = $module->instance;
 

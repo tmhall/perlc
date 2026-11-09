@@ -165,7 +165,7 @@ sub run_perlc_in {
 # Clear App::perlc, its Perlcrc, and every plugin singleton, so that
 # nothing carries over between tests in the same process.
 sub reset_singletons {
-    for my $class ( 'App::perlc', 'App::perlc::Perlcrc', grep {/\AApp::perlc::Plugin::\w+\z/} loaded_classes() ) {
+    for my $class ( 'App::perlc', 'App::perlc::Perlcrc', grep {/\AApp::perlc::Plugin::\w+\z/x} loaded_classes() ) {
         $class->_clear_instance if $class->can('_clear_instance');
     }
 

@@ -108,7 +108,7 @@ sub _build_pkg {
 sub is_valid_pkg {
     my $self = shift;
 
-    return $self->pkg =~ /\A\w+(?:::\w+)*(?:::)?\z/;
+    return $self->pkg =~ /\A\w+(?:::\w+)*(?:::)?\z/x;
 }
 
 # The last component of file, such as Bar.pm for a package or Bar for a namespace

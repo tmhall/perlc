@@ -71,7 +71,7 @@ sub pm_files {
     open my $fh, '-|', 'git', '-C', $self->root->stringify, 'ls-files', '-z', '--', '*.pm'
         or return;
 
-    my $output = join '', <$fh>;
+    my $output = do { local $/ = undef; <$fh> };
 
     close $fh or return;
 
@@ -86,7 +86,7 @@ sub branch {
     open my $fh, '-|', 'git', '-C', $self->root->stringify, 'symbolic-ref', '--short', '-q', 'HEAD'
         or return;
 
-    my $branch = join '', <$fh>;
+    my $branch = do { local $/ = undef; <$fh> };
 
     close $fh or return;
 
