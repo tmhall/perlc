@@ -78,6 +78,23 @@ sub pm_files {
     return split /\0/, $output;
 }
 
+# The branch checked out in the repository.  None when HEAD is detached, or
+# when git cannot tell.
+sub branch {
+    my $self = shift;
+
+    open my $fh, '-|', 'git', '-C', $self->root->stringify, 'symbolic-ref', '--short', '-q', 'HEAD'
+        or return;
+
+    my $branch = join '', <$fh>;
+
+    close $fh or return;
+
+    chomp $branch;
+
+    return length $branch ? $branch : ();
+}
+
 __PACKAGE__->meta->make_immutable;
 
 1;

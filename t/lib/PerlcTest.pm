@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        git_in
         has_git
         make_git_repo
         make_repo
@@ -108,6 +109,22 @@ sub make_git_repo {
     }
 
     return $repo;
+}
+
+# Run git in $repo with @args, dying if it fails.  Commits are made with a
+# fixed identity, as the machine running the tests may have none.
+#
+#     git_in( $repo, qw(checkout -q -b feature) );
+sub git_in {
+    my ( $repo, @args ) = @_;
+
+    my ( undef, $stderr, $exit ) = capture {
+        system 'git', '-c', 'user.name=perlc', '-c', 'user.email=perlc@example.com', '-C', $repo, @args;
+    };
+
+    die "git @args failed in $repo: $stderr" if $exit;
+
+    return;
 }
 
 # Run bin/perlc in a new process with @args, returning a hash
