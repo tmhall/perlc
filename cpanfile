@@ -2,6 +2,7 @@ requires 'perl', '5.010';
 
 requires 'CPAN::Meta::YAML';
 requires 'Data::Dump';
+requires 'Getopt::Long', '2.39';
 requires 'Getopt::Long::Descriptive';
 requires 'JSON::PP';
 requires 'Moose';

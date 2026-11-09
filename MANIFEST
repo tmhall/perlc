@@ -32,6 +32,7 @@ t/component/relative_file.t
 t/component/repository.t
 t/e2e/compile_check.t
 t/e2e/config.t
+t/e2e/help.t
 t/e2e/install.t
 t/e2e/repository.t
 t/lib/PerlcTest.pm

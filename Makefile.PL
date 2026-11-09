@@ -21,6 +21,7 @@ WriteMakefile(
     PREREQ_PM => {
         'CPAN::Meta::YAML'          => 0,
         'Data::Dump'                => 0,
+        'Getopt::Long'              => '2.39',
         'Getopt::Long::Descriptive' => 0,
         'JSON::PP'                  => 0,
         'Moose'                     => 0,
