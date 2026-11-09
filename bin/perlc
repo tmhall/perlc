@@ -229,8 +229,21 @@ Lazily including modules is a common practice that provide memory and startup im
 
 This script therefore creates a startup file that uses all modules in a code base so that they can be compile checked together.
 
-=head1 AUTHOR
+=head1 AUTHORS
 
-Written by Miller
+=over 4
+
+=item Miller Hall E<lt>tmhall@cpan.orgE<gt>
+
+=back
+
+=head1 COPYRIGHT
+
+Copyright Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+
+This program is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself.
+
+See L<https://dev.perl.org/licenses/>.
 
 =cut

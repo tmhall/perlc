@@ -11,7 +11,7 @@ WriteMakefile(
     VERSION_FROM     => 'lib/App/perlc.pm',
     ABSTRACT_FROM    => 'lib/App/perlc.pm',
     AUTHOR           => 'Miller Hall <tmhall@cpan.org>',
-    LICENSE          => 'gpl_3',
+    LICENSE          => 'perl_5',
     MIN_PERL_VERSION => '5.010',
     EXE_FILES        => ['bin/perlc'],
 
