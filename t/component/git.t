@@ -12,11 +12,11 @@ use Capture::Tiny qw(capture_stderr);
 use Path::Tiny qw(path);
 
 use App::perlc::Git;
-use PerlcTest qw(has_git make_git_repo);
+use PerlcTest qw(git_in has_git make_git_repo);
 
 skip_all 'git is not available' if !has_git();
 
-plan 3;
+plan 4;
 
 subtest is_root => sub {
     plan 4;
@@ -62,4 +62,22 @@ subtest lib_dirs => sub {
     );
 
     is( [ App::perlc::Git->new( root => $repo )->lib_dirs ], [ $repo->child('lib') ], 'the lib directory of the modules' );
+};
+
+subtest branch => sub {
+    plan 4;
+
+    my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
+    my $git  = App::perlc::Git->new( root => $repo );
+    is( $git->branch, 'main', 'the branch, before any commit' );
+
+    git_in( $repo, qw(checkout -q -b feature/foo) );
+    is( $git->branch, 'feature/foo', 'a branch with a slash, as given' );
+
+    git_in( $repo, qw(commit -q -m init) );
+    git_in( $repo, qw(checkout -q --detach) );
+    is( [ $git->branch ], [], 'none when HEAD is detached' );
+
+    my $worktree = make_git_repo( {}, separate_git_dir => 1 );
+    is( App::perlc::Git->new( root => $worktree )->branch, 'main', 'from a .git file' );
 };

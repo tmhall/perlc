@@ -165,7 +165,7 @@ The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA 
 
 Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
 
-If the --repository dir is within a git repo, the branch name will be used as default.  Otherwise, a random name is used.
+Defaults to the git checkout's directory and branch name, or a random name outside of git.
 
 =item --plugin <Module=Optional String Configuration>
 

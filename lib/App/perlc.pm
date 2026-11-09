@@ -440,11 +440,21 @@ sub determine_script_suffix {
         return $name;
     }
 
-    if ( App::perlc::Git->is_root( $self->repository_path->parent ) ) {
-        return $self->repository_path->parent->basename;
-    }
+    my $git_root = $self->repository_path->parent;
 
-    return;
+    return if !App::perlc::Git->is_root($git_root);
+
+    # The directory tells repositories apart in the shared tempdir, and the
+    # branch tells apart the work within one.
+    my $dir_name = $git_root->basename;
+
+    my $branch = App::perlc::Git->new( root => $git_root )->branch // return $dir_name;
+    $branch =~ s/[^\w.-]/-/g;
+
+    # A worktree is often already named after its branch
+    return $dir_name if $branch =~ /\A(?:main|master)\z/ || index( $dir_name, $branch ) >= 0;
+
+    return "${dir_name}_$branch";
 }
 
 sub open_test_script {
