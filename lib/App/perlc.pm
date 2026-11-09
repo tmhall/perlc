@@ -641,15 +641,21 @@ package at a time.
 See L<perlc> for the command line options, the F<.perlcrc> configuration and
 the plugins.
 
-=head1 AUTHOR
+=head1 AUTHORS
 
-Miller Hall
+=over 4
 
-=head1 LICENSE
+=item Miller Hall E<lt>tmhall@cpan.orgE<gt>
 
-This program is free software: you can redistribute it and/or modify it under
-the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version.
+=back
+
+=head1 COPYRIGHT
+
+Copyright Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+
+This program is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself.
+
+See L<https://dev.perl.org/licenses/>.
 
 =cut
