@@ -39,7 +39,7 @@ sub json_for_config {
     my $json = do {
         open my $fh, '-|', '/bin/sh', '-c', $cmd
             or pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
-        my $output = do { local $/; <$fh> };
+        my $output = do { local $/ = undef; <$fh> };
         close $fh;
         $output;
     };

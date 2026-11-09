@@ -3,6 +3,8 @@
 use strict;
 use warnings;
 
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
 use Test2::V0;
 
 use FindBin qw($Bin);

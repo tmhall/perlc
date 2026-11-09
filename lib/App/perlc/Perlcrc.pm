@@ -177,7 +177,7 @@ sub _read_yaml {
     my $documents = eval { CPAN::Meta::YAML->read_string($content) };
 
     if ( !$documents ) {
-        ( my $error = $@ ) =~ s/ at \S+ line \d+\.?\n?\z//;
+        ( my $error = $@ ) =~ s/[ ]at[ ]\S+[ ]line[ ]\d+[.]?\n?\z//x;
         pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
     }
 

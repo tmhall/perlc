@@ -56,12 +56,12 @@ sub perl_pkg_to_file {
 sub lib_root_for_module {
     my ( $file, $content ) = @_;
 
-    while ( $content =~ /^[ \t]*package[ \t]+([A-Za-z_]\w*(?:::\w+)*)/mg ) {
+    while ( $content =~ /^[ \t]*package[ \t]+([A-Za-z_]\w*(?:::\w+)*)/mgx ) {
         my $pkg_file = perl_pkg_to_file($1);
 
         return '.' if $file eq $pkg_file;
 
-        my ($root) = $file =~ m{\A(.+)/\Q$pkg_file\E\z};
+        my ($root) = $file =~ m{\A(.+)/\Q$pkg_file\E\z}x;
         return $root if defined $root;
     }
 

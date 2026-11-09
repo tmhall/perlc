@@ -58,7 +58,7 @@ sub get {
 sub name_error {
     my ( $class, $name ) = @_;
 
-    if ( $name !~ /\A[a-zA-Z0-9][\w-]*\z/ ) {
+    if ( $name !~ /\A[a-zA-Z0-9][\w-]*\z/x ) {
         return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
     }
 
