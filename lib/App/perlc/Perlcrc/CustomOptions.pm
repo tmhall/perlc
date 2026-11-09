@@ -18,7 +18,7 @@ use namespace::autoclean;
 #
 #     no-soap:
 #       description: Skip the slow Soap modules
-#       default:
+#       default_cli:
 #         ignore:
 #           - Soap::
 

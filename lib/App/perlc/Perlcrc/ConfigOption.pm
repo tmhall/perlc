@@ -16,7 +16,7 @@ use namespace::autoclean;
 # the name is held by App::perlc::Perlcrc::CustomOptions rather than here:
 #
 #     description: Skip the slow Soap modules
-#     default:
+#     default_cli:
 #       ignore:
 #         - Soap::
 
@@ -28,7 +28,7 @@ has 'description' => (
 );
 
 # The savable CLI object of the defaults, merged when the option is given
-has 'default' => (
+has 'default_cli' => (
     is      => 'ro',
     isa     => 'App::perlc::CLI',
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
@@ -41,8 +41,8 @@ sub TO_HASH {
 
     my %hash = ( description => $self->description );
 
-    my $default = $self->default->TO_HASH;
-    $hash{default} = $default if %$default;
+    my $default_cli = $self->default_cli->TO_HASH;
+    $hash{default_cli} = $default_cli if %$default_cli;
 
     return \%hash;
 }
@@ -71,7 +71,7 @@ sub FROM_HASH {
 
     return $class->new(
         description => $description,
-        default     => App::perlc::CLI->FROM_HASH( $hash->{default} // {}, $path, "$field default" ),
+        default_cli => App::perlc::CLI->FROM_HASH( $hash->{default_cli} // {}, $path, "$field default_cli" ),
     );
 }
 
