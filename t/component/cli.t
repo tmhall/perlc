@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 8;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -97,4 +97,35 @@ subtest format_savable => sub {
 --ignore A::
 --ignore B::
 EoFORMAT
+};
+
+subtest 'the help flag is taken from argv, without exiting' => sub {
+    my @cases = (
+        { argv => ['--help'],                         help => 1, name    => '--help' },
+        { argv => ['-?'],                             help => 1, name    => '-?' },
+        { argv => ['-h'],                             help => 1, name    => '-h' },
+        { argv => ['--usage'],                        help => 1, name    => '--usage' },
+        { argv => [qw(--ignore A:: --help --name x)], help => 1, ignore  => ['A::'],          name => 'alongside other options' },
+        { argv => [qw(--ignore A::)],                 help => 0, ignore  => ['A::'],          name => 'not given' },
+        { argv => [qw(-- --help)],                 help => 0, extra_argv => [qw(-- --help)],  name => 'after the -- terminator' },
+        { argv => ['--config-description=--help'], help => 0, config_description => '--help', name => 'as an attached value' },
+    );
+
+    plan scalar @cases + 1;
+
+    for my $case (@cases) {
+        subtest $case->{name} => sub {
+            my @checks = grep { exists $case->{$_} } qw(ignore extra_argv config_description);
+
+            plan 1 + @checks;
+
+            my $cli = cli( @{ $case->{argv} } );
+
+            is( !!$cli->help_flag, !!$case->{help}, $case->{help} ? 'help_flag set' : 'help_flag not set' );
+            is( $cli->$_,          $case->{$_},     $_ ) for @checks;
+        };
+    }
+
+    local @ARGV = ('--help');
+    ok( App::perlc::CLI->new_with_options->help_flag, 'read from @ARGV when no argv is given' );
 };
