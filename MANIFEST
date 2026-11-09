@@ -2,6 +2,7 @@ bin/perlc
 Changes
 lib/App/perlc.pm
 lib/App/perlc/CLI.pm
+lib/App/perlc/Git.pm
 lib/App/perlc/Meta/Attribute/Trait/Control.pm
 lib/App/perlc/Meta/Attribute/Trait/Plugin.pm
 lib/App/perlc/Meta/Attribute/Trait/Savable.pm
@@ -25,10 +26,13 @@ Makefile.PL
 MANIFEST			This list of files
 README.md
 t/component/cli.t
+t/component/git.t
 t/component/plugins.t
 t/component/relative_file.t
+t/component/repository.t
 t/e2e/compile_check.t
 t/e2e/config.t
 t/e2e/install.t
+t/e2e/repository.t
 t/lib/PerlcTest.pm
 t/unit/util.t

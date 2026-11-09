@@ -5,12 +5,13 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../../lib";
 
 use App::perlc::Util qw(
+    lib_root_for_module
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file
@@ -82,6 +83,30 @@ subtest 'round trips' => sub {
 
     for my $file (@files) {
         is( perl_pkg_to_file( perl_file_to_pkg($file) ), $file, "file -> pkg -> file: $file" );
+    }
+};
+
+subtest lib_root_for_module => sub {
+    my @cases = (
+        [ 'lib/Foo.pm',          "package Foo;\n",                       'lib',      'top level package' ],
+        [ 'lib/Foo/Bar.pm',      "package Foo::Bar;\n",                  'lib',      'nested package' ],
+        [ 'perl/lib/Foo/Bar.pm', "package Foo::Bar;\n",                  'perl/lib', 'nested lib directory' ],
+        [ 'Foo/Bar.pm',          "package Foo::Bar;\n",                  '.',        'the file is the package file' ],
+        [ 'lib/Foo.pm',          "package Foo 1.002;\n",                 'lib',      'package with a version' ],
+        [ 'lib/Foo.pm',          "package Foo {\n}\n",                   'lib',      'package block' ],
+        [ 'lib/Foo.pm',          "  package Foo;\n",                     'lib',      'indented package' ],
+        [ 'lib/Foo.pm',          "package Foo::Helper;\npackage Foo;\n", 'lib',      'the package matching the path' ],
+        [ 'lib/Foo.pm',          "package Bar;\n",                       undef,      'no package matches the path' ],
+        [ 'lib/Foo.pm',          "1;\n",                                 undef,      'no package' ],
+        [ 'lib/XFoo.pm',         "package Foo;\n",                       undef,      'only whole path components match' ],
+        [ 'lib/Foo.pm',          "# package Foo;\n",                     undef,      'a comment is not a package' ],
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my ( $file, $content, $root, $name ) = @$case;
+        is( lib_root_for_module( $file, $content ), $root, "$name: $file" );
     }
 };
 

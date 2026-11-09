@@ -1,0 +1,187 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+
+use Test2::V0;
+
+use FindBin qw($Bin);
+use lib "$Bin/../lib", "$Bin/../../lib";
+
+use Path::Tiny qw(path);
+
+use PerlcTest qw(has_git make_git_repo new_perlc);
+
+skip_all 'git is not available' if !has_git();
+
+# Finding the repository by walking up from the cwd, without --repository
+
+sub module {
+    my $pkg = shift;
+
+    return "package $pkg;\n1;\n";
+}
+
+# The git root and the repositories found from $dir, as realpath strings so
+# that a tempdir under a symlink, as on macOS, compares equal
+sub search {
+    my $dir = shift;
+
+    my ( $git_root, @repos ) = new_perlc(undef)->search_cwd($dir);
+
+    return [ map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @repos ];
+}
+
+sub real {
+    my @paths = @_;
+
+    return map { path($_)->realpath->stringify } @paths;
+}
+
+my @cases = (
+    {   name  => 'the lib directory holding the modules',
+        files => {
+            'lib/Foo.pm'           => module('Foo'),
+            'lib/Foo/Bar.pm'       => module('Foo::Bar'),
+            'lib/Foo/Baz.pm'       => module('Foo::Baz'),
+            'Makefile.PL'          => "1;\n",
+            't/foo.t'              => "1;\n",
+            't/lib/Helper.pm'      => module('Helper'),
+            't/lib/Helper/A.pm'    => module('Helper::A'),
+            't/lib/Helper/B.pm'    => module('Helper::B'),
+            't/lib/Helper/C.pm'    => module('Helper::C'),
+            'xt/lib/Author.pm'     => module('Author'),
+            'inc/Module/Inst.pm'   => module('Module::Inst'),
+            'eg/lib/Example.pm'    => module('Example'),
+            'examples/Sample.pm'   => module('Sample'),
+            'blib/lib/Foo.pm'      => module('Foo'),
+            'local/lib/perl5/X.pm' => module('X'),
+        },
+        from     => 'lib/Foo',
+        expected => [ '.', 'lib' ],
+    },
+    {   name  => 'a lib directory nested in the git repository',
+        files => {
+            'perl/lib/Foo/Bar.pm' => module('Foo::Bar'),
+            'perl/lib/Foo.pm'     => module('Foo'),
+        },
+        from     => '.',
+        expected => [ '.', 'perl/lib' ],
+    },
+    {   name  => 'the git root as the lib directory',
+        files => {
+            'Foo.pm'     => module('Foo'),
+            'Foo/Bar.pm' => module('Foo::Bar'),
+        },
+        from     => 'Foo',
+        expected => [ '.', '.' ],
+    },
+    {   name  => 'a t directory within the package path is kept',
+        files => {
+            'lib/App/t/Foo.pm' => module('App::t::Foo'),
+            'lib/App.pm'       => module('App'),
+        },
+        from     => '.',
+        expected => [ '.', 'lib' ],
+    },
+    {   name  => 'the package matching the path, past others in the file',
+        files => {
+            'lib/Foo.pm' => "=head1 SYNOPSIS\n\n    package Other::Thing;\n\n=cut\n\npackage Foo::Helper;\n\npackage Foo;\n1;\n",
+            'lib/Bar.pm' => module('Bar'),
+        },
+        from     => '.',
+        expected => [ '.', 'lib' ],
+    },
+    {   name  => 'a majority wins over a stray module',
+        files => {
+            'lib/A.pm'      => module('A'),
+            'lib/B.pm'      => module('B'),
+            'bin/Helper.pm' => module('Helper'),
+        },
+        from     => 'bin',
+        expected => [ '.', 'lib' ],
+    },
+    {   name  => 'modules whose package does not match the path are not counted',
+        files => {
+            'lib/A.pm'   => module('A'),
+            'other/B.pm' => module('Not::B'),
+            'other/C.pm' => "1;\n",
+        },
+        from     => '.',
+        expected => [ '.', 'lib' ],
+    },
+    {   name  => 'without a majority, every lib directory, most modules first',
+        files => {
+            'a/lib/A.pm'  => module('A'),
+            'b/lib/B.pm'  => module('B'),
+            'b/lib/B2.pm' => module('B2'),
+            'c/lib/C.pm'  => module('C'),
+        },
+        from     => 'a/lib',
+        expected => [ '.', 'b/lib', 'a/lib', 'c/lib' ],
+    },
+    {   name     => 'no modules',
+        files    => { 'README' => "Not perl\n" },
+        from     => '.',
+        expected => ['.'],
+    },
+    {   name  => 'a .perlcrc closer than the .git',
+        files => {
+            'lib/.perlcrc'   => '',
+            'lib/Foo.pm'     => module('Foo'),
+            'other/lib/A.pm' => module('A'),
+            'other/lib/B.pm' => module('B'),
+        },
+        from     => 'lib',
+        expected => [ undef, 'lib' ],
+    },
+);
+
+plan @cases + 3;
+
+for my $case (@cases) {
+    subtest $case->{name} => sub {
+        plan 1;
+
+        my $repo = make_git_repo( $case->{files} );
+
+        my ( $git_root, @repos ) = @{ $case->{expected} };
+
+        is( search( $repo->child( $case->{from} ) ),
+            [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @repos ) ],
+            "found from $case->{from}",
+          );
+    };
+}
+
+subtest 'untracked modules are not counted' => sub {
+    plan 1;
+
+    my $repo = make_git_repo( { 'lib/Foo.pm' => module('Foo') } );
+
+    $repo->child( 'scratch', 'lib', $_ )->touchpath->spew_utf8( module( $_ =~ s/\.pm\z//r ) ) for qw(A.pm B.pm C.pm);
+
+    is( search($repo), [ real( $repo, $repo->child('lib') ) ], 'only the tracked lib directory' );
+};
+
+subtest 'a .git file, as in a worktree or submodule' => sub {
+    plan 2;
+
+    my $repo = make_git_repo( { 'lib/Foo.pm' => module('Foo') }, separate_git_dir => 1 );
+
+    ok( -f $repo->child('.git'), 'the .git is a file' );
+    is( search( $repo->child('lib') ), [ real( $repo, $repo->child('lib') ) ], 'is the git root' );
+};
+
+subtest 'a .perlcrc above the git root is not reached' => sub {
+    plan 1;
+
+    my $outer = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    $outer->child( 'other', '.perlcrc' )->touchpath;
+
+    my $repo  = make_git_repo( { 'README' => "Not perl\n" } );
+    my $inner = $outer->child('repo');
+    $repo->move($inner);
+
+    is( search($inner), [ real($inner) ], 'stops at the git root with nothing found' );
+};
