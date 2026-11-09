@@ -152,13 +152,13 @@ subtest '--env-override-json applies before any package is used' => sub {
     plan 4;
 
     my $repo = make_repo(
-        {   'NeedsEnv.pm' => <<'EoPM',
+        {   'NeedsEnv.pm' => <<'END_OF_PM',
 package NeedsEnv;
 use strict;
 use warnings;
 BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'on' }
 1;
-EoPM
+END_OF_PM
         }
     );
 

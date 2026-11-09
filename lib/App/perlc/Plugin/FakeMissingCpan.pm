@@ -73,7 +73,7 @@ sub fake_package {
     my $quiet = $self->quiet ? 1 : 0;
 
     # The package name is validated by add_config, so it is safe to interpolate
-    my $code = <<"EoFAKE";
+    my $code = <<"END_OF_FAKE";
 package $pkg;
 
 sub _shortmess {
@@ -103,7 +103,7 @@ sub AUTOLOAD {
 \$INC{@{[ pp($file) ]}} = 'fake_inc';
 
 1;
-EoFAKE
+END_OF_FAKE
 
     eval $code or die "Unable to fake --fake-missing-cpan $pkg: $@";    ## no critic (ProhibitStringyEval)
 

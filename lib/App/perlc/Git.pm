@@ -3,6 +3,7 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
+use List::Util qw(any);
 use Moose;
 
 use App::perlc::Util qw(lib_root_for_module);
@@ -48,7 +49,7 @@ sub lib_dirs {
         my $content = eval { $self->root->child($file)->slurp_raw } // next;
         my $lib_dir = lib_root_for_module( $file, $content )        // next;
 
-        next if grep { $IS_EXCLUDED_DIR{$_} } split m{/}, $lib_dir;
+        next if any { $IS_EXCLUDED_DIR{$_} } split m{/}, $lib_dir;
 
         $modules_in{$lib_dir}++;
     }

@@ -24,6 +24,7 @@ WriteMakefile(
         'Getopt::Long'              => '2.39',
         'Getopt::Long::Descriptive' => 0,
         'JSON::PP'                  => 0,
+        'List::Util'                => '1.33',
         'Moose'                     => 0,
         'MooseX::Getopt'            => 0,
         'MooseX::Singleton'         => 0,

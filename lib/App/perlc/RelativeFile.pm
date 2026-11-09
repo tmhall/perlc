@@ -5,6 +5,7 @@ use warnings;
 
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
+use List::Util qw(any);
 use Moose;
 
 # Circular, as App::perlc also uses this package, but only needed at runtime
@@ -89,7 +90,7 @@ sub _build_pkg {
 
     my $relative_path = path($value);
 
-    if ( $relative_path->is_absolute || grep { $_ eq '..' } split m{/}, $relative_path ) {
+    if ( $relative_path->is_absolute || any { $_ eq '..' } split m{/}, $relative_path ) {
         pod2usage( -msg => "@{[ $self->option ]} path must be relative to the repository: $value", -verbose => 0 );
     }
 

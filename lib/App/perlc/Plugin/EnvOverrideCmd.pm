@@ -40,7 +40,7 @@ sub json_for_config {
         open my $fh, '-|', '/bin/sh', '-c', $cmd
             or pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
         my $output = do { local $/ = undef; <$fh> };
-        close $fh;
+        close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
         $output;
     };
     my $status = $?;
