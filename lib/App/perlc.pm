@@ -364,7 +364,7 @@ sub process_custom_argv {
     # so that the command line replaces a default scalar, and its array values
     # come after the default ones.
     my $cli_final = App::perlc::CLI->new;
-    $cli_final->merge_cli( $perlcrc->default );
+    $cli_final->merge_cli( $perlcrc->default_cli );
     $cli_final->merge_cli( $perlcrc->config_option_cli($_) ) for @given_options;
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);

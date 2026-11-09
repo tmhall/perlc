@@ -135,11 +135,11 @@ subtest 'a config option with only a description' => sub {
 subtest 'invalid .perlcrc' => sub {
     plan 3;
 
-    my $repo = make_repo( { %files, '.perlcrc' => "default:\n  verbose: 1\n" } );
+    my $repo = make_repo( { %files, '.perlcrc' => "default_cli:\n  verbose: 1\n" } );
 
     my $result = run_perlc( '--repository', $repo );
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr/has default verbose, which cannot be saved/, 'names the field' );
+    like( $result->{stderr}, qr/has default_cli verbose, which cannot be saved/, 'names the field' );
 
     $repo->child('.perlcrc')->spew_utf8("surprise: {}\n");
     $result = run_perlc( '--repository', $repo );

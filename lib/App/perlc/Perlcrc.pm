@@ -30,7 +30,7 @@ use namespace::autoclean;
 #     custom_options:
 #       no-soap:
 #         description: Skip the slow Soap modules
-#         default:
+#         default_cli:
 #           ignore:
 #             - Soap::
 #
@@ -69,7 +69,7 @@ sub cli_initial {
 }
 
 # Set when the .perlcrc is loaded, along with every other saved field
-has 'default' => (
+has 'default_cli' => (
     is       => 'ro',
     isa      => 'App::perlc::CLI',
     required => 1,
@@ -100,7 +100,7 @@ sub config_option_description {
 sub config_option_cli {
     my ( $self, $name ) = @_;
 
-    return $self->custom_options->get($name)->default;
+    return $self->custom_options->get($name)->default_cli;
 }
 
 # The instance is loaded from the .perlcrc of the repository when first used
@@ -124,8 +124,8 @@ sub TO_HASH {
 
     my %hash;
 
-    my $default = $self->default->TO_HASH;
-    $hash{default} = $default if %$default;
+    my $default_cli = $self->default_cli->TO_HASH;
+    $hash{default_cli} = $default_cli if %$default_cli;
 
     $hash{custom_options} = $self->custom_options->TO_HASH if !$self->custom_options->is_empty;
 
@@ -151,7 +151,7 @@ sub FROM_HASH {
     }
 
     return $class->new(
-        default        => App::perlc::CLI->FROM_HASH( $hash->{default}                           // {}, $path, 'default' ),
+        default_cli    => App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' ),
         custom_options => App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
     );
 }
@@ -209,12 +209,12 @@ sub option_name {
 
 # The defaults acted on by the config options, which are those of the
 # --config-option if given, and otherwise the repository wide defaults.
-sub target_default {
+sub target_cli {
     my $self = shift;
 
     my $name = $self->option_name;
 
-    return defined $name ? $self->config_option_cli($name) : $self->default;
+    return defined $name ? $self->config_option_cli($name) : $self->default_cli;
 }
 
 # The listing of the saved config, as command line options.  The repository
@@ -223,7 +223,7 @@ sub target_default {
 sub format_config {
     my $self = shift;
 
-    my @sections = ( $self->default->format_savable );
+    my @sections = ( $self->default_cli->format_savable );
 
     for my $name ( $self->config_options ) {
         push @sections, $self->format_option($name);
@@ -248,7 +248,7 @@ sub format_target {
 
     my $name = $self->option_name;
 
-    return defined $name ? $self->format_option($name) : $self->default->format_savable;
+    return defined $name ? $self->format_option($name) : $self->default_cli->format_savable;
 }
 
 # The --config-option and --config-description only modify a config action
@@ -317,7 +317,7 @@ sub process_config_list_and_delete {
         }
 
         $self->validate_savable_options('--config-delete');
-        $self->target_default->remove_cli($cli);
+        $self->target_cli->remove_cli($cli);
         $self->save;
         print $self->format_target;
         exit 0;
@@ -368,7 +368,7 @@ sub process_config_add {
         }
     }
 
-    $self->target_default->merge_cli($cli);
+    $self->target_cli->merge_cli($cli);
     $self->save;
     print $self->format_target;
     exit 0;

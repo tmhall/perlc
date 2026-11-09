@@ -81,7 +81,7 @@ subtest 'TO_HASH and FROM_HASH round trip' => sub {
         'only the given savable options',
       );
 
-    my $loaded = App::perlc::CLI->FROM_HASH( $hash, '.perlcrc', 'default' );
+    my $loaded = App::perlc::CLI->FROM_HASH( $hash, '.perlcrc', 'default_cli' );
 
     ok( $loaded->is_savable, 'loaded as savable' );
     is( $loaded->TO_HASH, $hash, 'round trips' );
