@@ -78,13 +78,12 @@
 #!end included /System/Library/Perl/5.34/ExtUtils/MANIFEST.SKIP
 
 
-# Development only: git, CI, hooks, linters and design notes
+# Development only: git, CI, hooks and linters
 ^\.git
 ^\.github/
 ^\.perlcriticrc$
 ^\.perltidyrc$
 ^githooks/
-^design/
 ^lib/\.perlcrc$
 ^cpanfile$
 
