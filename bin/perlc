@@ -34,11 +34,50 @@ __END__
 
 =head1 NAME
 
-perlc - Run perl -c on a constructed startup file
+perlc - Compile check a whole Perl repository in one go
 
 =head1 SYNOPSIS
 
-./perlc
+perlc [options]
+
+=head1 DESCRIPTION
+
+Lazily loading modules saves memory and startup time, but it also means a service can start with syntax or strictures errors that are only discovered at runtime.
+
+Compile checking each package on its own finds them, but loads much of the code base all over again for every package.  perlc instead builds a single startup file that uses every module in the repository, and runs C<perl -wc> on it, so the repository is checked in one pass.
+
+From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --repository to name it.
+
+Options can be saved to the repository's .perlcrc, either as defaults or behind a custom option of your own.  See --config-add and --config-option.
+
+=head1 EXAMPLES
+
+Compile check the repository around the current directory:
+
+    perlc
+
+Skip a directory, a package, or everything beneath a namespace:
+
+    perlc --ignore QA/ --ignore Legacy::Report --ignore Legacy::
+
+Load a namespace last, and fail if other code already loaded it:
+
+    perlc --isolated-namespace QA::
+
+Get past a newly added CPAN dependency that is not installed yet:
+
+    perlc --fake-missing-cpan New::Cpan::Module
+
+Show each package as it loads, and add a stack trace to warnings:
+
+    perlc --verbose --warn-with-stack-trace
+
+Save an option as a default, and another behind a custom option:
+
+    perlc --config-add --ignore QA/
+    perlc --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
+    perlc --no-soap
+    perlc --config-list
 
 =head1 OPTIONS
 
@@ -97,7 +136,7 @@ With --config-add, --config-delete, or --config-list, this acts on the options s
 
 The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
 
-    ./perlc --no-soap --testdb
+    perlc --no-soap --testdb
 
 The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
@@ -217,17 +256,27 @@ When the repository is known, the config options saved in its .perlcrc are liste
 
 =item --man
 
-The full documentation, including the description below
+The full documentation.
 
 =back
 
-=head1 DESCRIPTION
+=head1 EXIT STATUS
 
-This performs a compile check on a Perl monolith repository.
+=over 4
 
-Lazily including modules is a common practice that provide memory and startup improvements.  Unfortunately, this also means that a service can be started that contained syntax and strictures errors that only get discovered at runtime.
+=item C<0>
 
-This script therefore creates a startup file that uses all modules in a code base so that they can be compile checked together.
+The repository compiled, or an option such as --config-add, --config-list, --test-script, --help or --man did what it was asked without running the compile check.
+
+=item C<2>
+
+The command line or the saved configuration is invalid, such as an unknown option, or a --repository that does not exist.  The reason is printed, followed by the usage.
+
+=item Any other non-zero status
+
+The compile check failed, as reported by C<perl -wc>, which is usually 255.
+
+=back
 
 =head1 AUTHORS
 
