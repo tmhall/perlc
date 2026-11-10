@@ -22,7 +22,7 @@ use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
 use Test2::API qw(test2_add_callback_exit);
-use Test::TempDir::Tiny qw(tempdir);
+use Test::TempDir::Tiny qw(tempdir);    ## no code_audit (temp_dirs) temp_dir wraps it
 
 use App::perlc;
 use App::perlc::Perlcrc;

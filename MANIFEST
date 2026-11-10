@@ -40,5 +40,6 @@ t/e2e/config.t
 t/e2e/help.t
 t/e2e/install.t
 t/e2e/repository.t
+t/lib/CodeAudit.pm
 t/lib/PerlcTest.pm
 t/unit/util.t
