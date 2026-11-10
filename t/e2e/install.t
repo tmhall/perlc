@@ -10,10 +10,12 @@ use Test2::V0;
 plan 1;
 
 use FindBin qw($Bin);
+use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Capture::Tiny qw(capture);
 use Path::Tiny qw(path);
-use Test::TempDir::Tiny qw(tempdir);
+
+use PerlcTest qw(temp_dir);
 
 my $ROOT = path($Bin)->parent(2)->realpath;
 
@@ -25,7 +27,7 @@ subtest 'lib/.perlcrc is not installed' => sub {
 
     plan 2 + @cases;
 
-    my $dist = path( tempdir('dist') );
+    my $dist = temp_dir('dist');
 
     for my $file ( 'Makefile.PL', 'bin/perlc', 'lib/App/perlc.pm' ) {
         $ROOT->child($file)->copy( $dist->child($file)->touchpath );
