@@ -7,14 +7,24 @@ on:
 
 jobs:
   test:
+    name: perl ${{ matrix.perl }}
     runs-on: ubuntu-latest
+    strategy:
+      # Report every version that breaks, not only the first
+      fail-fast: false
+      matrix:
+        # From the minimum in the cpanfile and Makefile.PL, which s///r sets
+        # at 5.14, up to the latest release
+        perl: ['5.14', '5.16', '5.20', '5.26', '5.32', '5.38', 'latest']
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y --no-install-recommends cpanminus
-          sudo cpanm --notest --installdeps --with-test .
+      - name: Install perl and dependencies
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: ${{ matrix.perl }}
+          install-modules-with: cpanm
+          install-modules-args: --notest --with-test
 
       - name: Run tests
         run: prove -lr t

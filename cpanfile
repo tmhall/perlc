@@ -1,4 +1,4 @@
-requires 'perl', '5.010';
+requires 'perl', '5.014';
 
 requires 'CPAN::Meta::YAML';
 requires 'Data::Dump';
