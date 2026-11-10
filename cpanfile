@@ -16,4 +16,5 @@ requires 'Pod::Usage';
 on 'test' => sub {
     requires 'Capture::Tiny';
     requires 'Test2::V0';
+    requires 'Test::TempDir::Tiny';
 };

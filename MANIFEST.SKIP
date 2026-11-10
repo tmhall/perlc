@@ -90,3 +90,6 @@
 # Build output
 ^App-perlc-
 ^MANIFEST\.SKIP$
+
+# Test::TempDir::Tiny, kept when a test fails
+^tmp/

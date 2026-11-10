@@ -33,8 +33,9 @@ WriteMakefile(
         'Pod::Usage'                => 0,
     },
     TEST_REQUIRES => {
-        'Capture::Tiny' => 0,
-        'Test2::V0'     => 0,
+        'Capture::Tiny'       => 0,
+        'Test2::V0'           => 0,
+        'Test::TempDir::Tiny' => 0,
     },
 
     # The tests are grouped into unit, component and e2e directories, after the

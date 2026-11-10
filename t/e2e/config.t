@@ -12,7 +12,7 @@ plan 7;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(make_repo run_perlc);
+use PerlcTest qw(make_repo run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
 
@@ -55,7 +55,7 @@ subtest 'defaults' => sub {
 subtest 'bare --config-add creates the .perlcrc' => sub {
     plan 6;
 
-    my $repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    my $repo = temp_dir('no_perlcrc');
     $repo->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
 
     my $result = run_perlc( '--repository', $repo, '--config-add' );

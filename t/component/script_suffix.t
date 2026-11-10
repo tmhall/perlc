@@ -11,7 +11,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Path::Tiny qw(path);
 
 use App::perlc::CLI;
-use PerlcTest qw(git_in has_git make_git_repo new_perlc);
+use PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
@@ -79,7 +79,7 @@ subtest 'a .git file, as in a worktree or submodule' => sub {
 subtest 'not a git checkout' => sub {
     plan 1;
 
-    my $dir = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    my $dir = temp_dir('not_a_repo');
     $dir->child('lib')->mkpath;
 
     is( suffix($dir), undef, 'none, so a random name is used' );

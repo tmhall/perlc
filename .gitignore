@@ -38,6 +38,9 @@ inc/
 /pm_to_blib
 /*.zip
 
+# Test::TempDir::Tiny, kept when a test fails
+/tmp/
+
 # Carton/Carmel
 /local/
 /.carmel/
