@@ -152,9 +152,12 @@ END_OF_HEADER
 
                 return if $pkg eq '';
 
+                # Not -d ? ... : ..., as before perl 5.22 a ? after a bare -d starts a ?PATTERN? match
+                my $is_dir = -d;
+
                 # The spaces align the namespace with the packages that follow it in the test script
                 my $line
-                    = -d
+                    = $is_dir
                     ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
                     : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
 
