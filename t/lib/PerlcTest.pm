@@ -21,6 +21,7 @@ use Capture::Tiny qw(capture);
 use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
+use Test2::API qw(test2_add_callback_exit);
 use Test::TempDir::Tiny qw(tempdir);
 
 use App::perlc;
@@ -56,6 +57,31 @@ use App::perlc::Perlcrc;
 my $ROOT   = path(__FILE__)->parent(3)->realpath;
 my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
 
+# The directory of the test file's temp_dirs, once one is made
+my $TEST_TMP_DIR;
+
+# Test::TempDir::Tiny keeps the temp_dirs silently, so name them at the end of
+# a test file that fails, or of any test file when
+# PERL_TEST_TEMPDIR_TINY_NOCLEANUP is set.  Its cleanup runs later, keeping
+# them when the exit status is non-zero.  Test2 adds the failures to that
+# status only after calling this, so they are checked here as Test2 will.
+# They are kept only under tmp/, not when it falls back to the system temp
+# directory, as when the tests are run from outside the checkout.
+test2_add_callback_exit(
+    sub {
+        my ( $ctx, undef, $new_exit ) = @_;
+
+        return if !$TEST_TMP_DIR || !-d $TEST_TMP_DIR || $TEST_TMP_DIR->parent->basename ne 'tmp';
+
+        my $is_failing = $$new_exit || !$ctx->hub->is_passing;
+        return if !$is_failing && !$ENV{PERL_TEST_TEMPDIR_TINY_NOCLEANUP};
+
+        $ctx->diag("Test files kept in $TEST_TMP_DIR");
+
+        return;
+    }
+);
+
 # A new directory for test files, from Test::TempDir::Tiny: under tmp/ in the
 # checkout, named for the test file and $label, and kept when the test fails
 # so that its files can be examined.  git is stopped from searching above the
@@ -67,9 +93,10 @@ sub temp_dir {
     my ($label) = @_;
 
     my $dir = path( tempdir($label) );
+    $TEST_TMP_DIR = $dir->parent;
 
     # Not local, as it is for the rest of the test file, and the git it runs
-    $ENV{GIT_CEILING_DIRECTORIES} = $dir->parent->stringify;    ## no critic (RequireLocalizedPunctuationVars)
+    $ENV{GIT_CEILING_DIRECTORIES} = $TEST_TMP_DIR->stringify;    ## no critic (RequireLocalizedPunctuationVars)
 
     return $dir;
 }
