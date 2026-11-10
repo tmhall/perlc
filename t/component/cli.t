@@ -19,15 +19,16 @@ sub cli {
 }
 
 subtest 'parses options and aliases' => sub {
-    plan 5;
+    plan 6;
 
-    my $cli = cli( qw(--ignore Foo:: -i Bar.pm --defer QA:: --name branch --test-script --dir), '/repo' );
+    my $cli = cli( qw(--ignore Foo:: -i Bar.pm --defer QA:: --name branch --test-script -w --dir), '/repo' );
 
     is( $cli->ignore,             [qw(Foo:: Bar.pm)], '--ignore and -i' );
     is( $cli->isolated_namespace, ['QA::'],           '--defer' );
     is( $cli->name,               'branch',           '--name' );
     is( $cli->repository,         '/repo',            '--dir' );
-    ok( $cli->test_script, '--test-script' );
+    ok( $cli->test_script,           '--test-script' );
+    ok( $cli->warn_with_stack_trace, '-w' );
 };
 
 subtest 'unknown options pass through to extra_argv' => sub {
