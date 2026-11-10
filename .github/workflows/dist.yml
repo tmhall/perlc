@@ -1,0 +1,36 @@
+name: dist
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  dist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get install -y --no-install-recommends cpanminus
+          sudo cpanm --notest --installdeps --with-test .
+
+      - name: Write the Makefile
+        run: perl Makefile.PL
+
+      # distcheck lists the differences between the MANIFEST and the files in
+      # the checkout, but exits 0 even when there are some.  Its output goes
+      # outside the checkout, where it would be listed as not in the MANIFEST.
+      - name: Check the MANIFEST against the tracked files
+        run: |
+          make distcheck 2>&1 | tee "$RUNNER_TEMP/distcheck.out"
+          if grep -E '^(Not in MANIFEST|No such file):' "$RUNNER_TEMP/distcheck.out"; then
+              echo "::error::the MANIFEST does not match the tracked files"
+              exit 1
+          fi
+
+      # Builds the contents of the tarball from the MANIFEST and runs the tests
+      # there, so a file the tests need but the MANIFEST leaves out fails
+      - name: Run the tests from the contents of the tarball
+        run: make disttest
