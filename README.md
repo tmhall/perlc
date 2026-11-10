@@ -49,7 +49,7 @@ Some common options:
 perlc --ignore QA/ --ignore Legacy::Report --ignore Legacy::
 
 # Load a namespace last, and fail if other code already loaded it
-perlc --defer QA::
+perlc --isolated-namespace QA::
 
 # Get past a newly added CPAN dependency you have not installed yet
 perlc --fake-missing-cpan New::Cpan::Module
