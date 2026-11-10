@@ -187,6 +187,7 @@ has 'warn_with_stack_trace' => (
     traits        => [qw(Getopt Plugin)],
     plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
+    cmd_aliases   => [qw(w)],
     documentation => 'Trap perl warnings to add a stack trace to them.',
 );
 

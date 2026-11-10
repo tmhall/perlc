@@ -242,7 +242,7 @@ Print each package name as it is compile checked.  This helps trace untrapped ex
 
 It is common for the first few packages to take a disproportionate amount of time as they bring in all the core libraries.  Therefore, core libraries will often take no time as they have already been "used" by another package.
 
-=item --warn-with-stack-trace
+=item --warn-with-stack-trace -w
 
 Trap perl warnings so that we can add a stack trace to them.
 
