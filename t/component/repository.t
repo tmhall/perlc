@@ -10,7 +10,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
 
-use PerlcTest qw(has_git make_git_repo new_perlc);
+use PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
@@ -176,7 +176,7 @@ subtest 'a .git file, as in a worktree or submodule' => sub {
 subtest 'a .perlcrc above the git root is not reached' => sub {
     plan 1;
 
-    my $outer = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    my $outer = temp_dir('outer');
     $outer->child( 'other', '.perlcrc' )->touchpath;
 
     my $repo  = make_git_repo( { 'README' => "Not perl\n" } );

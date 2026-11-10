@@ -12,7 +12,7 @@ use Capture::Tiny qw(capture_stderr);
 use Path::Tiny qw(path);
 
 use App::perlc::Git;
-use PerlcTest qw(git_in has_git make_git_repo);
+use PerlcTest qw(git_in has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
@@ -46,7 +46,7 @@ subtest pm_files => sub {
         'only the tracked .pm files'
       );
 
-    my $not_a_repo = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    my $not_a_repo = temp_dir('not_a_repo');
     my @files;
     capture_stderr { @files = App::perlc::Git->new( root => $not_a_repo )->pm_files };
     is( \@files, [], 'none when git cannot list them' );

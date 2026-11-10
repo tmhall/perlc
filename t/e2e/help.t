@@ -12,7 +12,7 @@ plan 4;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(make_repo run_perlc run_perlc_in);
+use PerlcTest qw(make_repo run_perlc run_perlc_in temp_dir);
 
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
@@ -61,7 +61,7 @@ subtest 'wins over an unknown option' => sub {
 subtest 'wins over an error finding the repository' => sub {
     plan 2;
 
-    my $dir = Path::Tiny->tempdir( TEMPLATE => 'perlc_test_XXXXXX' );
+    my $dir = temp_dir('two_repos');
     # Two repositories in the cwd, so that neither can be chosen
     $dir->child("$_/.perlcrc")->touchpath for qw(one two);
 
