@@ -11,10 +11,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dependencies
-        run: |
-          sudo apt-get install -y --no-install-recommends cpanminus
-          sudo cpanm --notest --installdeps --with-test .
+      # A Perl of its own, so nothing is installed or configured as root:
+      # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
+      # would stop the next step writing it
+      - name: Install perl
+        uses: shogo82148/actions-setup-perl@v1
+        with:
+          perl-version: latest
+
+      - name: Install the prerequisites from Makefile.PL
+        run: cpanm --notest --installdeps .
 
       - name: Write the Makefile
         run: perl Makefile.PL
