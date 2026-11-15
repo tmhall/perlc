@@ -42,15 +42,12 @@ WriteMakefile(
     # report of the environment they run in
     test => { TESTS => 't/*.t t/*/*.t' },
 
+    # In the meta-spec 1.4 form, since older MakeMaker, such as Perl 5.18's
+    # 6.66, writes "prereqs": null to MYMETA when given meta-spec 2
     META_MERGE => {
-        'meta-spec' => { version => 2 },
-        resources   => {
-            repository => {
-                type => 'git',
-                url  => 'https://github.com/tmhall/perlc.git',
-                web  => 'https://github.com/tmhall/perlc',
-            },
-            bugtracker => { web => 'https://github.com/tmhall/perlc/issues' },
+        resources => {
+            repository => 'https://github.com/tmhall/perlc.git',
+            bugtracker => 'https://github.com/tmhall/perlc/issues',
         },
         no_index => { directory => ['t/lib'] },
     },
