@@ -5,7 +5,6 @@ use 5.014;
 
 use ExtUtils::MakeMaker;
 
-# Dependencies are kept in step with the cpanfile, which CI installs from
 WriteMakefile(
     NAME             => 'App::perlc',
     VERSION_FROM     => 'lib/App/perlc.pm',
