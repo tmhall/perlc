@@ -13,18 +13,23 @@ jobs:
       # Report every version that breaks, not only the first
       fail-fast: false
       matrix:
-        # From the minimum in the cpanfile and Makefile.PL, which s///r sets
-        # at 5.14, up to the latest release
+        # From MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14, up
+        # to the latest release
         perl: ['5.14', '5.16', '5.20', '5.26', '5.32', '5.38', 'latest']
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install perl and dependencies
+      - name: Install perl
         uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl }}
-          install-modules-with: cpanm
-          install-modules-args: --notest --with-test
+
+      # MakeMaker before 6.64 (Perl 5.14's 6.57) ignores TEST_REQUIRES, so
+      # the test prerequisites would be missing; upgrade it first
+      - name: Install the prerequisites from Makefile.PL
+        run: |
+          cpanm --notest ExtUtils::MakeMaker
+          cpanm --notest --installdeps .
 
       - name: Run tests
         run: prove -lr t

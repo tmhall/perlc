@@ -85,7 +85,6 @@
 ^\.perltidyrc$
 ^githooks/
 ^lib/\.perlcrc$
-^cpanfile$
 
 # Build output
 ^App-perlc-
