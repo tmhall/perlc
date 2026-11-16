@@ -5,18 +5,21 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 7;
 
 use FindBin qw($Bin);
-use lib "$Bin/../../lib";
+use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
     lib_root_for_module
+    namespaces_in_lib_dir
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file
     shell_quote
 );
+
+use PerlcTest qw(temp_dir);
 
 subtest natural_sort_cmp => sub {
     plan 6;
@@ -122,4 +125,60 @@ subtest shell_quote => sub {
     is( shell_quote(q{it's}),             q{'it'\''s'},        'single quote is escaped' );
     is( shell_quote('{"A":1}'),           q{'{"A":1}'},        'json is quoted' );
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
+};
+
+# The namespaces in a lib directory.  Each case is the files in it.
+subtest namespaces_in_lib_dir => sub {
+    my @cases = (
+        {   name     => 'a top level package',
+            files    => ['Foo.pm'],
+            expected => ['Foo'],
+        },
+        {   name     => 'a directory without a package of its own, holding a single namespace, is followed down',
+            files    => [ 'App/perlc.pm', 'App/perlc/CLI.pm' ],
+            expected => ['App::perlc'],
+        },
+        {   name     => 'through every level that holds a single namespace',
+            files    => [ 'Company/Team/Tool/Run.pm', 'Company/Team/Tool/Stop.pm' ],
+            expected => ['Company::Team::Tool'],
+        },
+        {   name     => 'but not past a package of its own',
+            files    => [ 'Foo.pm', 'Foo/Bar.pm' ],
+            expected => ['Foo'],
+        },
+        {   name     => 'nor a directory holding several namespaces',
+            files    => [ 'App/perlc.pm', 'App/Ack.pm' ],
+            expected => ['App'],
+        },
+        {   name     => 'each top level namespace separately',
+            files    => [ 'Foo/Thing.pm',   'Bar/Baz/Quux.pm', 'Bar/Baz/Quux/More.pm' ],
+            expected => [ 'Bar::Baz::Quux', 'Foo::Thing' ],
+        },
+        {   name     => 'a directory without a module beneath it does not count',
+            files    => [ 'App/perlc.pm', 'App/notes/todo.txt', 'auto/App/perlc/.packlist' ],
+            expected => ['App::perlc'],
+        },
+        {   name     => 'nor one whose modules are only beneath a directory not named as a package',
+            files    => [ 'App/perlc.pm', 'Foo/not-a-package/X.pm' ],
+            expected => ['App::perlc'],
+        },
+        {   name     => 'only .pm files and directories named as packages count',
+            files    => [ 'Foo.pm', 'notes.txt', '.perlcrc', 'not-a-package/X.pm', 'Bar.pm.orig' ],
+            expected => ['Foo'],
+        },
+        {   name     => 'none in an empty directory',
+            files    => [],
+            expected => [],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $dir = temp_dir('namespaces');
+
+        $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
+
+        is( [ namespaces_in_lib_dir($dir) ], $case->{expected}, $case->{name} );
+    }
 };

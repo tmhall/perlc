@@ -6,6 +6,7 @@ use warnings;
 BEGIN {
     our @EXPORT_OK = qw(
         lib_root_for_module
+        namespaces_in_lib_dir
         natural_sort_cmp
         perl_file_to_pkg
         perl_pkg_to_file
@@ -14,11 +15,12 @@ BEGIN {
 }
 
 use Exporter qw(import);
+use List::Util qw(any);
 
 sub natural_sort_cmp {
     my ( $string_a, $string_b ) = @_;
 
-    # Natural Sort Numbers
+    # Zero-pad digit runs to 8, so numbers sort by value
     my ( $padded_string_a, $padded_string_b ) = map {s{(?<!\d)(?=(\d+))}{ '0' x (8 - length $1) }egr} ( $string_a, $string_b );
 
     return $padded_string_a cmp $padded_string_b;
@@ -46,11 +48,8 @@ sub perl_pkg_to_file {
     return $file;
 }
 
-# The lib directory of the module $file, a relative path, found by removing
-# the file of a package declared in its $content from the end of the path.
-# The first package that matches the path is used, so that other packages in
-# the file, or in its pod, are passed over.  '.' when $file is the package
-# file itself, and undef when no package matches the path.
+# Lib dir of module $file (relative path): path minus file of first package
+# in $content matching it.  '.' if $file is that file; undef if none matches.
 #
 #     lib_root_for_module( 'lib/Foo/Bar.pm', "package Foo::Bar;\n" );    # lib
 sub lib_root_for_module {
@@ -68,7 +67,78 @@ sub lib_root_for_module {
     return;
 }
 
-# Quote for the shell, unless it is plainly safe as is
+# Namespaces of .pm files beneath Path::Tiny $dir, sorted.  Each top level
+# one followed down while no module of its own and single child namespace.
+#
+#     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
+sub namespaces_in_lib_dir {
+    my $dir = shift;
+
+    my @namespaces;
+
+    my $children = child_namespaces_in_dir($dir);
+
+    for my $name ( sort keys %$children ) {
+        my $child = $children->{$name};
+
+        # Down single child chains without module
+        while ( !$child->{has_pm} ) {
+            my $grandchildren = child_namespaces_in_dir( $child->{dir} );
+
+            last if keys %$grandchildren != 1;
+
+            my ($basename) = keys %$grandchildren;
+
+            $name .= "::$basename";
+            $child = $grandchildren->{$basename};
+        }
+
+        push @namespaces, $name;
+    }
+
+    return @namespaces;
+}
+
+# Namespaces directly in $dir, by name: Foo.pm, or Foo/ with module beneath
+sub child_namespaces_in_dir {
+    my $dir = shift;
+
+    my %children;
+
+    for my $path ( $dir->children ) {
+        my $basename = $path->basename;
+
+        if ( $path->is_file && $basename =~ /\A(\w+)\.pm\z/x ) {
+            $children{$1}{has_pm} = 1;
+        } elsif ( $path->is_dir && $basename =~ /\A(\w+)\z/x && dir_contains_module($path) ) {
+            $children{$1}{dir} = $path;
+        }
+    }
+
+    return \%children;
+}
+
+# True if module beneath $dir, via dirs named as packages.  Own files first:
+# module near top ends search early.
+sub dir_contains_module {
+    my $dir = shift;
+
+    my @package_dirs;
+
+    for my $path ( $dir->children ) {
+        my $basename = $path->basename;
+
+        return 1 if $path->is_file && $basename =~ /\A\w+\.pm\z/x;
+
+        if ( $path->is_dir && $basename =~ /\A\w+\z/x ) {
+            push @package_dirs, $path;
+        }
+    }
+
+    return any { dir_contains_module($_) } @package_dirs;
+}
+
+# Shell quote, unless plainly safe as is
 sub shell_quote {
     my $string = shift;
 
