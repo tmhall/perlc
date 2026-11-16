@@ -7,6 +7,7 @@ BEGIN {
     our @EXPORT_OK = qw(
         lib_root_for_module
         natural_sort_cmp
+        observed_namespaces
         perl_file_to_pkg
         perl_pkg_to_file
         shell_quote
@@ -14,6 +15,7 @@ BEGIN {
 }
 
 use Exporter qw(import);
+use List::Util qw(any);
 
 sub natural_sort_cmp {
     my ( $string_a, $string_b ) = @_;
@@ -66,6 +68,80 @@ sub lib_root_for_module {
     }
 
     return;
+}
+
+# The namespaces observed in the Path::Tiny $dir, sorted, from the .pm files
+# beneath it.  Each top level namespace is followed down while it has no
+# module of its own and a single child namespace, so that App/perlc.pm and
+# App/perlc/ give App::perlc, while Foo.pm and Foo/ give Foo.
+#
+#     observed_namespaces( path('lib') );    # ('App::perlc')
+sub observed_namespaces {
+    my $dir = shift;
+
+    my @namespaces;
+
+    my $children = namespace_children($dir);
+
+    for my $name ( sort keys %$children ) {
+        my $child = $children->{$name};
+
+        # Down single child chains without a module
+        while ( !$child->{has_pm} ) {
+            my $grandchildren = namespace_children( $child->{dir} );
+
+            last if keys %$grandchildren != 1;
+
+            my ($basename) = keys %$grandchildren;
+
+            $name .= "::$basename";
+            $child = $grandchildren->{$basename};
+        }
+
+        push @namespaces, $name;
+    }
+
+    return @namespaces;
+}
+
+# Namespaces directly in $dir, keyed by name: Foo for Foo.pm, or for Foo/
+# with a module beneath it
+sub namespace_children {
+    my $dir = shift;
+
+    my %children;
+
+    for my $path ( $dir->children ) {
+        my $basename = $path->basename;
+
+        if ( $path->is_file && $basename =~ /\A(\w+)\.pm\z/x ) {
+            $children{$1}{has_pm} = 1;
+        } elsif ( $path->is_dir && $basename =~ /\A(\w+)\z/x && contains_pm($path) ) {
+            $children{$1}{dir} = $path;
+        }
+    }
+
+    return \%children;
+}
+
+# True when a module is beneath $dir, through directories named as packages.
+# Its own files first, so a module near the top ends the search early.
+sub contains_pm {
+    my $dir = shift;
+
+    my @package_dirs;
+
+    for my $path ( $dir->children ) {
+        my $basename = $path->basename;
+
+        return 1 if $path->is_file && $basename =~ /\A\w+\.pm\z/x;
+
+        if ( $path->is_dir && $basename =~ /\A\w+\z/x ) {
+            push @package_dirs, $path;
+        }
+    }
+
+    return any { contains_pm($_) } @package_dirs;
 }
 
 # Quote for the shell, unless it is plainly safe as is
