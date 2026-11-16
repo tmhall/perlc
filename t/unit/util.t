@@ -12,8 +12,8 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
     lib_root_for_module
+    namespaces_in_lib_dir
     natural_sort_cmp
-    observed_namespaces
     perl_file_to_pkg
     perl_pkg_to_file
     shell_quote
@@ -127,8 +127,8 @@ subtest shell_quote => sub {
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
 };
 
-# The namespaces observed in a lib directory.  Each case is the files in it.
-subtest observed_namespaces => sub {
+# The namespaces in a lib directory.  Each case is the files in it.
+subtest namespaces_in_lib_dir => sub {
     my @cases = (
         {   name     => 'a top level package',
             files    => ['Foo.pm'],
@@ -179,6 +179,6 @@ subtest observed_namespaces => sub {
 
         $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
 
-        is( [ observed_namespaces($dir) ], $case->{expected}, $case->{name} );
+        is( [ namespaces_in_lib_dir($dir) ], $case->{expected}, $case->{name} );
     }
 };

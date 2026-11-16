@@ -6,8 +6,8 @@ use warnings;
 BEGIN {
     our @EXPORT_OK = qw(
         lib_root_for_module
+        namespaces_in_lib_dir
         natural_sort_cmp
-        observed_namespaces
         perl_file_to_pkg
         perl_pkg_to_file
         shell_quote
@@ -70,20 +70,20 @@ sub lib_root_for_module {
 # Namespaces of .pm files beneath Path::Tiny $dir, sorted.  Each top level
 # one followed down while no module of its own and single child namespace.
 #
-#     observed_namespaces( path('lib') );    # ('App::perlc')
-sub observed_namespaces {
+#     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
+sub namespaces_in_lib_dir {
     my $dir = shift;
 
     my @namespaces;
 
-    my $children = namespace_children($dir);
+    my $children = child_namespaces_in_dir($dir);
 
     for my $name ( sort keys %$children ) {
         my $child = $children->{$name};
 
         # Down single child chains without module
         while ( !$child->{has_pm} ) {
-            my $grandchildren = namespace_children( $child->{dir} );
+            my $grandchildren = child_namespaces_in_dir( $child->{dir} );
 
             last if keys %$grandchildren != 1;
 
@@ -100,7 +100,7 @@ sub observed_namespaces {
 }
 
 # Namespaces directly in $dir, by name: Foo.pm, or Foo/ with module beneath
-sub namespace_children {
+sub child_namespaces_in_dir {
     my $dir = shift;
 
     my %children;
@@ -110,7 +110,7 @@ sub namespace_children {
 
         if ( $path->is_file && $basename =~ /\A(\w+)\.pm\z/x ) {
             $children{$1}{has_pm} = 1;
-        } elsif ( $path->is_dir && $basename =~ /\A(\w+)\z/x && contains_pm($path) ) {
+        } elsif ( $path->is_dir && $basename =~ /\A(\w+)\z/x && dir_contains_module($path) ) {
             $children{$1}{dir} = $path;
         }
     }
@@ -120,7 +120,7 @@ sub namespace_children {
 
 # True if module beneath $dir, via dirs named as packages.  Own files first:
 # module near top ends search early.
-sub contains_pm {
+sub dir_contains_module {
     my $dir = shift;
 
     my @package_dirs;
@@ -135,7 +135,7 @@ sub contains_pm {
         }
     }
 
-    return any { contains_pm($_) } @package_dirs;
+    return any { dir_contains_module($_) } @package_dirs;
 }
 
 # Shell quote, unless plainly safe as is
