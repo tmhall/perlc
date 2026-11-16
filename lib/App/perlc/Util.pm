@@ -20,7 +20,7 @@ use List::Util qw(any);
 sub natural_sort_cmp {
     my ( $string_a, $string_b ) = @_;
 
-    # Natural Sort Numbers
+    # Zero-pad digit runs to 8, so numbers sort by value
     my ( $padded_string_a, $padded_string_b ) = map {s{(?<!\d)(?=(\d+))}{ '0' x (8 - length $1) }egr} ( $string_a, $string_b );
 
     return $padded_string_a cmp $padded_string_b;
@@ -48,11 +48,8 @@ sub perl_pkg_to_file {
     return $file;
 }
 
-# The lib directory of the module $file, a relative path, found by removing
-# the file of a package declared in its $content from the end of the path.
-# The first package that matches the path is used, so that other packages in
-# the file, or in its pod, are passed over.  '.' when $file is the package
-# file itself, and undef when no package matches the path.
+# Lib dir of module $file (relative path): path minus file of first package
+# in $content matching it.  '.' if $file is that file; undef if none matches.
 #
 #     lib_root_for_module( 'lib/Foo/Bar.pm', "package Foo::Bar;\n" );    # lib
 sub lib_root_for_module {
@@ -70,10 +67,8 @@ sub lib_root_for_module {
     return;
 }
 
-# The namespaces observed in the Path::Tiny $dir, sorted, from the .pm files
-# beneath it.  Each top level namespace is followed down while it has no
-# module of its own and a single child namespace, so that App/perlc.pm and
-# App/perlc/ give App::perlc, while Foo.pm and Foo/ give Foo.
+# Namespaces of .pm files beneath Path::Tiny $dir, sorted.  Each top level
+# one followed down while no module of its own and single child namespace.
 #
 #     observed_namespaces( path('lib') );    # ('App::perlc')
 sub observed_namespaces {
@@ -86,7 +81,7 @@ sub observed_namespaces {
     for my $name ( sort keys %$children ) {
         my $child = $children->{$name};
 
-        # Down single child chains without a module
+        # Down single child chains without module
         while ( !$child->{has_pm} ) {
             my $grandchildren = namespace_children( $child->{dir} );
 
@@ -104,8 +99,7 @@ sub observed_namespaces {
     return @namespaces;
 }
 
-# Namespaces directly in $dir, keyed by name: Foo for Foo.pm, or for Foo/
-# with a module beneath it
+# Namespaces directly in $dir, by name: Foo.pm, or Foo/ with module beneath
 sub namespace_children {
     my $dir = shift;
 
@@ -124,8 +118,8 @@ sub namespace_children {
     return \%children;
 }
 
-# True when a module is beneath $dir, through directories named as packages.
-# Its own files first, so a module near the top ends the search early.
+# True if module beneath $dir, via dirs named as packages.  Own files first:
+# module near top ends search early.
 sub contains_pm {
     my $dir = shift;
 
@@ -144,7 +138,7 @@ sub contains_pm {
     return any { contains_pm($_) } @package_dirs;
 }
 
-# Quote for the shell, unless it is plainly safe as is
+# Shell quote, unless plainly safe as is
 sub shell_quote {
     my $string = shift;
 
