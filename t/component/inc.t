@@ -11,7 +11,14 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
-use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in skip_reason_for_perlcrc_in_inc temp_dir);
+use PerlcTest qw(
+    has_git
+    make_git_repo
+    new_perlc
+    run_perlc_in
+    skip_reason_for_perlcrc_in_inc
+    temp_dir
+);
 
 # Finding the repo from @INC: a .perlcrc used only if well formed and saving the
 # namespaces observed in its dir.  Each case: dirs as in @INC, given as their

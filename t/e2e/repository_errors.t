@@ -12,7 +12,13 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
 
-use PerlcTest qw(has_git make_git_repo run_perlc_in skip_reason_for_perlcrc_in_inc temp_dir);
+use PerlcTest qw(
+    has_git
+    make_git_repo
+    run_perlc_in
+    skip_reason_for_perlcrc_in_inc
+    temp_dir
+);
 
 # Running perlc where it can't choose the repo.  Each error says why, lists any
 # candidates and says what to do, before the usage.  perlc looks in @INC before
