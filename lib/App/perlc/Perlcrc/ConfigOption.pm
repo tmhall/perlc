@@ -9,32 +9,30 @@ use App::perlc::CLI;
 
 use namespace::autoclean;
 
-# A config option saved in the .perlcrc with --config-add --config-option,
-# whose defaults are merged only when its custom option is given on the
-# command line.  It is saved under its name, which is the custom option, so
-# the name is held by App::perlc::Perlcrc::CustomOptions rather than here:
+# Config option saved in .perlcrc with --config-add --config-option; defaults
+# merged only when its custom option is given.  Saved under its name, the
+# custom option, so App::perlc::Perlcrc::CustomOptions holds the name, not this:
 #
 #     description: Skip the slow Soap modules
 #     default_cli:
 #       ignore:
 #         - Soap::
 
-# Listed with the custom option by --help and --config-list
+# Listed with custom option by --help and --config-list
 has 'description' => (
     is       => 'rw',
     isa      => 'Str',
     required => 1,
 );
 
-# The savable CLI object of the defaults, merged when the option is given
+# Savable CLI object of defaults, merged when option given
 has 'default_cli' => (
     is      => 'ro',
     isa     => 'App::perlc::CLI',
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
-# The fields, for the .perlcrc.  An empty default is left out, which
-# FROM_HASH loads as empty.
+# Fields, for .perlcrc; empty default left out, loaded as empty by FROM_HASH
 sub TO_HASH {
     my $self = shift;
 
@@ -46,8 +44,7 @@ sub TO_HASH {
     return \%hash;
 }
 
-# The config option saved as $hash by TO_HASH.  Errors name the $field of the
-# .perlcrc at $path.
+# Config option TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 

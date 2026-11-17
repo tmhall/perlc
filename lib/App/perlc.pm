@@ -43,7 +43,7 @@ has 'cli_initial' => (
     default => undef,
 );
 
-# The command line with the defaults saved in the .perlcrc added
+# Command line plus .perlcrc defaults
 has 'cli_final' => (
     is      => 'rw',
     default => undef,
@@ -54,8 +54,7 @@ has 'repository_path' => (
     default => undef,
 );
 
-# Kept absolute, as build_test_script changes directory into the repository,
-# after which a relative --repository would no longer resolve.
+# Absolute: build_test_script chdirs into repo, breaking a relative --repository
 around 'repository_path' => sub {
     my ( $orig, $self, @args ) = @_;
 
@@ -64,7 +63,7 @@ around 'repository_path' => sub {
     return $self->$orig(@args);
 };
 
-# The .perlcrc of the repository, loaded on first use
+# Repo's .perlcrc, loaded on first use
 has 'perlcrc' => (
     is      => 'ro',
     isa     => 'App::perlc::Perlcrc',
@@ -81,7 +80,7 @@ has 'perlcrc' => (
     },
 );
 
-# The plugin singletons, in the order their hooks are called
+# Plugin singletons, in hook call order
 has 'plugins' => (
     is      => 'ro',
     default => sub { [] },
@@ -162,13 +161,13 @@ END_OF_HEADER
         {   preprocess => sub {
                 my @files_and_dirs = @_;
 
-                # Filtering based off of Package naming convensions
+                # Only names that can be packages
                 @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
 
                 my @relative_files
                     = map { App::perlc::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) } @files_and_dirs;
 
-                # Filtering out a directory/namespace here also skips everything beneath it
+                # Filtering out a dir also skips everything beneath it
                 @relative_files = $self->on_filter(@relative_files);
 
                 return map { $_->basename } sort { $self->on_sort( $a, $b ) } @relative_files;
@@ -178,10 +177,10 @@ END_OF_HEADER
 
                 return if $pkg eq '';
 
-                # Not -d ? ... : ..., as before perl 5.22 a ? after a bare -d starts a ?PATTERN? match
+                # Not -d ? ... : ...: before perl 5.22, ? after bare -d starts a ?PATTERN?
                 my $is_dir = -d;
 
-                # The spaces align the namespace with the packages that follow it in the test script
+                # Spaces align namespace with packages after it in test script
                 my $line
                     = $is_dir
                     ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
@@ -199,7 +198,7 @@ END_OF_HEADER
 sub purge_old_generated_perlc_scripts {
     my $self = shift;
 
-    # Purge old temp files (6 hours)
+    # Purge test scripts over 6 hours old
     if ( my @old_files = $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z}) ) {
         for my $file ( grep { .25 < -M } @old_files ) {
             unlink $file or warn "Leaving the old test script $file, as it could not be deleted: $!.\n\n";
@@ -219,8 +218,7 @@ sub process_configuration {
 
     my $perlcrc = $self->perlcrc;
 
-    # Done before anything else is validated, so that --help is shown even
-    # alongside an invalid option
+    # First, so --help shows even beside an invalid option
     if ( $cli_initial->help_flag ) {
         App::perlc::CLI->print_help($perlcrc);
     }
@@ -229,12 +227,12 @@ sub process_configuration {
 
     $self->process_custom_argv;
 
-    # Load the repo into INC so that custom plugins can be used.
+    # Repo in @INC, so custom plugins load
     lib->import( $self->repository_path->realpath->stringify );
 
     $self->process_plugins();
 
-    # Done last so that other options are validated before adding them to the saved configuration.
+    # Last, so other options validated before being saved
     $perlcrc->process_config_add;
 
     return;
@@ -243,7 +241,7 @@ sub process_configuration {
 sub determine_repository {
     my $self = shift;
 
-    # Given by the generated test script, which already determined it
+    # Given by generated test script, which already determined it
     if ( my $repository = $self->repository ) {
         $self->repository_path( path($repository) );
 
@@ -267,7 +265,7 @@ sub determine_repository {
 
     my $error_determining_repo;
 
-    # One branch per way the repository is found, in order of preference
+    # One branch per way repo is found, in order of preference
     if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
         $error_determining_repo
             = $git_root
@@ -281,14 +279,14 @@ sub determine_repository {
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
 
-        # Found from git's modules, and not yet saved in a .perlcrc
+        # Found from git's modules, not yet saved in .perlcrc
         my $is_unsaved = $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
 
-        # Copies in @INC, sharing a namespace with this repo, which may load in place of modules missing here
+        # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
         my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $repo_path, among => \@inc_repos );
 
-        # One notice for both, with the paths lined up so where the clones differ stands out
+        # One notice for both; paths lined up so where clones differ stands out
         my $found_from = $is_unsaved ? "the modules in the git repository at $git_root"               : 'the cwd';
         my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
 
@@ -307,7 +305,7 @@ sub determine_repository {
         return 1;
 
     } elsif ($git_root) {
-        # @INC is not searched, as the cwd is within a repository other than any found there
+        # @INC not searched: cwd is in a repo, other than any there
         $error_determining_repo
             = "Found no lib directory from the modules in the git repository at $git_root.\n"
             . 'Choose the lib directory with --repository.';
@@ -324,7 +322,7 @@ sub determine_repository {
         return 1;
     }
 
-    # A request for --help overrides an error finding the --repository.
+    # --help overrides an error finding --repository
     if ( $self->cli_initial->help_flag ) {
         App::perlc::CLI->print_help;
     }
@@ -335,12 +333,8 @@ sub determine_repository {
     pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
 }
 
-# Walk up from $dir, the cwd by default.  At each level, the subdirectories
-# with a .perlcrc, sorted, are the repositories found.  Failing that, a .git
-# marks the root of a git repository, which the walk never goes beyond, and the
-# repositories are the lib directories found from its modules.  Returns the
-# root of that git repository, or undef when none was reached, followed by
-# the repositories.
+# Walk up from $dir (default cwd): repos are subdirs with .perlcrc, sorted; else at
+# a .git, never passed, lib dirs from its modules.  Returns git root or undef, then repos.
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
@@ -366,10 +360,8 @@ sub search_cwd {
     return ( $git_root, @cwd_repos );
 }
 
-# Dirs in @INC with a .perlcrc that is well formed and saves the namespaces
-# observed there.  Others ignored with a warning, as one installed by mistake
-# into a shared dir such as site_perl would be.  Each dir once.  cwd_repos
-# left out: the cwd search handles them.
+# @INC dirs with a well-formed .perlcrc saving the namespaces there; others ignored
+# with warning, as one in site_perl by mistake.  Each once; cwd_repos left out.
 sub get_inc_repos {
     my ( $self, %args ) = @_;
 
@@ -377,7 +369,7 @@ sub get_inc_repos {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    # Seen: cwd repos, then each dir found, as @INC may hold one twice
+    # Seen: cwd repos, then each dir, as @INC may hold one twice
     my %is_seen = map { $_->realpath => 1 } @$cwd_repos;
 
     my @inc_repos;
@@ -389,7 +381,7 @@ sub get_inc_repos {
         my $perlcrc_path = $inc_path->child('.perlcrc');
         my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };
 
-        # Load error names the file, as the warning does: "it" instead
+        # Load error names the file, as warning does: "it" instead
         my $reason
             = $perlcrc
             ? $perlcrc->namespace_difference
@@ -411,8 +403,7 @@ sub process_custom_argv {
 
     my $perlcrc = $self->perlcrc;
 
-    # The options not known to the CLI were passed through, so the final check
-    # of the command line is that each is a config option saved in the .perlcrc
+    # Options unknown to CLI passed through: last check, each a config option in .perlcrc
     my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
     my @given_options;
     my @warnings;
@@ -425,7 +416,7 @@ sub process_custom_argv {
     my $is_valid = do {
         local $SIG{__WARN__} = sub { push @warnings, @_ };
 
-        # A parser of its own, as Getopt::Long::Descriptive changes the global config
+        # Own parser, as Getopt::Long::Descriptive changes global config
         Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )
             ->getoptionsfromarray( \@extra_argv, @option_spec );
     };
@@ -440,9 +431,8 @@ sub process_custom_argv {
         pod2usage( -msg => $msg, -verbose => 0 );
     }
 
-    # The defaults are merged first, then each config option in the order given,
-    # so that the command line replaces a default scalar, and its array values
-    # come after the default ones.
+    # Defaults first, then each config option as given: command line replaces a
+    # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default_cli );
     $cli_final->merge_cli( $perlcrc->config_option_cli($_) ) for @given_options;
@@ -509,7 +499,7 @@ sub determine_script_suffix {
     my $self = shift;
 
     if ( defined( my $name = $self->cli_final->name ) ) {
-        # The name becomes part of a filename in the shared tempdir, so keep it to a single plain component
+        # Part of a filename in shared tempdir: one plain component
         if ( $name !~ /\A[\w.-]+\z/ ) {
             pod2usage(
                 -msg     => "--name $name may only contain letters, numbers, underscores, dashes, and dots.",
@@ -524,8 +514,7 @@ sub determine_script_suffix {
 
     return if !App::perlc::Git->is_root($git_root);
 
-    # The directory tells repositories apart in the shared tempdir, and the
-    # branch tells apart the work within one.
+    # Dir tells repos apart in shared tempdir; branch, work within one
     my $dir_name = $git_root->basename;
 
     my $branch = App::perlc::Git->new( root => $git_root )->branch // return $dir_name;
@@ -540,7 +529,7 @@ sub determine_script_suffix {
 sub open_test_script {
     my $self = shift;
 
-    # Why the named script could not be opened, if it could not
+    # Why named script couldn't be opened, if so
     my $unopened;
 
     if ( my $suffix = $self->determine_script_suffix ) {
@@ -586,7 +575,7 @@ sub setup_test_script {
     return;
 }
 
-# Call the hook on each plugin that implements it
+# Call hook on each plugin implementing it
 sub dispatch_hook {
     my ( $self, $hook, @args ) = @_;
 
@@ -597,9 +586,8 @@ sub dispatch_hook {
     return;
 }
 
-# Pass the App::perlc::RelativeFile entries of a directory through the
-# on_filter of each plugin, in the order they were added, each receiving the
-# entries kept by the previous one.  Returns the entries to be used.
+# A dir's App::perlc::RelativeFile entries through each plugin's on_filter, in
+# order added, each getting those the last kept.  Returns entries to use.
 sub on_filter {
     my ( $self, @relative_files ) = @_;
 
@@ -610,8 +598,7 @@ sub on_filter {
     return @relative_files;
 }
 
-# The plugins that implement on_sort, by sort_priority descending.  Plugins of
-# equal priority keep the order they were added.
+# Plugins implementing on_sort, by sort_priority descending; ties in order added
 sub sort_plugins {
     my $self = shift;
 
@@ -629,8 +616,8 @@ sub sort_plugins {
     return @sorted;
 }
 
-# Compare two App::perlc::RelativeFile within the same directory.  The
-# first plugin to return non-zero decides, else they are naturally sorted.
+# Compare two App::perlc::RelativeFile in one dir: first plugin returning
+# non-zero decides, else natural sort
 sub on_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
@@ -642,7 +629,7 @@ sub on_sort {
     return natural_sort_cmp( $relative_file_a->value, $relative_file_b->value );
 }
 
-# The package used at the calling line of the test script
+# Package used at calling line of test script
 sub relative_file_at_line {
     my $self = shift;
 
@@ -680,7 +667,7 @@ sub on_namespace_start {
     return;
 }
 
-# The package is found here, as relative_file_at_line depends on being called from the test script
+# Package found here: relative_file_at_line must be called from test script
 sub on_preprocess_use {
     my $self = shift;
 
