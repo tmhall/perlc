@@ -74,10 +74,8 @@ sub lib_root_for_module {
 }
 
 # Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
-# one followed down while no package of its own and single child.  With
-# as_finely_as, also down into any namespace holding one of those, so they are
-# named as finely: App::perlc beside App::Ack, not App.  One argument: the
-# lib_dir.
+# one followed down while no package of its own and single child, and into any
+# namespace holding one of as_finely_as: App::perlc beside App::Ack, not App.
 #
 #     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
 #     namespaces_in_lib_dir( lib_dir => path('site'), as_finely_as => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
