@@ -63,6 +63,21 @@ around 'repository_path' => sub {
     return $self->$orig(@args);
 };
 
+# The .perlcrc of the repository, loaded on first use
+has 'perlcrc' => (
+    is      => 'ro',
+    isa     => 'App::perlc::Perlcrc',
+    lazy    => 1,
+    default => sub {
+        my $self = shift;
+
+        my $repository_path = $self->repository_path
+            or confess 'App::perlc must determine the repository_path before the .perlcrc is used';
+
+        return App::perlc::Perlcrc->load($repository_path);
+    },
+);
+
 # The plugin singletons, in the order their hooks are called
 has 'plugins' => (
     is      => 'ro',
@@ -191,7 +206,7 @@ sub process_configuration {
 
     $self->determine_repository;
 
-    my $perlcrc = App::perlc::Perlcrc->instance;
+    my $perlcrc = $self->perlcrc;
 
     # Done before anything else is validated, so that --help is shown even
     # alongside an invalid option
@@ -334,7 +349,7 @@ sub get_inc_repos {
 sub process_custom_argv {
     my $self = shift;
 
-    my $perlcrc = App::perlc::Perlcrc->instance;
+    my $perlcrc = $self->perlcrc;
 
     # The options not known to the CLI were passed through, so the final check
     # of the command line is that each is a config option saved in the .perlcrc

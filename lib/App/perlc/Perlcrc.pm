@@ -3,10 +3,9 @@ package App::perlc::Perlcrc;
 use strict;
 use warnings;
 
-use Carp qw(confess);
 use CPAN::Meta::YAML ();
 use List::Util qw(any);
-use MooseX::Singleton;
+use Moose;
 use Pod::Usage qw(pod2usage);
 
 # Circular, as App::perlc also uses this package, but only needed at runtime
@@ -38,7 +37,7 @@ use namespace::autoclean;
 # Each class serializes its own fields, with TO_HASH to save them and
 # FROM_HASH to load and validate them, so the file holds only plain yaml
 # hashes, arrays, and strings, not the internals of the objects.  Every field
-# is loaded together when the instance is first used, and saved together.  A
+# is loaded together by load, and saved together.  A
 # change to the defaults is applied to the default CLI object in place with
 # merge_cli or remove_cli, which validates the command line against it, as
 # the default is savable, and then saved.
@@ -55,19 +54,12 @@ sub HEADER {
 END
 }
 
-# The .perlcrc in the repository directory, which is where this is loaded
-# from and saved to, so it is not one of the saved fields
-sub path {
-    my $repository_path = App::perlc->instance->repository_path
-        or confess('App::perlc must determine the repository_path before the .perlcrc is used');
-
-    return $repository_path->child($BASENAME);
-}
-
-# The command line, which the config options act on
-sub cli_initial {
-    return App::perlc->instance->cli_initial;
-}
+# The dir holding the .perlcrc.  Not a saved field.
+has 'dir' => (
+    is       => 'ro',
+    isa      => 'Path::Tiny',
+    required => 1,
+);
 
 # Set when the .perlcrc is loaded, along with every other saved field
 has 'default_cli' => (
@@ -82,6 +74,25 @@ has 'custom_options' => (
     isa     => 'App::perlc::Perlcrc::CustomOptions',
     default => sub { App::perlc::Perlcrc::CustomOptions->new },
 );
+
+# The .perlcrc in $dir, validated, or an empty one when there is none
+sub load {
+    my ( $class, $dir ) = @_;
+
+    return $class->FROM_HASH( $class->_read_yaml( $dir->child($BASENAME) ), $dir );
+}
+
+# Where loaded from and saved to
+sub path {
+    my $self = shift;
+
+    return $self->dir->child($BASENAME);
+}
+
+# The command line, which the config options act on
+sub cli_initial {
+    return App::perlc->instance->cli_initial;
+}
 
 # The names of the config options, sorted
 sub config_options {
@@ -103,13 +114,6 @@ sub config_option_cli {
 
     return $self->custom_options->get($name)->default_cli;
 }
-
-# The instance is loaded from the .perlcrc of the repository when first used
-around instance => sub {
-    my ( $orig, $class ) = @_;
-
-    return $class->meta->existing_singleton // $class->FROM_HASH( $class->_read_yaml );
-};
 
 # True if the directory is a repository
 sub is_in_dir {
@@ -133,35 +137,34 @@ sub TO_HASH {
     return \%hash;
 }
 
-# The instance saved as $hash by TO_HASH in the .perlcrc.  An empty .perlcrc
-# has nothing saved.
+# The instance saved as $hash by TO_HASH in the .perlcrc in $dir.  An empty
+# .perlcrc has nothing saved.
 sub FROM_HASH {
-    my ( $class, $hash ) = @_;
+    my ( $class, $hash, $dir ) = @_;
 
-    my $path = $class->path;
+    my $path = $dir->child($BASENAME);
 
     if ( ref $hash ne 'HASH' ) {
         pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
     }
 
-    # Every attribute is saved
-    my %is_field = map { $_->name => 1 } $class->meta->get_all_attributes;
+    # Every attribute but dir is saved
+    my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $class->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
         pod2usage( -msg => "$path has unknown fields: @unknown", -verbose => 0 );
     }
 
     return $class->new(
+        dir            => $dir,
         default_cli    => App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' ),
         custom_options => App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
     );
 }
 
-# The .perlcrc parsed as yaml, which FROM_HASH validates
+# The .perlcrc at $path parsed as yaml, which FROM_HASH validates
 sub _read_yaml {
-    my $class = shift;
-
-    my $path = $class->path;
+    my ( $class, $path ) = @_;
 
     # Config file doesn't exist yet
     if ( !$path->exists ) {
