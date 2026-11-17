@@ -374,8 +374,10 @@ sub get_inc_repos {
     my @inc_repos;
 
     for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
-        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
+        next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
+
+        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
 
         my $perlcrc_path = $inc_path->child('.perlcrc');
         my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };

@@ -16,7 +16,7 @@ use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in temp_dir);
 # Finding the repo from @INC: a .perlcrc used only if well formed and saving the
 # namespaces observed in its dir.  Each case: dirs as in @INC, given as their
 # files; those ignored as unloadable, or for how their namespaces differ.  @INC
-# localized to them.
+# localized to them, after a dir that does not exist if missing.
 
 my $SAVES_APP_PERLC = "namespaces:\n  - App::perlc\n";
 
@@ -66,6 +66,12 @@ my @cases = (
         expected => [1],
         ignored  => [ [ 0, 'it saves no namespaces' ] ],
     },
+    {   name     => 'a directory in @INC that does not exist is passed over',
+        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
+        missing  => 1,
+        expected => [0],
+        ignored  => [],
+    },
     {   name     => 'a directory in @INC twice is found once',
         dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
         twice    => 1,
@@ -99,7 +105,11 @@ for my $case (@cases) {
         plan 2;
 
         my @dirs = map { make_dir($_) } @{ $case->{dirs} };
-        my @inc  = map {"$_"} ( @dirs, $case->{twice} ? $dirs[0]->child( 'App', '..' ) : () );
+        # Missing dir first, so passed over before the others are looked at
+        my @inc = map {"$_"} (
+            $case->{missing} ? $dirs[0]->child('no-such-dir') : (),
+            @dirs, $case->{twice} ? $dirs[0]->child( 'App', '..' ) : (),
+        );
 
         my $perlc = new_perlc(undef);
 
