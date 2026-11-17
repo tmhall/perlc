@@ -36,22 +36,18 @@ subtest 'the lib directory is found from the modules' => sub {
 
     my $result = run_perlc_in( $repo->child( 'lib', 'Foo' ), '--verbose' );
     is( $result->{exit}, 0, 'the compile check passes' ) or diag $result->{stderr};
-    like( $result->{stdout}, qr/Foo::Bar/, 'the lib directory is compile checked' );
-    like(
-        $result->{stderr},
-        qr/Using the lib directory \S+lib, found from the modules in the git repository at /,
-        'says how it was found'
-    );
-    like( $result->{stderr}, qr/--config-add to save it/, 'and how to save it' );
+    like( $result->{stdout}, qr/Foo::Bar/,                                         'the lib directory is compile checked' );
+    like( $result->{stderr}, qr/found from the modules in the git repository at /, 'says how it was found' );
+    like( $result->{stderr}, qr/--config-add to save it/,                          'and how to save it' );
 
     $result = run_perlc_in( $repo, '--config-add' );
     is( $result->{exit}, 0, '--config-add exits 0' ) or diag $result->{stderr};
     ok( $repo->child( 'lib', '.perlcrc' )->exists, 'saves the .perlcrc in the lib directory' );
-    unlike( $result->{stderr}, qr/Using the lib directory/, 'without the notice, as it is being saved' );
+    unlike( $result->{stderr}, qr/found from the modules/, 'without the notice, as it is being saved' );
 
     $result = run_perlc_in( $repo->child( 'lib', 'Foo' ) );
     is( $result->{exit}, 0, 'the compile check passes once saved' ) or diag $result->{stderr};
-    unlike( $result->{stderr}, qr/Using the lib directory/, 'found from the .perlcrc, without the notice' );
+    unlike( $result->{stderr}, qr/found from the modules/, 'found from the .perlcrc, without the notice' );
 };
 
 subtest 'no modules is an error' => sub {

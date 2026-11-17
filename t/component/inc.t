@@ -12,7 +12,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
-use PerlcTest qw(new_perlc run_perlc_in temp_dir);
+use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in temp_dir);
 
 # Finding the repository from @INC, where a .perlcrc is only used when it is
 # well formed and saves the namespaces observed in its directory.  Each case
@@ -71,7 +71,7 @@ my @cases = (
     },
 );
 
-plan @cases + 1;
+plan @cases + 2;
 
 # Older Perls, such as 5.14, load parts of themselves from @INC on first use,
 # as utf8_heavy.pl for slurp_utf8.  Run once with the real @INC, as each case
@@ -112,27 +112,78 @@ for my $case (@cases) {
 # repositories but not this one.  perlc runs in its own process, so another
 # repository is put in its @INC through PERL5LIB.
 subtest 'the note that @INC is linked elsewhere' => sub {
-    plan 2;
+    plan 3;
 
     my $dir = temp_dir('cwd');
     $dir->child( 'lib', '.perlcrc' )->touchpath;
 
     my $lib = $dir->child('lib')->realpath;
 
-    my $other = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } );
+    my @others = map { make_dir( { '.perlcrc' => "namespaces:\n  - $_\n", "$_.pm" => '' } )->realpath } qw(Other Another);
 
     my $result = do {
-        local $ENV{PERL5LIB} = "$other";
+        local $ENV{PERL5LIB} = "$others[0]";
         run_perlc_in( $dir, '--config-list' );
     };
-    like( $result->{stderr}, qr/^ +Note: \@INC is linked elsewhere\./m, 'given when @INC does not hold the repository' );
+    like( $result->{stderr}, inc_note( 'the cwd', $lib, [ $others[0] ] ), 'given when @INC does not hold the repository' );
 
     $result = do {
-        local $ENV{PERL5LIB} = join $Config{path_sep}, $other, $lib;
+        local $ENV{PERL5LIB} = join $Config{path_sep}, @others;
+        run_perlc_in( $dir, '--config-list' );
+    };
+    like( $result->{stderr}, inc_note( 'the cwd', $lib, \@others ), 'listing each repository @INC holds, one per line' );
+
+    $result = do {
+        local $ENV{PERL5LIB} = join $Config{path_sep}, $others[0], $lib;
         run_perlc_in( $dir, '--config-list' );
     };
     is( $result->{stderr}, '', 'not when it does, and it is not warned about as an @INC repository either' );
 };
+
+# Found from git's modules, the note says so, and how to save it, in place of
+# a separate notice.
+subtest 'the note that @INC is linked elsewhere, for a repository found from git' => sub {
+    skip_all 'git is not available' if !has_git();
+
+    plan 1;
+
+    my $repo  = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } )->realpath;
+    my $other = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } )->realpath;
+
+    my $result = do {
+        local $ENV{PERL5LIB} = "$other";
+        run_perlc_in( $repo, '--config-list' );
+    };
+
+    my $lib = $repo->child('lib');
+
+    like(
+        $result->{stderr},
+        inc_note(
+            "the modules in the git repository at $repo",
+            $lib, [$other], "Run perlc --repository $lib --config-add to save it.\n"
+        ),
+        'one notice, saying how it was found and how to save it'
+    );
+};
+
+# The whole note for the repository $lib, found from $found_from, with the
+# @INC repositories $inc_repos aligned under it, and then $to_save if any.
+# Run from a checkout, perlc's own lib is in @INC first, and is listed too
+# when it has a .perlcrc.
+sub inc_note {
+    my ( $found_from, $lib, $inc_repos, $to_save ) = @_;
+
+    my $indent = ' ' x 11;
+
+    my $note = quotemeta "Using the lib directory found from $found_from, not one in \@INC:\n    cwd:   $lib\n    \@INC:  ";
+
+    my $inc_lines = join "\n$indent", map {quotemeta} @$inc_repos;
+
+    $to_save = quotemeta( $to_save // '' );
+
+    return qr/\A$note(?:.+\n$indent)?$inc_lines\n$to_save\n\z/;
+}
 
 # A new directory holding $files, each path mapped to its content
 sub make_dir {

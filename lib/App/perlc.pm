@@ -277,20 +277,25 @@ sub determine_repository {
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
 
-        if ( $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add ) {
-            warn "Using the lib directory $repo_path, found from the modules in the git repository at $git_root.\n"
-                . "Run perlc --repository $repo_path --config-add to save it.\n\n";
-        }
+        # Found from git's modules, and not yet saved in a .perlcrc
+        my $is_unsaved = $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
 
         # @INC linked elsewhere: other repos there, and not this one
-        my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
+        my $is_in_inc           = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
+        my $is_linked_elsewhere = @inc_repos && !$is_in_inc;
 
-        if ( @inc_repos && !$is_in_inc ) {
-            warn sprintf <<'END_OF_MSG', $repo_path, join( ', ', @inc_repos );
-    Testing branch relative to CWD. - %s
-    Note: @INC is linked elsewhere. - %s
+        # One notice for both, with the paths lined up so where the clones differ stands out
+        my $found_from = $is_unsaved ? "the modules in the git repository at $git_root"               : 'the cwd';
+        my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
 
-END_OF_MSG
+        if ($is_linked_elsewhere) {
+            warn "Using the lib directory found from $found_from, not one in \@INC:\n"
+                . "    cwd:   $repo_path\n"
+                . "    \@INC:  "
+                . join( "\n           ", @inc_repos ) . "\n"
+                . "$to_save\n";
+        } elsif ($is_unsaved) {
+            warn "Using the lib directory $repo_path, found from $found_from.\n$to_save\n";
         }
 
         $self->repository_path($repo_path);
