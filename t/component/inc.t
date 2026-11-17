@@ -7,6 +7,7 @@ use warnings;
 
 use Test2::V0;
 
+use Config;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -74,13 +75,15 @@ plan @cases + 1;
 
 # Older Perls, such as 5.14, load parts of themselves from @INC on first use,
 # as utf8_heavy.pl for slurp_utf8.  Run once with the real @INC, as each case
-# replaces it.
-warnings {
+# replaces it.  Warnings then are about this machine's @INC, so are dropped.
+{
+    local $SIG{__WARN__} = sub { };
+
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
     new_perlc(undef)->get_inc_repos( cwd_repos => [$dir] );
-};
+}
 
 for my $case (@cases) {
     subtest $case->{name} => sub {
@@ -106,8 +109,8 @@ for my $case (@cases) {
 }
 
 # A repository found from the cwd gets a note when @INC holds other
-# repositories but not this one.  perlc runs in its own process, whose @INC
-# holds perlc's own lib, a repository, and PERL5LIB.
+# repositories but not this one.  perlc runs in its own process, so another
+# repository is put in its @INC through PERL5LIB.
 subtest 'the note that @INC is linked elsewhere' => sub {
     plan 2;
 
@@ -116,14 +119,16 @@ subtest 'the note that @INC is linked elsewhere' => sub {
 
     my $lib = $dir->child('lib')->realpath;
 
+    my $other = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } );
+
     my $result = do {
-        delete local $ENV{PERL5LIB};
+        local $ENV{PERL5LIB} = "$other";
         run_perlc_in( $dir, '--config-list' );
     };
     like( $result->{stderr}, qr/^ +Note: \@INC is linked elsewhere\./m, 'given when @INC does not hold the repository' );
 
     $result = do {
-        local $ENV{PERL5LIB} = "$lib";
+        local $ENV{PERL5LIB} = join $Config{path_sep}, $other, $lib;
         run_perlc_in( $dir, '--config-list' );
     };
     is( $result->{stderr}, '', 'not when it does, and it is not warned about as an @INC repository either' );
