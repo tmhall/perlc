@@ -13,6 +13,7 @@ use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::Perlcrc::ConfigOption;
 use App::perlc::Perlcrc::CustomOptions;
+use App::perlc::Util qw(namespaces_in_lib_dir);
 
 use namespace::autoclean;
 
@@ -21,6 +22,14 @@ use namespace::autoclean;
 # are held as a CLI object with only the Savable options given, and the file
 # is this object serialized as yaml, which puts each array element on its
 # own line so that the git history of a .perlcrc shows when each was added.
+#
+# The .perlcrc also saves the namespaces of its lib dir, as
+# namespaces_in_lib_dir works them out, such as App::perlc rather than App.
+# --config-add saves them; they are not edited by hand.  When they differ
+# from those observed now, the .perlcrc is out of date, or in the wrong dir:
+#
+#     namespaces:
+#       - App::perlc
 #
 # The config options saved with --config-add --config-option are held as a
 # App::perlc::Perlcrc::CustomOptions, each a ConfigOption with its
@@ -75,6 +84,13 @@ has 'custom_options' => (
     default => sub { App::perlc::Perlcrc::CustomOptions->new },
 );
 
+# Namespaces of the lib dir when saved, sorted
+has 'namespaces' => (
+    is      => 'rw',
+    isa     => 'ArrayRef[Str]',
+    default => sub { [] },
+);
+
 # The .perlcrc in $dir, validated, or an empty one when there is none
 sub load {
     my ( $class, $dir ) = @_;
@@ -115,6 +131,39 @@ sub config_option_cli {
     return $self->custom_options->get($name)->default_cli;
 }
 
+# How namespaces saved differ from those observed in dir, or nothing.  None
+# without .perlcrc: nothing saved to be out of date.
+sub namespace_difference {
+    my $self = shift;
+
+    return if !$self->path->exists;
+
+    my @saved    = @{ $self->namespaces };
+    my @observed = namespaces_in_lib_dir( $self->dir );
+
+    my %is_saved    = map { $_ => 1 } @saved;
+    my %is_observed = map { $_ => 1 } @observed;
+
+    my @unsaved = grep { !$is_saved{$_} } @observed;
+    my @absent  = grep { !$is_observed{$_} } @saved;
+
+    return if !@unsaved && !@absent;
+
+    return 'it saves no namespaces' if !@saved;
+
+    my @differences;
+
+    if (@unsaved) {
+        push @differences, 'it does not save the namespaces: ' . join ', ', @unsaved;
+    }
+
+    if (@absent) {
+        push @differences, 'it saves namespaces not there: ' . join ', ', @absent;
+    }
+
+    return join '; and ', @differences;
+}
+
 # True if the directory is a repository
 sub is_in_dir {
     my ( $class, $dir ) = @_;
@@ -133,6 +182,8 @@ sub TO_HASH {
     $hash{default_cli} = $default_cli if %$default_cli;
 
     $hash{custom_options} = $self->custom_options->TO_HASH if !$self->custom_options->is_empty;
+
+    $hash{namespaces} = [ @{ $self->namespaces } ] if @{ $self->namespaces };
 
     return \%hash;
 }
@@ -155,8 +206,15 @@ sub FROM_HASH {
         pod2usage( -msg => "$path has unknown fields: @unknown", -verbose => 0 );
     }
 
+    my $namespaces = $hash->{namespaces} // [];
+
+    if ( ref $namespaces ne 'ARRAY' || any { ref || !defined || !/\A\w+(?:::\w+)*\z/x } @$namespaces ) {
+        pod2usage( -msg => "$path must have namespaces as a list of package names", -verbose => 0 );
+    }
+
     return $class->new(
         dir            => $dir,
+        namespaces     => [ sort @$namespaces ],
         default_cli    => App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' ),
         custom_options => App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
     );
@@ -372,6 +430,7 @@ sub process_config_add {
         }
     }
 
+    $self->namespaces( [ namespaces_in_lib_dir( $self->dir ) ] );
     $self->target_cli->merge_cli($cli);
     $self->save;
     print $self->format_target;

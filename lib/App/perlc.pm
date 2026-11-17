@@ -118,6 +118,14 @@ sub build_test_script {
     $self->purge_old_generated_perlc_scripts;
     $self->process_configuration;
 
+    # Stale namespaces: .perlcrc ignored once installed and found from @INC
+    if ( my $difference = $self->perlcrc->namespace_difference ) {
+        my $repo_path = $self->repository_path;
+
+        warn "The .perlcrc in $repo_path is out of date, as $difference.\n"
+            . "Run perlc --repository $repo_path --config-add to update it.\n\n";
+    }
+
     my $fh = $self->open_test_script;
 
     $fh->print(<<"END_OF_HEADER");
