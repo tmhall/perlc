@@ -19,6 +19,7 @@ use App::perlc::Git;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
+    lib_dirs_sharing_namespaces
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file
@@ -280,19 +281,20 @@ sub determine_repository {
         # Found from git's modules, and not yet saved in a .perlcrc
         my $is_unsaved = $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
 
-        # @INC linked elsewhere: other repos there, and not this one
-        my $is_in_inc           = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
-        my $is_linked_elsewhere = @inc_repos && !$is_in_inc;
+        # Copies in @INC, sharing a namespace with this repo, which may load in place of modules missing here
+        my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
+        my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $repo_path, among => \@inc_repos );
 
         # One notice for both, with the paths lined up so where the clones differ stands out
         my $found_from = $is_unsaved ? "the modules in the git repository at $git_root"               : 'the cwd';
         my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
 
-        if ($is_linked_elsewhere) {
-            warn "Using the lib directory found from $found_from, not one in \@INC:\n"
+        if (@copies) {
+            warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
                 . "    cwd:   $repo_path\n"
                 . "    \@INC:  "
-                . join( "\n           ", @inc_repos ) . "\n"
+                . join( "\n           ", @copies ) . "\n"
+                . "A module missing from the cwd's copy may load from the one in \@INC.\n"
                 . "$to_save\n";
         } elsif ($is_unsaved) {
             warn "Using the lib directory $repo_path, found from $found_from.\n$to_save\n";

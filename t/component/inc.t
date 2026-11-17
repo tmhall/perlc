@@ -3,8 +3,6 @@
 use strict;
 use warnings;
 
-## no critic (RequireExtendedFormatting) the pattern matches a literal message
-
 use Test2::V0;
 
 use Config;
@@ -108,81 +106,76 @@ for my $case (@cases) {
     };
 }
 
-# A repository found from the cwd gets a note when @INC holds other
-# repositories but not this one.  perlc runs in its own process, so another
-# repository is put in its @INC through PERL5LIB.
-subtest 'the note that @INC is linked elsewhere' => sub {
-    plan 3;
+# A repository found from the cwd gets a note when @INC holds a copy of it,
+# one saving the same namespace, but not this one.  perlc runs in its own
+# process, so other repositories are put in its @INC through PERL5LIB.
+subtest 'the note that @INC holds a copy' => sub {
+    plan 5;
 
-    my $dir = temp_dir('cwd');
-    $dir->child( 'lib', '.perlcrc' )->touchpath;
+    my $saves_same = "namespaces:\n  - Same\n";
 
+    my $dir = make_dir( { 'lib/.perlcrc' => $saves_same, 'lib/Same.pm' => '' } );
     my $lib = $dir->child('lib')->realpath;
 
-    my @others = map { make_dir( { '.perlcrc' => "namespaces:\n  - $_\n", "$_.pm" => '' } )->realpath } qw(Other Another);
+    my @copies    = map { make_dir( { '.perlcrc' => $saves_same, 'Same.pm' => '' } )->realpath } 1 .. 2;
+    my $unrelated = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } )->realpath;
 
-    my $result = do {
-        local $ENV{PERL5LIB} = "$others[0]";
-        run_perlc_in( $dir, '--config-list' );
-    };
-    like( $result->{stderr}, inc_note( 'the cwd', $lib, [ $others[0] ] ), 'given when @INC does not hold the repository' );
-
-    $result = do {
-        local $ENV{PERL5LIB} = join $Config{path_sep}, @others;
-        run_perlc_in( $dir, '--config-list' );
-    };
-    like( $result->{stderr}, inc_note( 'the cwd', $lib, \@others ), 'listing each repository @INC holds, one per line' );
-
-    $result = do {
-        local $ENV{PERL5LIB} = join $Config{path_sep}, $others[0], $lib;
-        run_perlc_in( $dir, '--config-list' );
-    };
-    is( $result->{stderr}, '', 'not when it does, and it is not warned about as an @INC repository either' );
+    is( stderr_with_inc( $dir, $copies[0] ),
+        inc_note( 'the cwd', $lib, [ $copies[0] ] ),
+        'given when @INC holds a copy, and not this one'
+      );
+    is( stderr_with_inc( $dir, @copies ), inc_note( 'the cwd', $lib, \@copies ), 'listing each copy, one per line' );
+    is( stderr_with_inc( $dir, $unrelated, $copies[0] ),
+        inc_note( 'the cwd', $lib, [ $copies[0] ] ),
+        'leaving out a repository saving other namespaces'
+      );
+    is( stderr_with_inc( $dir, $unrelated ), '', 'not when @INC holds no copy' );
+    is( stderr_with_inc( $dir, $copies[0], $lib ),
+        '', 'not when @INC holds this one, and it is not warned about as an @INC repository either' );
 };
 
 # Found from git's modules, the note says so, and how to save it, in place of
 # a separate notice.
-subtest 'the note that @INC is linked elsewhere, for a repository found from git' => sub {
+subtest 'the note that @INC holds a copy, for a repository found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
     plan 1;
 
-    my $repo  = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } )->realpath;
-    my $other = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } )->realpath;
-
-    my $result = do {
-        local $ENV{PERL5LIB} = "$other";
-        run_perlc_in( $repo, '--config-list' );
-    };
+    my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } )->realpath;
+    my $copy = make_dir( { '.perlcrc' => "namespaces:\n  - Foo\n", 'Foo.pm' => '' } )->realpath;
 
     my $lib = $repo->child('lib');
 
-    like(
-        $result->{stderr},
+    is( stderr_with_inc( $repo, $copy ),
         inc_note(
             "the modules in the git repository at $repo",
-            $lib, [$other], "Run perlc --repository $lib --config-add to save it.\n"
+            $lib, [$copy], "Run perlc --repository $lib --config-add to save it.\n"
         ),
         'one notice, saying how it was found and how to save it'
-    );
+      );
 };
 
+# The warnings of perlc --config-list run in $dir, with @inc in its @INC
+sub stderr_with_inc {
+    my ( $dir, @inc ) = @_;
+
+    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
+
+    return run_perlc_in( $dir, '--config-list' )->{stderr};
+}
+
 # The whole note for the repository $lib, found from $found_from, with the
-# @INC repositories $inc_repos aligned under it, and then $to_save if any.
-# Run from a checkout, perlc's own lib is in @INC first, and is listed too
-# when it has a .perlcrc.
+# copies in @INC $copies aligned under it, and then $to_save if any.
 sub inc_note {
-    my ( $found_from, $lib, $inc_repos, $to_save ) = @_;
+    my ( $found_from, $lib, $copies, $to_save ) = @_;
 
-    my $indent = ' ' x 11;
-
-    my $note = quotemeta "Using the lib directory found from $found_from, not one in \@INC:\n    cwd:   $lib\n    \@INC:  ";
-
-    my $inc_lines = join "\n$indent", map {quotemeta} @$inc_repos;
-
-    $to_save = quotemeta( $to_save // '' );
-
-    return qr/\A$note(?:.+\n$indent)?$inc_lines\n$to_save\n\z/;
+    return
+          "Using the lib directory found from $found_from, not the copy in \@INC:\n"
+        . "    cwd:   $lib\n"
+        . "    \@INC:  "
+        . join( "\n           ", @$copies ) . "\n"
+        . "A module missing from the cwd's copy may load from the one in \@INC.\n"
+        . ( $to_save // '' ) . "\n";
 }
 
 # A new directory holding $files, each path mapped to its content

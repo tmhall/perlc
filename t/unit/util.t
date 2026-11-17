@@ -3,14 +3,17 @@
 use strict;
 use warnings;
 
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
 use Test2::V0;
 
-plan 7;
+plan 8;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
+    lib_dirs_sharing_namespaces
     lib_root_for_module
     namespaces_in_lib_dir
     natural_sort_cmp
@@ -182,3 +185,69 @@ subtest namespaces_in_lib_dir => sub {
         is( [ namespaces_in_lib_dir($dir) ], $case->{expected}, $case->{name} );
     }
 };
+
+subtest lib_dirs_sharing_namespaces => sub {
+    my @cases = (
+        {   name     => 'a lib dir with the same namespace is included',
+            of       => ['Foo.pm'],
+            among    => [ ['Foo.pm'] ],
+            expected => [0],
+        },
+        {   name     => 'one with another namespace is left out',
+            of       => ['Foo.pm'],
+            among    => [ ['Bar.pm'] ],
+            expected => [],
+        },
+        {   name     => 'one namespace in common is enough',
+            of       => [ 'Foo.pm', 'Bar.pm' ],
+            among    => [ [ 'Bar.pm', 'Baz.pm' ] ],
+            expected => [0],
+        },
+        {   name     => 'namespaces match exactly, not by containing one another',
+            of       => [ 'App/perlc.pm', 'App/Ack.pm' ],
+            among    => [ ['App/perlc.pm'] ],
+            expected => [],
+        },
+        {   name     => 'those sharing a namespace, in their order among the others',
+            of       => ['Foo.pm'],
+            among    => [ ['Foo.pm'], ['Bar.pm'], [ 'Foo.pm', 'Baz.pm' ] ],
+            expected => [ 0, 2 ],
+        },
+        {   name     => 'none from a lib dir without modules',
+            of       => [],
+            among    => [ ['Foo.pm'] ],
+            expected => [],
+        },
+        {   name     => 'none among none',
+            of       => ['Foo.pm'],
+            among    => [],
+            expected => [],
+        },
+    );
+
+    plan @cases + 2;
+
+    for my $case (@cases) {
+        my ( $of, @among ) = map { lib_dir_with(@$_) } $case->{of}, @{ $case->{among} };
+
+        is( [ lib_dirs_sharing_namespaces( of => $of, among => \@among ) ], [ @among[ @{ $case->{expected} } ] ], $case->{name} );
+    }
+
+    like( dies { lib_dirs_sharing_namespaces( among => [] ) }, qr/\AMissing parameter: of /, 'of is required' );
+    like(
+        dies { lib_dirs_sharing_namespaces( of => temp_dir('of'), among => [], from => [] ) },
+        qr/\AUnrecognized parameters: from /,
+        'other parameters die'
+    );
+};
+
+# A new lib dir holding @files, each a module
+sub lib_dir_with {
+    my @files = @_;
+
+    my $dir = temp_dir('lib');
+
+    $dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+
+    return $dir;
+}
