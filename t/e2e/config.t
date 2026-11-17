@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 8;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -15,6 +15,9 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use PerlcTest qw(make_repo run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
+
+# The namespaces of %files, which --config-add saves
+my $NAMESPACES = "namespaces:\n  - Foo\n  - Legacy::Old\n  - Soap::Slow\n";
 
 my %files = (
     'Foo.pm'        => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
@@ -48,8 +51,9 @@ subtest 'defaults' => sub {
     like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
 
     $result = run_perlc( '--repository', $repo, '--config-delete', '--ignore', 'Legacy::' );
-    is( $result->{exit},                      0,       'deleting the last value exits 0' ) or diag $result->{stderr};
-    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'and leaves only the header in the .perlcrc' );
+    is( $result->{exit}, 0, 'deleting the last value exits 0' ) or diag $result->{stderr};
+    is( $repo->child('.perlcrc')->slurp_utf8,
+        "$HEADER---\n$NAMESPACES", 'and leaves only the header and namespaces in the .perlcrc' );
 };
 
 subtest 'bare --config-add creates the .perlcrc' => sub {
@@ -62,10 +66,13 @@ subtest 'bare --config-add creates the .perlcrc' => sub {
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
     ok( App::perlc::Perlcrc->is_in_dir($repo), 'the directory is now a repository' );
-    is( $repo->child('.perlcrc')->slurp_utf8, $HEADER, 'with only the header in the .perlcrc' );
+    is( $repo->child('.perlcrc')->slurp_utf8,
+        "$HEADER---\nnamespaces:\n  - Foo\n",
+        'with only the header and namespaces in the .perlcrc'
+      );
 
     $result = run_perlc( '--repository', $repo, '--config-list' );
-    is( $result->{exit},   0,  'a .perlcrc of only comments loads' ) or diag $result->{stderr};
+    is( $result->{exit},   0,  'the .perlcrc loads' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'with nothing saved' );
 };
 
@@ -129,13 +136,65 @@ subtest 'a config option with only a description' => sub {
         'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $repo->child('.perlcrc')->slurp_utf8,
-        $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n",
+        $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n" . $NAMESPACES,
         'saves no empty defaults'
       );
 };
 
+subtest 'namespaces' => sub {
+    plan 13;
+
+    my $repo = make_repo( \%files );
+
+    my $result = run_test_script($repo);
+    is( $result->{exit},   0, 'a .perlcrc without namespaces still loads' ) or diag $result->{stderr};
+    is( $result->{stderr}, out_of_date( $repo, 'it saves no namespaces' ), 'and is out of date, saying how to update it' );
+
+    $result = run_perlc( '--repository', $repo, '--config-list' );
+    is( $result->{stderr}, '', 'only when compile checking, not for a config action' );
+
+    $result = run_perlc( '--repository', $repo, '--config-add' );
+    is( $result->{exit},                      0,                         '--config-add exits 0' ) or diag $result->{stderr};
+    is( $result->{stderr},                    '',                        'without the warning, as it saves them' );
+    is( $repo->child('.perlcrc')->slurp_utf8, "$HEADER---\n$NAMESPACES", 'saves the namespaces observed' );
+
+    $result = run_test_script($repo);
+    is( $result->{stderr}, '', 'no warning once they match' );
+
+    $repo->child( 'New', 'Thing.pm' )->touchpath->spew_utf8("package New::Thing;\n1;\n");
+    $repo->child('Legacy')->remove_tree;
+
+    $result = run_test_script($repo);
+    is( $result->{stderr},
+        out_of_date( $repo, 'it does not save the namespaces: New::Thing; and it saves namespaces not there: Legacy::Old' ),
+        'a namespace added, and one removed'
+      );
+
+    $repo->child( 'Foo', 'Bar.pm' )->touchpath->spew_utf8("package Foo::Bar;\n1;\n");
+
+    my $stderr_before = $result->{stderr};
+    $result = run_test_script($repo);
+    is( $result->{stderr}, $stderr_before, 'a module within a namespace saved changes nothing' );
+
+    $result = run_perlc( '--repository', $repo, '--config-add', '--config-option', 'testdb', '--config-description',
+        'Point to the test db' );
+    is( $result->{exit}, 0, '--config-add with a --config-option exits 0' ) or diag $result->{stderr};
+    like(
+        $repo->child('.perlcrc')->slurp_utf8,
+        qr/^namespaces:\n  - Foo\n  - New::Thing\n  - Soap::Slow\n\z/m,
+        'and replaces those saved with those observed too'
+    );
+
+    my $no_perlcrc = temp_dir('no_perlcrc');
+    $no_perlcrc->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
+
+    $result = run_test_script($no_perlcrc);
+    is( $result->{exit},   0,  'a repository without a .perlcrc' ) or diag $result->{stderr};
+    is( $result->{stderr}, '', 'has nothing saved to be out of date' );
+};
+
 subtest 'invalid .perlcrc' => sub {
-    plan 4;
+    plan 6;
 
     my $repo = make_repo( { %files, '.perlcrc' => "default_cli:\n  verbose: 1\n" } );
 
@@ -150,4 +209,31 @@ subtest 'invalid .perlcrc' => sub {
     $repo->child('.perlcrc')->spew_utf8("dir: /tmp\n");
     $result = run_perlc( '--repository', $repo );
     like( $result->{stderr}, qr/has unknown fields: dir/, 'dir, where it was loaded from, is not a saved field' );
+
+    $repo->child('.perlcrc')->spew_utf8("namespaces: Foo\n");
+    $result = run_perlc( '--repository', $repo );
+    like( $result->{stderr}, qr/must have namespaces as a list of package names/, 'namespaces that are not a list' );
+
+    $repo->child('.perlcrc')->spew_utf8("namespaces:\n  - 'Foo::'\n");
+    $result = run_perlc( '--repository', $repo );
+    like( $result->{stderr}, qr/must have namespaces as a list of package names/, 'a namespace that is not a package name' );
 };
+
+# The warning that the .perlcrc in $repo is out of date, as $reason
+sub out_of_date {
+    my ( $repo, $reason ) = @_;
+
+    return "The .perlcrc in $repo is out of date, as $reason.\n" . "Run perlc --repository $repo --config-add to update it.\n\n";
+}
+
+# run_perlc on $repo as far as building the test script, which is removed
+sub run_test_script {
+    my $repo = shift;
+
+    my $result = run_perlc( '--repository', $repo, '--test-script', '--name', "config_$$" );
+
+    chomp( my $script_path = $result->{stdout} );
+    Path::Tiny::path($script_path)->remove if length $script_path;
+
+    return $result;
+}
