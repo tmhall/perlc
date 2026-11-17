@@ -72,6 +72,16 @@ my @cases = (
 
 plan @cases + 1;
 
+# Older Perls, such as 5.14, load parts of themselves from @INC on first use,
+# as utf8_heavy.pl for slurp_utf8.  Run once with the real @INC, as each case
+# replaces it.
+warnings {
+    my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
+
+    local @INC = ( @INC, "$dir" );
+    new_perlc(undef)->get_inc_repos( cwd_repos => [$dir] );
+};
+
 for my $case (@cases) {
     subtest $case->{name} => sub {
         plan 2;
