@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use Moose;
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::CLI;
 
@@ -53,20 +52,20 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        pod2usage( -msg => "$path must have $field as a yaml hash", -verbose => 0 );
+        die "$path must have $field as a yaml hash\n";
     }
 
     # Every attribute is saved
     my %is_field = map { $_->name => 1 } $class->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        pod2usage( -msg => "$path has $field with unknown fields: @unknown", -verbose => 0 );
+        die "$path has $field with unknown fields: @unknown\n";
     }
 
     my $description = $hash->{description};
 
     if ( !defined $description || ref \$description ne 'SCALAR' ) {
-        pod2usage( -msg => "$path must have $field description as a string", -verbose => 0 );
+        die "$path must have $field description as a string\n";
     }
 
     return $class->new(

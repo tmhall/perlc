@@ -91,7 +91,8 @@ has 'namespaces' => (
     default => sub { [] },
 );
 
-# The .perlcrc in $dir, validated, or an empty one when there is none
+# The .perlcrc in $dir, validated, or an empty one when there is none.
+# Dies with message, naming the file, when badly formed.
 sub load {
     my ( $class, $dir ) = @_;
 
@@ -196,20 +197,20 @@ sub FROM_HASH {
     my $path = $dir->child($BASENAME);
 
     if ( ref $hash ne 'HASH' ) {
-        pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
+        die "$path must be a yaml hash\n";
     }
 
     # Every attribute but dir is saved
     my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $class->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        pod2usage( -msg => "$path has unknown fields: @unknown", -verbose => 0 );
+        die "$path has unknown fields: @unknown\n";
     }
 
     my $namespaces = $hash->{namespaces} // [];
 
     if ( ref $namespaces ne 'ARRAY' || any { ref || !defined || !/\A\w+(?:::\w+)*\z/x } @$namespaces ) {
-        pod2usage( -msg => "$path must have namespaces as a list of package names", -verbose => 0 );
+        die "$path must have namespaces as a list of package names\n";
     }
 
     return $class->new(
@@ -240,7 +241,7 @@ sub _read_yaml {
 
     if ( !$documents ) {
         ( my $error = $@ ) =~ s/[ ]at[ ]\S+[ ]line[ ]\d+[.]?\n?\z//x;
-        pod2usage( -msg => "$path is not valid yaml: $error", -verbose => 0 );
+        die "$path is not valid yaml: $error\n";
     }
 
     # Only comments, such as the HEADER with nothing saved
@@ -249,7 +250,7 @@ sub _read_yaml {
     }
 
     if ( @$documents > 1 ) {
-        pod2usage( -msg => "$path must be a yaml hash", -verbose => 0 );
+        die "$path must be a yaml hash\n";
     }
 
     return $documents->[0];

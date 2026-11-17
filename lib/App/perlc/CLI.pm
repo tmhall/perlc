@@ -419,17 +419,17 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        pod2usage( -msg => "$path must have $field as a yaml hash", -verbose => 0 );
+        die "$path must have $field as a yaml hash\n";
     }
 
     my %attr_for_name = map { $_->name => $_ } $class->savable_attributes;
 
     for my $name ( sort keys %$hash ) {
         my $attr = $attr_for_name{$name}
-            or pod2usage( -msg => "$path has $field $name, which cannot be saved", -verbose => 0 );
+            or die "$path has $field $name, which cannot be saved\n";
 
         if ( !$attr->type_constraint->check( $hash->{$name} ) ) {
-            pod2usage( -msg => "$path has an invalid value for $field $name", -verbose => 0 );
+            die "$path has an invalid value for $field $name\n";
         }
     }
 

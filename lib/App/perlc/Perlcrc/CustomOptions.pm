@@ -5,7 +5,6 @@ use warnings;
 
 use Carp qw(confess);
 use Moose;
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::CLI;
 use App::perlc::Perlcrc::ConfigOption;
@@ -82,14 +81,14 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        pod2usage( -msg => "$path must have $field as a yaml hash", -verbose => 0 );
+        die "$path must have $field as a yaml hash\n";
     }
 
     my %config_option;
 
     for my $name ( sort keys %$hash ) {
         if ( my $error = $class->name_error($name) ) {
-            pod2usage( -msg => "$path has $field $name, which $error", -verbose => 0 );
+            die "$path has $field $name, which $error\n";
         }
 
         $config_option{$name} = App::perlc::Perlcrc::ConfigOption->FROM_HASH( $hash->{$name}, $path, "$field $name" );
