@@ -173,7 +173,10 @@ sub _format_first_few_names {
 
     my $max_listed = 5;
 
-    my @listed = @names > $max_listed ? ( @names[ 0 .. $max_listed - 1 ], ( @names - $max_listed ) . ' more' ) : @names;
+    my @listed
+        = @names > $max_listed
+        ? ( @names[ 0 .. $max_listed - 1 ], scalar( @names - $max_listed ) . ' more' )
+        : @names;
 
     # A, B and C
     my $first_few_names
