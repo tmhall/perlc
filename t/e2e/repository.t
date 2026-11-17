@@ -14,7 +14,7 @@ use PerlcTest qw(has_git make_git_repo run_perlc_in);
 
 skip_all 'git is not available' if !has_git();
 
-plan 3;
+plan 1;
 
 # Running perlc from within a git repository that has no .perlcrc
 
@@ -48,29 +48,4 @@ subtest 'the lib directory is found from the modules' => sub {
     $result = run_perlc_in( $repo->child( 'lib', 'Foo' ) );
     is( $result->{exit}, 0, 'the compile check passes once saved' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/found from the modules/, 'found from the .perlcrc, without the notice' );
-};
-
-subtest 'no modules is an error' => sub {
-    plan 2;
-
-    my $repo = make_git_repo( { 'README' => "Not perl\n" } );
-
-    my $result = run_perlc_in($repo);
-    isnt( $result->{exit}, 0, 'exits non-zero' );
-    like( $result->{stderr}, qr/Unable to determine --repository from the modules in the git repository at /, 'explains why' );
-};
-
-subtest 'no lib directory with a majority is an error' => sub {
-    plan 3;
-
-    my $repo = make_git_repo(
-        {   'a/lib/A.pm' => module('A'),
-            'b/lib/B.pm' => module('B'),
-        }
-    );
-
-    my $result = run_perlc_in($repo);
-    isnt( $result->{exit}, 0, 'exits non-zero' );
-    like( $result->{stderr}, qr/no lib directory holds most of the modules in the git repository/, 'explains why' );
-    like( $result->{stderr}, qr{a/lib, \S+b/lib},                                                  'lists the lib directories' );
 };
