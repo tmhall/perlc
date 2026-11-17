@@ -6,6 +6,7 @@ use warnings;
 use Test2::V0;
 
 use Config;
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -69,7 +70,7 @@ my @cases = (
     },
 );
 
-plan @cases + 2;
+plan @cases + 3;
 
 # Older Perls, such as 5.14, load parts of themselves from @INC on first use,
 # as utf8_heavy.pl for slurp_utf8.  Run once with the real @INC, as each case
@@ -153,6 +154,33 @@ subtest 'the note that @INC holds a copy, for a repository found from git' => su
         ),
         'one notice, saying how it was found and how to save it'
       );
+};
+
+# From a cwd in no repository, as the root directory, perlc tests the one
+# repository in @INC, and says so.
+subtest 'the notice for a repository found from @INC' => sub {
+    plan 2;
+
+    my $repo = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
+
+    my $perlc = new_perlc(undef);
+    $perlc->cli_initial( App::perlc::CLI->new_with_options( argv => [] ) );
+
+    my $cwd = Path::Tiny->cwd;
+    chdir File::Spec->rootdir or die "chdir to the root directory: $!";
+
+    my $warnings = warnings {
+        local @INC = ("$repo");
+        $perlc->determine_repository;
+    };
+
+    chdir $cwd or die "chdir $cwd: $!";
+
+    is( $warnings,
+        ["Using the lib directory $repo from \@INC, as the cwd is in no repository.\n\n"],
+        'names the lib directory and why'
+      );
+    is( $perlc->repository_path, $repo, 'and tests it' );
 };
 
 # The warnings of perlc --config-list run in $dir, with @inc in its @INC
