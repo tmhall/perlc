@@ -202,7 +202,7 @@ sub purge_old_generated_perlc_scripts {
     # Purge old temp files (6 hours)
     if ( my @old_files = $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z}) ) {
         for my $file ( grep { .25 < -M } @old_files ) {
-            unlink $file or warn "Could not unlink $file: $!";
+            unlink $file or warn "Leaving the old test script $file, as it could not be deleted: $!.\n\n";
         }
     }
 
@@ -254,7 +254,7 @@ sub determine_repository {
         my $repo_path = path($repository);
 
         if ( !$repo_path->exists ) {
-            pod2usage( -msg => "Specified --repository does not exist: $repo_path", -verbose => 0 );
+            pod2usage( -msg => "The --repository $repo_path does not exist.\n", -verbose => 0 );
         }
 
         $self->repository_path($repo_path);
@@ -487,8 +487,11 @@ sub process_plugin {
 
     my $plugin = $self->instance_for_plugin->{$module} ||= do {
         my $file = perl_pkg_to_file($module);
-        eval { require $file; 1 }
-            or pod2usage( -msg => "Unable to load --plugin $module", -verbose => 0 );
+        if ( !eval { require $file; 1 } ) {
+            my $indented_error = $@ =~ s/\n\z//r =~ s/^/    /gmr;
+
+            pod2usage( -msg => "Could not load --plugin $module:\n$indented_error\n", -verbose => 0 );
+        }
 
         my $instance = $module->instance;
 
@@ -537,6 +540,9 @@ sub determine_script_suffix {
 sub open_test_script {
     my $self = shift;
 
+    # Why the named script could not be opened, if it could not
+    my $unopened;
+
     if ( my $suffix = $self->determine_script_suffix ) {
         my $test_script = $self->tempdir_path->child("perlc_${suffix}.pl");
 
@@ -546,17 +552,17 @@ sub open_test_script {
             return $fh;
         }
 
-        # This could be caused by multiple users sharing the same box.  (unlikely)
-        warn "Unable to open $test_script: $!\n";
-        warn "Using a random filename instead\n";
+        # As when another user on the same box owns it
+        $unopened = "$test_script could not be opened: $!";
     }
 
-    # Let's go random
     my $script_name = $self->tempdir_path->tempfile(
         TEMPLATE => "perlc_XXXXXX",
         SUFFIX   => '.pl',
         UNLINK   => 0,
     );
+
+    warn "Writing the test script to $script_name, as $unopened.\n\n" if $unopened;
 
     $self->test_script_path($script_name);
     $self->test_script_fh( $script_name->openw );
