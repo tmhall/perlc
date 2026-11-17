@@ -379,12 +379,15 @@ sub get_inc_repos {
 
         next if !App::perlc::Perlcrc->is_in_dir($inc_path);
 
-        my $perlcrc_path = $inc_path->child('.perlcrc');
-        my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };
+        my $perlcrc = eval { App::perlc::Perlcrc->load($inc_path) };
 
         # Load error names the file, as warning does: "it" instead
         if ( !$perlcrc ) {
-            my $load_error = $@ =~ s/\A\Q$perlcrc_path\E /it /r =~ s/[.]?\n\z//r;
+            my $load_error = $@;
+
+            my $perlcrc_path = $inc_path->child('.perlcrc');
+            $load_error =~ s/\A\Q$perlcrc_path\E /it /;
+            $load_error =~ s/[.]?\n\z//;
 
             warn "Ignoring $perlcrc_path in \@INC, as $load_error.\n";
             next;
@@ -392,7 +395,7 @@ sub get_inc_repos {
 
         # Usually installed by mistake with the modules, beside others
         if ( my $difference = $perlcrc->namespace_difference ) {
-            warn "Ignoring $perlcrc_path in \@INC, as $difference.\n"
+            warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
                 . "If it was installed by mistake with other modules, delete it.\n"
                 . "If $inc_path is a repository, run perlc --repository $inc_path --config-add to update it.\n\n";
             next;
