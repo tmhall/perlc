@@ -16,7 +16,7 @@ skip_all 'git is not available' if !has_git();
 
 plan 1;
 
-# Running perlc from within a git repository that has no .perlcrc
+# Running perlc within a git repo with no .perlcrc
 
 sub module {
     my $pkg = shift;

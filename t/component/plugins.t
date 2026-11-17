@@ -26,7 +26,7 @@ my $repo = make_repo(
     }
 );
 
-# The top level entries of the repository, as File::Find gives them to on_filter
+# Repo's top-level entries, as File::Find gives them to on_filter
 sub top_level {
     return map { App::perlc::RelativeFile->new( option => 'find', value => "./$_" ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
 }
@@ -109,7 +109,7 @@ subtest 'process_plugin reuses the instance' => sub {
     is( scalar @{ $perlc->plugins }, 1,         'added once' );
 };
 
-# A plugin that implements on_sort without sort_priority
+# Plugin implementing on_sort without sort_priority
 sub mock_plugin {
     return mock {} => ( add => [ on_sort => sub {0} ] );
 }

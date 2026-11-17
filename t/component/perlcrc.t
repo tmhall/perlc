@@ -13,8 +13,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use App::perlc::Perlcrc;
 use PerlcTest qw(temp_dir);
 
-# Each .perlcrc is loaded from its own directory, so several can be loaded
-# side by side
+# Each .perlcrc loaded from its own dir, so several load side by side
 
 subtest 'two loaded side by side' => sub {
     plan 4;
@@ -92,7 +91,7 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
     }
 };
 
-# A new directory whose .perlcrc holds $content
+# New dir whose .perlcrc holds $content
 sub make_dir {
     my $content = shift;
 

@@ -15,9 +15,8 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Path::Tiny qw(path);
 use PerlcTest qw(make_repo run_perlc);
 
-# Each test builds its own small repository, so that the deliberately broken
-# modules are never committed, where the perltidy and perlcritic checks would
-# reject them.
+# Each test builds its own small repo, so deliberately broken modules are never
+# committed, where perltidy and perlcritic checks would reject them.
 
 my %clean = (
     'Foo.pm'       => "package Foo;\nuse strict;\nuse warnings;\nuse Foo::Bar;\n1;\n",
@@ -71,7 +70,7 @@ subtest '--ignore must match something' => sub {
 subtest '--ignore rejects paths outside the repository' => sub {
     my @values = ( '../Foo.pm', '/etc/Foo.pm' );
 
-    # Two assertions for each value
+    # Two assertions per value
     plan 2 * @values;
 
     my $repo = make_repo( \%clean );
@@ -225,8 +224,8 @@ subtest '--repository needs no .perlcrc' => sub {
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
 
-# The CPAN distribution leaves out lib/.perlcrc, which would be installed
-# alongside the modules, so this also checks that it is not needed
+# CPAN distribution leaves out lib/.perlcrc, else installed beside the modules,
+# so this also checks it isn't needed
 subtest 'compile checks its own lib' => sub {
     plan 1;
 

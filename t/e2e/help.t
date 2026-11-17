@@ -62,7 +62,7 @@ subtest 'wins over an error finding the repository' => sub {
     plan 2;
 
     my $dir = temp_dir('two_repos');
-    # Two repositories in the cwd, so that neither can be chosen
+    # Two repos in cwd, so neither can be chosen
     $dir->child("$_/.perlcrc")->touchpath for qw(one two);
 
     my $result = run_perlc_in( $dir, '--help' );

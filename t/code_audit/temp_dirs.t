@@ -10,10 +10,8 @@ use lib "$Bin/../lib";
 
 use CodeAudit qw(audit_lines);
 
-# Checks that every test makes its temp directories with temp_dir from
-# t/lib/PerlcTest.pm, which keeps them under tmp/ when the test fails, rather
-# than with a temp directory of its own that is removed before its files can
-# be examined.
+# Every test makes temp dirs with t/lib/PerlcTest.pm's temp_dir, kept under tmp/
+# on failure, not its own, removed before its files can be examined.
 
 plan 1;
 

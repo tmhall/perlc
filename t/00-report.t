@@ -11,9 +11,8 @@ use Test2::Util::Table qw(table);
 
 plan 1;
 
-# Reports the environment the tests run in, so that a failure from a machine
-# that cannot be reached, such as a CPAN Testers smoker, says what it ran on.
-# It runs first, and does not fail.
+# Reports the test environment, so a failure from an unreachable machine, such
+# as a CPAN Testers smoker, says what it ran on.  Runs first; never fails.
 
 my %makefile_args = makefile_args("$Bin/../Makefile.PL");
 
@@ -29,8 +28,7 @@ for my $phase ( [ CONFIGURE => 'CONFIGURE_REQUIRES' ], [ RUNTIME => 'PREREQ_PM' 
     my @rows = map { [ $_, $prereqs->{$_} || 'any', module_version($_) ] }
         sort { lc $a cmp lc $b } keys %{$prereqs};
 
-    # Every phase has prerequisites, so none found means the parser has lost
-    # track of Makefile.PL
+    # Every phase has prerequisites: none found means parser lost track of Makefile.PL
     if ( !@rows ) {
         diag "No $key found in Makefile.PL";
         next;
@@ -41,9 +39,8 @@ for my $phase ( [ CONFIGURE => 'CONFIGURE_REQUIRES' ], [ RUNTIME => 'PREREQ_PM' 
 
 pass 'reported the environment';
 
-# The prerequisite hashes of the WriteMakefile call in Makefile.PL, read from
-# its text.  Each is a literal hash of quoted module names to versions, one to
-# a line, as in KEY => { 'Module::Name' => '1.23', ... }
+# Prerequisite hashes of Makefile.PL's WriteMakefile call, from its text.  Each a
+# literal hash, quoted module name to version, one a line: KEY => { 'Module::Name' => '1.23', ... }
 sub makefile_args {
     my ($makefile_pl) = @_;
 

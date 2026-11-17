@@ -14,7 +14,7 @@ use PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-# Finding the repository by walking up from the cwd, without --repository
+# Finding the repo by walking up from cwd, without --repository
 
 sub module {
     my $pkg = shift;
@@ -22,8 +22,8 @@ sub module {
     return "package $pkg;\n1;\n";
 }
 
-# The git root and the repositories found from $dir, as realpath strings so
-# that a tempdir under a symlink, as on macOS, compares equal
+# Git root and repos found from $dir, as realpath strings, so a tempdir under a
+# symlink, as on macOS, compares equal
 sub search {
     my $dir = shift;
 

@@ -16,11 +16,11 @@ use PerlcTest qw(has_git make_git_repo run_perlc_in temp_dir);
 
 plan 5;
 
-# Running perlc where it cannot choose the repository.  Each error says why,
-# lists any candidates, and says what to do, before the usage.
+# Running perlc where it can't choose the repo.  Each error says why, lists any
+# candidates and says what to do, before the usage.
 
-# Run from a checkout, perlc's own lib is in @INC, and is a candidate there
-# when it has a .perlcrc.  A distribution leaves the .perlcrc out.
+# Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
+# .perlcrc.  A distribution leaves the .perlcrc out.
 my $HAS_OWN_LIB_IN_INC = path($Bin)->parent(2)->child( 'lib', '.perlcrc' )->exists;
 
 sub module {
@@ -29,7 +29,7 @@ sub module {
     return "package $pkg;\n1;\n";
 }
 
-# The message of the error in $stderr, before the usage
+# Error message in $stderr, before the usage
 sub message {
     my $stderr = shift;
 
@@ -38,7 +38,7 @@ sub message {
     return $message;
 }
 
-# The result of perlc run in $dir, with @inc alone in PERL5LIB
+# Result of perlc run in $dir, with @inc alone in PERL5LIB
 sub run_perlc_with_inc {
     my ( $dir, @inc ) = @_;
 
@@ -105,7 +105,7 @@ subtest 'no lib directory from the modules in git' => sub {
       );
 };
 
-# The root directory is in no repository
+# Root dir is in no repo
 subtest 'several lib directories with a .perlcrc in @INC' => sub {
     plan 2;
 

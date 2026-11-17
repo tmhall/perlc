@@ -9,14 +9,13 @@ use Pod::Checker ();
 
 use Test2::V0;
 
-# Checks the POD of every module and script in the MANIFEST with Pod::Checker,
-# which is core.  --help, --man and every usage error are rendered from the POD
-# of bin/perlc by Pod::Usage, so a mistake in it reaches the user.  A file
-# without any POD passes.
+# POD of every MANIFEST module and script, by Pod::Checker (core).  Pod::Usage
+# renders --help, --man and usage errors from bin/perlc's POD, so its mistakes
+# reach users.  A file without POD passes.
 #
-# An error fails.  A warning is shown with diag, but fails only under
-# AUTHOR_TESTING or RELEASE_TESTING, as in t/01-compile.t, so that a stricter
-# Pod::Checker does not stop the install of a working perlc.
+# Errors fail.  Warnings shown with diag, failing only under AUTHOR_TESTING or
+# RELEASE_TESTING, as in t/01-compile.t, so a stricter Pod::Checker doesn't stop
+# installing a working perlc.
 
 my $root   = path($Bin)->parent->realpath;
 my $strict = $ENV{AUTHOR_TESTING} || $ENV{RELEASE_TESTING};
@@ -28,8 +27,8 @@ my @scripts = grep {m{\Abin/}} @manifest;
 
 plan 2;
 
-# Each subtest first checks that the MANIFEST lists any, as none would mean the
-# parse of it has gone wrong, and would otherwise pass with nothing checked
+# Each subtest first checks the MANIFEST lists any: none means its parse went
+# wrong, else passes checking nothing
 
 subtest modules => sub {
     plan 1 + @modules;
@@ -47,8 +46,8 @@ subtest scripts => sub {
     pod_ok($_) for @scripts;
 };
 
-# Passes if the POD of the file has no errors, and no warnings when strict.
-# What Pod::Checker reports is shown either way.
+# Passes if the file's POD has no errors, and no warnings when strict.
+# Pod::Checker's report shown either way.
 sub pod_ok {
     my ($file) = @_;
 
@@ -59,7 +58,7 @@ sub pod_ok {
     $checker->parse_from_file( $root->child($file)->stringify, $report_fh );
     close $report_fh or die "Cannot close a string: $!";
 
-    # num_errors is -1 when there is no POD at all
+    # num_errors is -1 when no POD at all
     my $ok = ok( $checker->num_errors <= 0 && ( !$strict || $checker->num_warnings == 0 ), "$file has valid POD" );
     diag $report if $report ne '';
 

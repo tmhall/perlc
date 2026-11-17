@@ -27,17 +27,16 @@ use Test::TempDir::Tiny qw(tempdir);    ## no code_audit (temp_dirs) temp_dir wr
 use App::perlc;
 use App::perlc::Perlcrc;
 
-# Shared helpers for the tests under t/.  Load with:
+# Shared helpers for tests under t/.  Load with:
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib", "$Bin/../../lib";
 #     use PerlcTest qw(make_repo run_perlc);
 #
-# Every test file declares its plan, and so does every subtest, before its
-# first assertion, rather than relying on done_testing.  A plan catches
-# assertions that silently never ran, such as an early return.  A subtest
-# looping over an array of cases plans from that array, so adding a case
-# needs no change to the count:
+# Every test file and subtest plans before its first assertion, not
+# done_testing: a plan catches assertions that silently never ran, as after an
+# early return.  A subtest looping over cases plans from them, so a new case
+# needs no count change:
 #
 #     plan 3;
 #
@@ -57,16 +56,14 @@ use App::perlc::Perlcrc;
 my $ROOT   = path(__FILE__)->parent(3)->realpath;
 my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
 
-# The directory of the test file's temp_dirs, once one is made
+# Dir of the test file's temp_dirs, once one made
 my $TEST_TMP_DIR;
 
-# Test::TempDir::Tiny keeps the temp_dirs silently, so name them at the end of
-# a test file that fails, or of any test file when
-# PERL_TEST_TEMPDIR_TINY_NOCLEANUP is set.  Its cleanup runs later, keeping
-# them when the exit status is non-zero.  Test2 adds the failures to that
-# status only after calling this, so they are checked here as Test2 will.
-# They are kept only under tmp/, not when it falls back to the system temp
-# directory, as when the tests are run from outside the checkout.
+# Test::TempDir::Tiny keeps temp_dirs silently, so name them at the end of a
+# failing test file, or any with PERL_TEST_TEMPDIR_TINY_NOCLEANUP set.  Its later
+# cleanup keeps them on a non-zero exit, but Test2 adds failures to that status
+# only after this, so checked here as Test2 will.  Kept only under tmp/, not the
+# system temp dir it falls back to when run from outside the checkout.
 test2_add_callback_exit(
     sub {
         my ( $ctx, undef, $new_exit ) = @_;
@@ -82,11 +79,10 @@ test2_add_callback_exit(
     }
 );
 
-# A new directory for test files, from Test::TempDir::Tiny: under tmp/ in the
-# checkout, named for the test file and $label, and kept when the test fails
-# so that its files can be examined.  git is stopped from searching above the
-# test file's directory, so that a directory without a .git is not taken to
-# be within the checkout of perlc.
+# New dir for test files, from Test::TempDir::Tiny: under tmp/ in the checkout,
+# named for test file and $label, kept on failure for examining.  git stopped
+# searching above the test file's dir, so a dir without .git isn't taken as in
+# perlc's checkout.
 #
 #     my $dir = temp_dir('outer');
 sub temp_dir {
@@ -101,9 +97,8 @@ sub temp_dir {
     return $dir;
 }
 
-# A repository in a new temp_dir.  $files maps each path relative to the
-# repository to its content, and the .perlcrc that marks the directory as a
-# repository is empty unless given.
+# Repo in a new temp_dir.  $files maps each repo-relative path to its content;
+# the .perlcrc marking it a repo is empty unless given.
 #
 #     my $repo = make_repo( { 'Foo.pm' => "package Foo;\n1;\n" } );
 sub make_repo {
@@ -120,18 +115,17 @@ sub make_repo {
     return $repo;
 }
 
-# True when git can be run, which make_git_repo needs
+# True if git can run, as make_git_repo needs
 sub has_git {
     my ( undef, undef, $exit ) = capture { system 'git', '--version' };
 
     return $exit == 0;
 }
 
-# A git repository in a new temp_dir.  $files maps each path relative to the
-# repository to its content, and every file is added to the index, so that git
-# ls-files lists it.  There is no .perlcrc unless given.  With separate_git_dir,
-# the .git is a file pointing to the git directory, as in a worktree or
-# submodule.
+# Git repo in a new temp_dir.  $files maps each repo-relative path to its
+# content; every file added to the index, so git ls-files lists it.  No
+# .perlcrc unless given.  separate_git_dir: .git a file pointing to the git dir,
+# as in a worktree or submodule.
 #
 #     my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
 sub make_git_repo {
@@ -156,8 +150,8 @@ sub make_git_repo {
     return $repo;
 }
 
-# Run git in $repo with @args, dying if it fails.  Commits are made with a
-# fixed identity, as the machine running the tests may have none.
+# Run git in $repo with @args, dying on failure.  Commits use a fixed identity,
+# as the test machine may have none.
 #
 #     git_in( $repo, qw(checkout -q -b feature) );
 sub git_in {
@@ -172,9 +166,9 @@ sub git_in {
     return;
 }
 
-# Run bin/perlc in a new process with @args, returning a hash
-# of its stdout, stderr, and exit status.  A subprocess is needed whenever the
-# code under test exits, as pod2usage and the --config-* options do.
+# Run bin/perlc in a new process with @args; returns a hash of stdout, stderr
+# and exit status.  A subprocess whenever the code exits, as pod2usage and the
+# --config-* options do.
 sub run_perlc {
     my @args = @_;
 
@@ -190,8 +184,7 @@ sub run_perlc {
     };
 }
 
-# run_perlc with the cwd changed to $dir, as when perlc is run from within a
-# repository without --repository
+# run_perlc with cwd $dir, as when run within a repo without --repository
 sub run_perlc_in {
     my ( $dir, @args ) = @_;
 
@@ -207,8 +200,8 @@ sub run_perlc_in {
     return $result;
 }
 
-# Clear App::perlc, which holds its Perlcrc, and every plugin singleton, so
-# that nothing carries over between tests in the same process.
+# Clear App::perlc (holding its Perlcrc) and every plugin singleton, so nothing
+# carries over between tests in one process
 sub reset_singletons {
     for my $class ( 'App::perlc', grep {/\AApp::perlc::Plugin::\w+\z/x} loaded_classes() ) {
         $class->_clear_instance if $class->can('_clear_instance');
@@ -217,13 +210,12 @@ sub reset_singletons {
     return;
 }
 
-# The packages loaded so far, from %INC
+# Packages loaded so far, from %INC
 sub loaded_classes {
     return map { s{/}{::}gr =~ s{\.pm\z}{}r } grep {/\.pm\z/} keys %INC;
 }
 
-# A fresh App::perlc for the repository $repo, for testing in process,
-# with @argv parsed as its command line.
+# Fresh App::perlc for repo $repo, tested in process, @argv its command line
 sub new_perlc {
     my ( $repo, @argv ) = @_;
 

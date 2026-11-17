@@ -9,15 +9,13 @@ use Path::Tiny qw(path);
 
 use Test2::V0;
 
-# Checks that every module and script in the MANIFEST compiles, each in a perl
-# of its own, so that a module missing a use of something it needs cannot pass
-# because an earlier one loaded it.  It runs after the report of the
-# environment, and before the other tests, whose failures would otherwise be
-# the first sign of a module that does not compile.
+# Every MANIFEST module and script compiles, each in its own perl, so one
+# missing a use can't pass because an earlier one loaded it.  Runs after the
+# environment report, before tests whose failures would otherwise be the first
+# sign of a module not compiling.
 #
-# A warning is shown with diag, but fails only under AUTHOR_TESTING or
-# RELEASE_TESTING, so that a deprecation in a newer perl does not stop the
-# install of a working perlc.
+# Warnings shown with diag, failing only under AUTHOR_TESTING or RELEASE_TESTING,
+# so a newer perl's deprecation doesn't stop installing a working perlc.
 
 my $root   = path($Bin)->parent->realpath;
 my $lib    = $root->child('lib');
@@ -30,8 +28,8 @@ my @scripts = grep {m{\Abin/}} @manifest;
 
 plan 2;
 
-# Each subtest first checks that the MANIFEST lists any, as none would mean the
-# parse of it has gone wrong, and would otherwise pass with nothing checked
+# Each subtest first checks the MANIFEST lists any: none means its parse went
+# wrong, else passes checking nothing
 
 subtest modules => sub {
     plan 1 + @modules;
@@ -56,9 +54,8 @@ subtest scripts => sub {
     }
 };
 
-# Runs the source lib's perl with the given arguments, and passes if it exits
-# cleanly, with no warnings when strict.  Anything it prints to stderr, other
-# than the syntax OK of perl -c, is shown either way.
+# Runs the source lib's perl with the given arguments; passes on a clean exit,
+# with no warnings when strict.  Its stderr, but perl -c's syntax OK, shown either way.
 sub compiles {
     my ( $name, @args ) = @_;
 

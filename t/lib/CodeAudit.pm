@@ -15,20 +15,18 @@ use List::Util qw(any);
 use Path::Tiny qw(path);
 use Test2::V0;
 
-# A framework for the tests under t/code_audit/, which check the source of the
-# distribution rather than what perlc does.  Load with:
+# Framework for tests under t/code_audit/, checking the distribution's source,
+# not what perlc does.  Load with:
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib";
 #     use CodeAudit qw(audit_lines);
 #
-# The files are those in the MANIFEST rather than from git, so that an audit
-# runs from the CPAN tarball too.
+# Files from the MANIFEST, not git, so audits run from the CPAN tarball too.
 
 my $ROOT = path(__FILE__)->parent(3)->realpath;
 
-# The files in the MANIFEST, relative to the root of the distribution, that
-# match $pattern
+# MANIFEST files, relative to the distribution root, matching $pattern
 #
 #     my @modules = manifest_files(qr{\Alib/.+\.pm\z});
 sub manifest_files {
@@ -39,15 +37,13 @@ sub manifest_files {
     return grep { $_ =~ $pattern } @manifest;
 }
 
-# A subtest, named $args{name}, checking each line of code in the MANIFEST
-# files matching $args{files} against the patterns of $args{rules}.  Each
-# file is an assertion of its own, which fails listing the line number and
-# rule name of every match.
+# Subtest $args{name}: each code line of MANIFEST files matching $args{files}
+# against $args{rules}' patterns.  One assertion per file, failing with the
+# line number and rule name of every match.
 #
-# Only code is checked: not full-line comments, POD, or what follows __END__
-# or __DATA__.  A comment after code on the same line is checked with it.
-# The test file running the audit is not checked, as its patterns name what
-# they look for.
+# Only code: not full-line comments, POD, or after __END__ or __DATA__; a
+# trailing comment is checked with its code.  The test file running the audit
+# isn't checked, as its patterns name what they look for.
 #
 #     plan 1;
 #
@@ -60,14 +56,13 @@ sub manifest_files {
 #         ],
 #     );
 #
-# A line is excused by a marker naming the audit, as with ## no critic, and
-# best followed by the reason:
+# A marker naming the audit excuses a line, as with ## no critic, best followed
+# by the reason:
 #
 #     use Data::Dumper;    ## no code_audit (debugging) dumps the parse for --verbose
 #
-# The audit's name is the file name of the test running it, without the .t,
-# unless given as $args{marker}.  A marker that excuses no match fails, so
-# that none outlives the code it was for.
+# Audit's name: the running test's file name without .t, unless $args{marker}
+# given.  A marker excusing no match fails, so none outlives its code.
 sub audit_lines {
     my (%args) = @_;
 
@@ -78,8 +73,7 @@ sub audit_lines {
     return subtest $args{name} => sub {
         plan 1 + @files;
 
-        # None would mean the pattern or the parse of the MANIFEST has gone
-        # wrong, and would otherwise pass with nothing checked
+        # None: the pattern or MANIFEST parse went wrong, else passes checking nothing
         ok( scalar @files, 'the MANIFEST lists files to check' );
 
         for my $file (@files) {
@@ -103,8 +97,8 @@ sub audit_lines {
     };
 }
 
-# True when $line has a ## no code_audit marker naming $marker, among any
-# others in its parentheses
+# True if $line has a ## no code_audit marker naming $marker, among any others
+# in its parentheses
 sub is_excused {
     my ( $line, $marker ) = @_;
 
@@ -113,7 +107,7 @@ sub is_excused {
     return any { $_ eq $marker } split /[\s,]+/, $names;
 }
 
-# The lines of code in $file, each as [ line number, line ]
+# Code lines in $file, each [ line number, line ]
 sub code_lines {
     my ($file) = @_;
 
