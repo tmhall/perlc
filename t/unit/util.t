@@ -199,9 +199,10 @@ subtest namespaces_in_lib_dir => sub {
 
         $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
 
-        my @args = $case->{down_to} ? ( down_to => $case->{down_to} ) : ();
+        # The lib dir alone, or named along with down_to
+        my @args = $case->{down_to} ? ( lib_dir => $dir, down_to => $case->{down_to} ) : ($dir);
 
-        is( [ namespaces_in_lib_dir( $dir, @args ) ], $case->{expected}, $case->{name} );
+        is( [ namespaces_in_lib_dir(@args) ], $case->{expected}, $case->{name} );
     }
 };
 

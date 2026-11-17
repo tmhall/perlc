@@ -135,7 +135,10 @@ sub namespace_difference {
     return if !$self->path->exists;
 
     my @saved    = @{ $self->namespaces };
-    my @observed = namespaces_in_lib_dir( $self->dir, down_to => \@saved );
+    my @observed = namespaces_in_lib_dir(
+        lib_dir => $self->dir,
+        down_to => \@saved,
+    );
 
     my %is_saved    = map { $_ => 1 } @saved;
     my %is_observed = map { $_ => 1 } @observed;

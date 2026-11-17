@@ -76,13 +76,14 @@ sub lib_root_for_module {
 # Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
 # one followed down while no package of its own and single child.  With
 # down_to, also down into any namespace holding one of those, so they are named
-# as finely: App::perlc beside App::Ack, not App.
+# as finely: App::perlc beside App::Ack, not App.  One argument: the lib_dir.
 #
-#     namespaces_in_lib_dir( path('lib') );                               # ('App::perlc')
-#     namespaces_in_lib_dir( path('site'), down_to => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
-sub namespaces_in_lib_dir {
-    my ( $lib_dir, %args ) = @_;
+#     namespaces_in_lib_dir( path('lib') );                                          # ('App::perlc')
+#     namespaces_in_lib_dir( lib_dir => path('site'), down_to => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
+sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: the lib_dir
+    my %args = @_ == 1 ? ( lib_dir => @_ ) : @_;
 
+    my $lib_dir = delete $args{lib_dir} // confess 'lib_dir is required';
     my $down_to = delete $args{down_to} // [];
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
