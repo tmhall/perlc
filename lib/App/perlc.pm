@@ -262,7 +262,7 @@ sub determine_repository {
     }
 
     my ( $git_root, @cwd_repos ) = $self->search_cwd;
-    my @inc_repos = $self->get_inc_repos(@cwd_repos);
+    my @inc_repos = $self->get_inc_repos( cwd_repos => \@cwd_repos );
 
     my $error_determining_repo;
 
@@ -282,7 +282,10 @@ sub determine_repository {
                 . "Run perlc --repository $repo_path --config-add to save it.\n\n";
         }
 
-        if ( @inc_repos && !any { $repo_path->realpath eq $_->realpath } @inc_repos ) {
+        # @INC linked elsewhere: other repos there, and not this one
+        my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
+
+        if ( @inc_repos && !$is_in_inc ) {
             warn sprintf <<'END_OF_MSG', $repo_path, join( ', ', @inc_repos );
     Testing branch relative to CWD. - %s
     Note: @INC is linked elsewhere. - %s
@@ -350,36 +353,39 @@ sub search_cwd {
 
 # Dirs in @INC with a .perlcrc that is well formed and saves the namespaces
 # observed there.  Others ignored with a warning, as one installed by mistake
-# into a shared dir such as site_perl would be.  Each dir once.  @cwd_repos
-# win: kept unchecked, as their own .perlcrc is checked when used.
+# into a shared dir such as site_perl would be.  Each dir once.  cwd_repos
+# left out: the cwd search handles them.
 sub get_inc_repos {
-    my ( $self, @cwd_repos ) = @_;
+    my ( $self, %args ) = @_;
 
-    my %is_cwd_repo = map { $_->realpath => 1 } @cwd_repos;
+    my $cwd_repos = delete $args{cwd_repos} // [];
 
-    my ( @inc_repos, %is_seen );
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    for my $dir ( grep { App::perlc::Perlcrc->is_in_dir($_) } map { path($_) } grep { !ref } @INC ) {
-        # Same dir may be in @INC twice, by different paths
-        next if $is_seen{ $dir->realpath }++;
+    # Seen: cwd repos, then each dir found, as @INC may hold one twice
+    my %is_seen = map { $_->realpath => 1 } @$cwd_repos;
 
-        if ( !$is_cwd_repo{ $dir->realpath } ) {
-            my $path    = $dir->child('.perlcrc');
-            my $perlcrc = eval { App::perlc::Perlcrc->load($dir) };
+    my @inc_repos;
 
-            # Load error names the file, as the warning does: "it" instead
-            my $reason
-                = $perlcrc
-                ? $perlcrc->namespace_difference
-                : $@ =~ s/\A\Q$path\E /it /r =~ s/[.]?\n\z//r;
+    for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
+        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
+        next if $is_seen{ $inc_path->realpath }++;
 
-            if ($reason) {
-                warn "Ignoring $path in \@INC, as $reason.\n";
-                next;
-            }
+        my $perlcrc_path = $inc_path->child('.perlcrc');
+        my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };
+
+        # Load error names the file, as the warning does: "it" instead
+        my $reason
+            = $perlcrc
+            ? $perlcrc->namespace_difference
+            : $@ =~ s/\A\Q$perlcrc_path\E /it /r =~ s/[.]?\n\z//r;
+
+        if ($reason) {
+            warn "Ignoring $perlcrc_path in \@INC, as $reason.\n";
+            next;
         }
 
-        push @inc_repos, $dir;
+        push @inc_repos, $inc_path;
     }
 
     return @inc_repos;

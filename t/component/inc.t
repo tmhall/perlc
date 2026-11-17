@@ -3,12 +3,15 @@
 use strict;
 use warnings;
 
+## no critic (RequireExtendedFormatting) the pattern matches a literal message
+
 use Test2::V0;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(new_perlc temp_dir);
+use App::perlc::Perlcrc;
+use PerlcTest qw(new_perlc run_perlc_in temp_dir);
 
 # Finding the repository from @INC, where a .perlcrc is only used when it is
 # well formed and saves the namespaces observed in its directory.  Each case
@@ -59,15 +62,15 @@ my @cases = (
         expected => [0],
         ignored  => [],
     },
-    {   name      => 'a repository found from the cwd is kept, and not checked again',
+    {   name      => 'a repository found from the cwd is left out, and not checked',
         dirs      => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
         cwd_repos => [0],
-        expected  => [0],
+        expected  => [],
         ignored   => [],
     },
 );
 
-plan scalar @cases;
+plan @cases + 1;
 
 for my $case (@cases) {
     subtest $case->{name} => sub {
@@ -81,7 +84,7 @@ for my $case (@cases) {
         my @repos;
         my $warnings = warnings {
             local @INC = @inc;
-            @repos = $perlc->get_inc_repos( @dirs[ @{ $case->{cwd_repos} || [] } ] );
+            @repos = $perlc->get_inc_repos( cwd_repos => [ @dirs[ @{ $case->{cwd_repos} || [] } ] ] );
         };
 
         is( [ map {"$_"} @repos ], [ map {"$dirs[$_]"} @{ $case->{expected} } ], 'the repositories found' );
@@ -91,6 +94,30 @@ for my $case (@cases) {
           );
     };
 }
+
+# A repository found from the cwd gets a note when @INC holds other
+# repositories but not this one.  perlc runs in its own process, whose @INC
+# holds perlc's own lib, a repository, and PERL5LIB.
+subtest 'the note that @INC is linked elsewhere' => sub {
+    plan 2;
+
+    my $dir = temp_dir('cwd');
+    $dir->child( 'lib', '.perlcrc' )->touchpath;
+
+    my $lib = $dir->child('lib')->realpath;
+
+    my $result = do {
+        delete local $ENV{PERL5LIB};
+        run_perlc_in( $dir, '--config-list' );
+    };
+    like( $result->{stderr}, qr/^ +Note: \@INC is linked elsewhere\./m, 'given when @INC does not hold the repository' );
+
+    $result = do {
+        local $ENV{PERL5LIB} = "$lib";
+        run_perlc_in( $dir, '--config-list' );
+    };
+    is( $result->{stderr}, '', 'not when it does, and it is not warned about as an @INC repository either' );
+};
 
 # A new directory holding $files, each path mapped to its content
 sub make_dir {
