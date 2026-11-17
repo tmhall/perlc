@@ -136,8 +136,7 @@ subtest 'no repository from the cwd or @INC' => sub {
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
     is( message( $result->{stderr} ),
-        "Found no repository: the cwd is in none, and \@INC holds no lib directory with a usable .perlcrc.\n"
-            . 'Choose one with --repository.',
+        "Found no repository from the cwd or in \@INC.\nChoose one with --repository.",
         'says why, and what to do'
       );
 };
