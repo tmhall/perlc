@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 13;
+plan 14;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -191,7 +191,27 @@ subtest '--repository must exist' => sub {
     my $result = run_perlc( '--repository', '/no/such/perlc/repo' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr/Specified --repository does not exist/, 'explains why' );
+    like(
+        $result->{stderr},
+        qr{\AThe --repository /no/such/perlc/repo does not exist\.\n\nUsage:},
+        'explains why, before the usage'
+    );
+};
+
+subtest '--plugin must load' => sub {
+    plan 2;
+
+    my $repo   = make_repo( \%clean );
+    my $result = run_perlc( '--repository', $repo, '--plugin', 'No::Such::Plugin' );
+
+    my $heading = "Could not load --plugin No::Such::Plugin:\n";
+
+    isnt( $result->{exit}, 0, 'non-zero exit' );
+    like(
+        $result->{stderr},
+        qr{\A\Q$heading\E    Can't locate No/Such/Plugin\.pm .*\n\nUsage:}s,
+        "with Perl's error, indented, before the usage"
+    );
 };
 
 subtest '--repository needs no .perlcrc' => sub {
