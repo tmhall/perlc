@@ -153,11 +153,11 @@ sub namespace_difference {
     my @differences;
 
     if (@unsaved) {
-        push @differences, 'it does not save the namespaces: ' . _short_list(@unsaved);
+        push @differences, 'it does not save the namespaces: ' . _format_first_few_names(@unsaved);
     }
 
     if (@absent) {
-        push @differences, 'it saves namespaces not there: ' . _short_list(@absent);
+        push @differences, 'it saves namespaces not there: ' . _format_first_few_names(@absent);
     }
 
     my $namespace_difference = join '; and ', @differences;
@@ -166,17 +166,17 @@ sub namespace_difference {
 }
 
 # First few of @names, then how many more: a shared site lib holds dozens
-sub _short_list {
+sub _format_first_few_names {
     my @names = @_;
 
     my $max_listed = 5;
 
-    my $short_list
+    my $first_few_names
         = @names > $max_listed
         ? join( ', ', @names[ 0 .. $max_listed - 1 ] ) . ' and ' . ( @names - $max_listed ) . ' more'
         : join ', ', @names;
 
-    return $short_list;
+    return $first_few_names;
 }
 
 # True if dir is a repo
