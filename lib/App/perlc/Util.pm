@@ -75,20 +75,21 @@ sub lib_root_for_module {
 
 # Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
 # one followed down while no package of its own and single child.  With
-# down_to, also down into any namespace holding one of those, so they are named
-# as finely: App::perlc beside App::Ack, not App.  One argument: the lib_dir.
+# as_finely_as, also down into any namespace holding one of those, so they are
+# named as finely: App::perlc beside App::Ack, not App.  One argument: the
+# lib_dir.
 #
-#     namespaces_in_lib_dir( path('lib') );                                          # ('App::perlc')
-#     namespaces_in_lib_dir( lib_dir => path('site'), down_to => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
+#     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
+#     namespaces_in_lib_dir( lib_dir => path('site'), as_finely_as => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
 sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: the lib_dir
     my %args = @_ == 1 ? ( lib_dir => @_ ) : @_;
 
-    my $lib_dir = delete $args{lib_dir} // confess 'lib_dir is required';
-    my $down_to = delete $args{down_to} // [];
+    my $lib_dir      = delete $args{lib_dir}      // confess 'lib_dir is required';
+    my $as_finely_as = delete $args{as_finely_as} // [];
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    my %is_down_to = map { $_ => 1 } @$down_to;
+    my %is_given_namespace = map { $_ => 1 } @$as_finely_as;
 
     my @namespaces;
     my @entries = App::perlc::LibEntry->new( lib_dir => $lib_dir )->children( is_or_contains_package => 1, unique_name => 1 );
@@ -96,13 +97,13 @@ sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: 
     while ( my $entry = shift @entries ) {
         my $name = $entry->name;
 
-        if ( $is_down_to{$name} ) {
+        if ( $is_given_namespace{$name} ) {
             push @namespaces, $name;
             next;
         }
 
-        # Holds a down_to namespace: its children in its place, keeping order
-        if ( $entry->is_namespace && any {/\A\Q$name\E::/} @$down_to ) {
+        # Holds a namespace given: its children in its place, keeping order
+        if ( $entry->is_namespace && any {/\A\Q$name\E::/} @$as_finely_as ) {
             unshift @entries, $entry->children( is_or_contains_package => 1, unique_name => 1 );
             next;
         }

@@ -174,21 +174,21 @@ subtest namespaces_in_lib_dir => sub {
             expected => [],
         },
 
-        # down_to: named as finely as the namespaces given
-        {   name     => 'down_to: into a namespace holding one given, beside others',
-            files    => [ 'App/perlc.pm', 'App/perlc/CLI.pm', 'App/Ack.pm', 'Moose.pm' ],
-            down_to  => ['App::perlc'],
-            expected => [ 'App::Ack', 'App::perlc', 'Moose' ],
+        # as_finely_as: named as finely as the namespaces given
+        {   name         => 'as_finely_as: into a namespace holding one given, beside others',
+            files        => [ 'App/perlc.pm', 'App/perlc/CLI.pm', 'App/Ack.pm', 'Moose.pm' ],
+            as_finely_as => ['App::perlc'],
+            expected     => [ 'App::Ack', 'App::perlc', 'Moose' ],
         },
-        {   name     => 'down_to: not past a namespace given',
-            files    => [ 'Company/Team/Tool/Run.pm', 'Company/Team/Tool/Stop.pm' ],
-            down_to  => ['Company::Team'],
-            expected => ['Company::Team'],
+        {   name         => 'as_finely_as: not past a namespace given',
+            files        => [ 'Company/Team/Tool/Run.pm', 'Company/Team/Tool/Stop.pm' ],
+            as_finely_as => ['Company::Team'],
+            expected     => ['Company::Team'],
         },
-        {   name     => 'down_to: a namespace given that is not there changes nothing',
-            files    => [ 'App/perlc.pm', 'App/Ack.pm' ],
-            down_to  => ['Old::Gone'],
-            expected => ['App'],
+        {   name         => 'as_finely_as: a namespace given that is not there changes nothing',
+            files        => [ 'App/perlc.pm', 'App/Ack.pm' ],
+            as_finely_as => ['Old::Gone'],
+            expected     => ['App'],
         },
     );
 
@@ -199,8 +199,8 @@ subtest namespaces_in_lib_dir => sub {
 
         $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
 
-        # The lib dir alone, or named along with down_to
-        my @args = $case->{down_to} ? ( lib_dir => $dir, down_to => $case->{down_to} ) : ($dir);
+        # The lib dir alone, or named along with as_finely_as
+        my @args = $case->{as_finely_as} ? ( lib_dir => $dir, as_finely_as => $case->{as_finely_as} ) : ($dir);
 
         is( [ namespaces_in_lib_dir(@args) ], $case->{expected}, $case->{name} );
     }

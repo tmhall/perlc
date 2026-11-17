@@ -136,8 +136,8 @@ sub namespace_difference {
 
     my @saved    = @{ $self->namespaces };
     my @observed = namespaces_in_lib_dir(
-        lib_dir => $self->dir,
-        down_to => \@saved,
+        lib_dir      => $self->dir,
+        as_finely_as => \@saved,
     );
 
     my %is_saved    = map { $_ => 1 } @saved;
