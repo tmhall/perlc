@@ -91,6 +91,17 @@ sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: 
 
     my %is_given_namespace = map { $_ => 1 } @$as_finely_as;
 
+    # Every namespace above one given: App for App::perlc, and A::B, A for A::B::C
+    my %holds_given_namespace;
+
+    for my $given_namespace (@$as_finely_as) {
+        my $holder = $given_namespace;
+
+        while ( $holder =~ s/::\w+\z// ) {
+            $holds_given_namespace{$holder} = 1;
+        }
+    }
+
     my @namespaces;
     my @entries = App::perlc::LibEntry->new( lib_dir => $lib_dir )->children( is_or_contains_package => 1, unique_name => 1 );
 
@@ -103,7 +114,7 @@ sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: 
         }
 
         # Holds a namespace given: its children in its place, keeping order
-        if ( $entry->is_namespace && any {/\A\Q$name\E::/} @$as_finely_as ) {
+        if ( $entry->is_namespace && $holds_given_namespace{$name} ) {
             unshift @entries, $entry->children( is_or_contains_package => 1, unique_name => 1 );
             next;
         }
