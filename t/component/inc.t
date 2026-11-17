@@ -11,7 +11,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
-use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in temp_dir);
+use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in skip_reason_for_perlcrc_in_inc temp_dir);
 
 # Finding the repo from @INC: a .perlcrc used only if well formed and saving the
 # namespaces observed in its dir.  Each case: dirs as in @INC, given as their
@@ -131,6 +131,10 @@ for my $case (@cases) {
 # Repo found from cwd gets a note when @INC holds a copy (same namespace), not
 # this one.  perlc runs in its own process, so other repos go in its @INC via PERL5LIB.
 subtest 'the note that @INC holds a copy' => sub {
+    if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
+        skip_all $skip_reason;
+    }
+
     plan 5;
 
     my $saves_same = "namespaces:\n  - Same\n";
@@ -158,6 +162,10 @@ subtest 'the note that @INC holds a copy' => sub {
 # Found from git's modules: the note says so, and how to save it, not a separate notice
 subtest 'the note that @INC holds a copy, for a repository found from git' => sub {
     skip_all 'git is not available' if !has_git();
+
+    if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
+        skip_all $skip_reason;
+    }
 
     plan 1;
 

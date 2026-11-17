@@ -13,12 +13,12 @@ BEGIN {
         reset_singletons
         run_perlc
         run_perlc_in
+        skip_reason_for_perlcrc_in_inc
         temp_dir
     );
 }
 
 use Capture::Tiny qw(capture);
-use Config;
 use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
@@ -56,13 +56,6 @@ use App::perlc::Perlcrc;
 
 my $ROOT   = path(__FILE__)->parent(3)->realpath;
 my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
-
-# Dirs in this machine's @INC with a .perlcrc, as one installed into site_perl
-# by mistake: hidden from perlc by run_perlc, else its warnings about them change
-# what the tests see.  perlc's own lib, from the checkout or blib, left in.
-my %IS_OWN_LIB = map { $ROOT->child(@$_) => 1 } [qw(lib)], [qw(blib lib)];
-
-my @STRAY_PERLCRC_DIRS = grep { -d && -e "$_/.perlcrc" && !$IS_OWN_LIB{ path($_)->realpath } } grep { !ref } @INC;
 
 # Dir of the test file's temp_dirs, once one made
 my $TEST_TMP_DIR;
@@ -176,14 +169,12 @@ sub git_in {
 
 # Run bin/perlc in a new process with @args; returns a hash of stdout, stderr
 # and exit status.  A subprocess whenever the code exits, as pod2usage and the
-# --config-* options do.  This machine's stray .perlcrc files hidden from it.
+# --config-* options do.
 sub run_perlc {
     my @args = @_;
 
-    local $ENV{PERLC_TEST_HIDDEN_INC} = join $Config{path_sep}, @STRAY_PERLCRC_DIRS;
-
     my ( $stdout, $stderr, $exit ) = capture {
-        system $^X, '-I' . $ROOT->child( 't', 'lib' ), '-MPerlcTest::HiddenInc', $SCRIPT->stringify, @args;
+        system $^X, $SCRIPT->stringify, @args;
         $? >> 8;
     };
 
@@ -208,6 +199,28 @@ sub run_perlc_in {
     die $error if $error;
 
     return $result;
+}
+
+# Reason to skip a test of what perlc finds in @INC, or warns about there: this
+# machine's @INC holds a .perlcrc, as one installed into site_perl by mistake.
+# undef if none.  perlc's own lib, from the checkout or blib, left out.
+#
+#     if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
+#         skip_all $skip_reason;
+#     }
+sub skip_reason_for_perlcrc_in_inc {
+    my %is_own_lib = map { $ROOT->child(@$_) => 1 } [qw(lib)], [qw(blib lib)];
+
+    my @inc_dirs = grep { !ref && -d && !$is_own_lib{ path($_)->realpath } } @INC;
+
+    my @perlcrc_paths = grep { $_->exists } map { path( $_, '.perlcrc' ) } @inc_dirs;
+
+    my $skip_reason
+        = @perlcrc_paths
+        ? "\@INC holds @{[ join ', ', @perlcrc_paths ]}, which perlc finds or warns about"
+        : undef;
+
+    return $skip_reason;
 }
 
 # Clear App::perlc (holding its Perlcrc) and every plugin singleton, so nothing
