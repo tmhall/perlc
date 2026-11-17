@@ -13,6 +13,7 @@ BEGIN {
         reset_singletons
         run_perlc
         run_perlc_in
+        skip_reason_for_perlcrc_in_inc
         temp_dir
     );
 }
@@ -198,6 +199,28 @@ sub run_perlc_in {
     die $error if $error;
 
     return $result;
+}
+
+# Reason to skip a test of what perlc finds in @INC, or warns about there: this
+# machine's @INC holds a .perlcrc, as one installed into site_perl by mistake.
+# undef if none.  perlc's own lib, from the checkout or blib, left out.
+#
+#     if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
+#         skip_all $skip_reason;
+#     }
+sub skip_reason_for_perlcrc_in_inc {
+    my %is_own_lib = map { $ROOT->child(@$_) => 1 } [qw(lib)], [qw(blib lib)];
+
+    my @inc_dirs = grep { !ref && -d && !$is_own_lib{ path($_)->realpath } } @INC;
+
+    my @perlcrc_paths = grep { $_->exists } map { path( $_, '.perlcrc' ) } @inc_dirs;
+
+    my $skip_reason
+        = @perlcrc_paths
+        ? "\@INC holds @{[ join ', ', @perlcrc_paths ]}, which perlc finds or warns about"
+        : undef;
+
+    return $skip_reason;
 }
 
 # Clear App::perlc (holding its Perlcrc) and every plugin singleton, so nothing

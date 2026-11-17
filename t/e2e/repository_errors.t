@@ -12,12 +12,23 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
 
-use PerlcTest qw(has_git make_git_repo run_perlc_in temp_dir);
-
-plan 5;
+use PerlcTest qw(
+    has_git
+    make_git_repo
+    run_perlc_in
+    skip_reason_for_perlcrc_in_inc
+    temp_dir
+);
 
 # Running perlc where it can't choose the repo.  Each error says why, lists any
-# candidates and says what to do, before the usage.
+# candidates and says what to do, before the usage.  perlc looks in @INC before
+# the cwd, so every error changes when @INC holds a .perlcrc.
+
+if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
+    skip_all $skip_reason;
+}
+
+plan 5;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
