@@ -15,7 +15,8 @@ use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in temp_dir);
 
 # Finding the repo from @INC: a .perlcrc used only if well formed and saving the
 # namespaces observed in its dir.  Each case: dirs as in @INC, given as their
-# files.  @INC localized to them.
+# files; those ignored as unloadable, or for how their namespaces differ.  @INC
+# localized to them.
 
 my $SAVES_APP_PERLC = "namespaces:\n  - App::perlc\n";
 
@@ -35,15 +36,25 @@ my @cases = (
         expected => [],
         ignored  => [ [ 0, 'it saves no namespaces' ] ],
     },
-    {   name     => 'a badly formed .perlcrc is ignored',
-        dirs     => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it has unknown fields: surprise' ] ],
+    {   name       => 'a badly formed .perlcrc is ignored',
+        dirs       => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
+        expected   => [],
+        unloadable => [ [ 0, 'it has unknown fields: surprise' ] ],
     },
     {   name     => 'a .perlcrc in a shared directory is ignored',
         dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'Moose.pm' => '', 'Try/Tiny.pm' => '' } ],
         expected => [],
         ignored  => [ [ 0, 'it does not save the namespaces: Moose, Try::Tiny' ] ],
+    },
+    {   name     => 'a .perlcrc in a shared directory is ignored for the others in its namespace, not its own',
+        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'App/Ack.pm' => '', 'Moose.pm' => '' } ],
+        expected => [],
+        ignored  => [ [ 0, 'it does not save the namespaces: App::Ack, Moose' ] ],
+    },
+    {   name     => 'a .perlcrc beside many namespaces names only the first few',
+        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', map { ( "$_.pm" => '' ) } 'A' .. 'G' } ],
+        expected => [],
+        ignored  => [ [ 0, 'it does not save the namespaces: A, B, C, D, E and 2 more' ] ],
     },
     {   name     => 'a .perlcrc saving a namespace no longer there is ignored',
         dirs     => [ { '.perlcrc' => "${SAVES_APP_PERLC}  - Old::Gone\n", 'App/perlc.pm' => '' } ],
@@ -99,10 +110,11 @@ for my $case (@cases) {
         };
 
         is( [ map {"$_"} @repos ], [ map {"$dirs[$_]"} @{ $case->{expected} } ], 'the repositories found' );
-        is( $warnings,
-            [ map {"Ignoring @{[ $dirs[ $_->[0] ]->child('.perlcrc') ]} in \@INC, as $_->[1].\n"} @{ $case->{ignored} } ],
-            'a warning for each ignored, saying why'
-          );
+        my @unloadable_warnings
+            = map {"Ignoring @{[ $dirs[ $_->[0] ]->child('.perlcrc') ]} in \@INC, as $_->[1].\n"} @{ $case->{unloadable} || [] };
+        my @ignored_warnings = map { ignored_warning( $dirs[ $_->[0] ], $_->[1] ) } @{ $case->{ignored} || [] };
+
+        is( $warnings, [ @unloadable_warnings, @ignored_warnings ], 'a warning for each ignored, saying why' );
     };
 }
 
@@ -200,6 +212,18 @@ sub inc_note {
         . join( "\n           ", @$copies ) . "\n"
         . "A module missing from the cwd's copy may load from the one in \@INC.\n"
         . ( $to_save // '' ) . "\n";
+}
+
+# Warning that $dir's .perlcrc is ignored for $difference, saying what to do
+sub ignored_warning {
+    my ( $dir, $difference ) = @_;
+
+    my $ignored_warning
+        = "Ignoring @{[ $dir->child('.perlcrc') ]} in \@INC, as $difference.\n"
+        . "If it was installed by mistake with other modules, delete it.\n"
+        . "If $dir is a repository, run perlc --repository $dir --config-add to update it.\n\n";
+
+    return $ignored_warning;
 }
 
 # New dir holding $files, each path mapped to its content

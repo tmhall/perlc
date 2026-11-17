@@ -173,6 +173,23 @@ subtest namespaces_in_lib_dir => sub {
             files    => [],
             expected => [],
         },
+
+        # down_to: named as finely as the namespaces given
+        {   name     => 'down_to: into a namespace holding one given, beside others',
+            files    => [ 'App/perlc.pm', 'App/perlc/CLI.pm', 'App/Ack.pm', 'Moose.pm' ],
+            down_to  => ['App::perlc'],
+            expected => [ 'App::Ack', 'App::perlc', 'Moose' ],
+        },
+        {   name     => 'down_to: not past a namespace given',
+            files    => [ 'Company/Team/Tool/Run.pm', 'Company/Team/Tool/Stop.pm' ],
+            down_to  => ['Company::Team'],
+            expected => ['Company::Team'],
+        },
+        {   name     => 'down_to: a namespace given that is not there changes nothing',
+            files    => [ 'App/perlc.pm', 'App/Ack.pm' ],
+            down_to  => ['Old::Gone'],
+            expected => ['App'],
+        },
     );
 
     plan scalar @cases;
@@ -182,7 +199,9 @@ subtest namespaces_in_lib_dir => sub {
 
         $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
 
-        is( [ namespaces_in_lib_dir($dir) ], $case->{expected}, $case->{name} );
+        my @args = $case->{down_to} ? ( down_to => $case->{down_to} ) : ();
+
+        is( [ namespaces_in_lib_dir( $dir, @args ) ], $case->{expected}, $case->{name} );
     }
 };
 

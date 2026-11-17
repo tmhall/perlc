@@ -74,16 +74,38 @@ sub lib_root_for_module {
 }
 
 # Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
-# one followed down while no package of its own and single child.
+# one followed down while no package of its own and single child.  With
+# down_to, also down into any namespace holding one of those, so they are named
+# as finely: App::perlc beside App::Ack, not App.
 #
-#     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
+#     namespaces_in_lib_dir( path('lib') );                               # ('App::perlc')
+#     namespaces_in_lib_dir( path('site'), down_to => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
 sub namespaces_in_lib_dir {
-    my $lib_dir = shift;
+    my ( $lib_dir, %args ) = @_;
+
+    my $down_to = delete $args{down_to} // [];
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_down_to = map { $_ => 1 } @$down_to;
 
     my @namespaces;
-    my $lib_entry = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+    my @entries = App::perlc::LibEntry->new( lib_dir => $lib_dir )->children( is_or_contains_package => 1, unique_name => 1 );
 
-    for my $entry ( $lib_entry->children( is_or_contains_package => 1, unique_name => 1 ) ) {
+    while ( my $entry = shift @entries ) {
+        my $name = $entry->name;
+
+        if ( $is_down_to{$name} ) {
+            push @namespaces, $name;
+            next;
+        }
+
+        # Holds a down_to namespace: its children in its place, keeping order
+        if ( $entry->is_namespace && any {/\A\Q$name\E::/} @$down_to ) {
+            unshift @entries, $entry->children( is_or_contains_package => 1, unique_name => 1 );
+            next;
+        }
+
         # Down single child chains without package
         while ( $entry->is_namespace ) {
             my @children = $entry->children( is_or_contains_package => 1, unique_name => 1 );

@@ -327,7 +327,8 @@ sub determine_repository {
         App::perlc::CLI->print_help;
     }
 
-    $error_determining_repo ||= "Found no repository: the cwd is in none, and \@INC holds no lib directory with a .perlcrc.\n"
+    $error_determining_repo
+        ||= "Found no repository: the cwd is in none, and \@INC holds no lib directory with a usable .perlcrc.\n"
         . 'Choose one with --repository.';
 
     pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
@@ -382,13 +383,18 @@ sub get_inc_repos {
         my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };
 
         # Load error names the file, as warning does: "it" instead
-        my $reason
-            = $perlcrc
-            ? $perlcrc->namespace_difference
-            : $@ =~ s/\A\Q$perlcrc_path\E /it /r =~ s/[.]?\n\z//r;
+        if ( !$perlcrc ) {
+            my $load_error = $@ =~ s/\A\Q$perlcrc_path\E /it /r =~ s/[.]?\n\z//r;
 
-        if ($reason) {
-            warn "Ignoring $perlcrc_path in \@INC, as $reason.\n";
+            warn "Ignoring $perlcrc_path in \@INC, as $load_error.\n";
+            next;
+        }
+
+        # Usually installed by mistake with the modules, beside others
+        if ( my $difference = $perlcrc->namespace_difference ) {
+            warn "Ignoring $perlcrc_path in \@INC, as $difference.\n"
+                . "If it was installed by mistake with other modules, delete it.\n"
+                . "If $inc_path is a repository, run perlc --repository $inc_path --config-add to update it.\n\n";
             next;
         }
 
