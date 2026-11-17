@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        lib_dirs_sharing_namespaces
         lib_root_for_module
         namespaces_in_lib_dir
         natural_sort_cmp
@@ -15,6 +16,9 @@ BEGIN {
 }
 
 use Exporter qw(import);    # first, so a module loaded below can import from this one
+
+use Carp qw(confess);
+use List::Util qw(any);
 
 # Circular, as App::perlc::LibEntry also uses this package
 use App::perlc::LibEntry;
@@ -93,6 +97,29 @@ sub namespaces_in_lib_dir {
     }
 
     return @namespaces;
+}
+
+# The lib dirs of $among that share a namespace with the lib dir $of, as
+# namespaces_in_lib_dir works them out.  Path::Tiny objects, in their order
+# in $among.
+#
+#     lib_dirs_sharing_namespaces( of => path('lib'), among => [ map { path($_) } @INC ] );
+sub lib_dirs_sharing_namespaces {
+    my %args = @_;
+
+    my $of    = delete $args{of}    // confess 'Missing parameter: of';
+    my $among = delete $args{among} // confess 'Missing parameter: among';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_namespace_of = map { $_ => 1 } namespaces_in_lib_dir($of);
+
+    my @lib_dirs_sharing_namespaces = grep {
+        any { $is_namespace_of{$_} }
+            namespaces_in_lib_dir($_)
+    } @$among;
+
+    return @lib_dirs_sharing_namespaces;
 }
 
 # Shell quote, unless plainly safe as is
