@@ -103,7 +103,8 @@ sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: 
     }
 
     my @namespaces;
-    my @entries = App::perlc::LibEntry->new( lib_dir => $lib_dir )->children( is_or_contains_package => 1, unique_name => 1 );
+    my $lib_entry = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+    my @entries   = $lib_entry->children( is_or_contains_package => 1, unique_name => 1 );
 
     while ( my $entry = shift @entries ) {
         my $name = $entry->name;
