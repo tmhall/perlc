@@ -10,42 +10,38 @@ use App::perlc::Util qw(lib_root_for_module);
 
 use namespace::autoclean;
 
-# A git repository, from which the lib directory to compile check can be
-# found when no .perlcrc has been saved for it.
+# Git repo, for finding lib dir to compile check when no .perlcrc saved
 #
 #     if ( App::perlc::Git->is_root($dir) ) {
 #         my @lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
 #     }
 
-# The top directory of the repository, which holds the .git
+# Repo's top dir, holding the .git
 has 'root' => (
     is       => 'ro',
     isa      => 'Path::Tiny',
     required => 1,
 );
 
-# Directories of modules that are not the ones to compile check, such as t/lib
+# Dirs of modules not to compile check, such as t/lib
 my %IS_EXCLUDED_DIR = map { $_ => 1 } qw(t xt inc blib local eg examples);
 
-# True when $dir is the top directory of a git repository.  The .git is a file
-# rather than a directory in a worktree or submodule.
+# True if $dir is a git repo's top dir.  .git is a file in a worktree or submodule
 sub is_root {
     my ( $class, $dir ) = @_;
 
     return $dir->child('.git')->exists;
 }
 
-# The lib directory of the repository, as the one that holds a majority of
-# its modules, each placed by its package.  Without a majority, every lib
-# directory found is returned, most modules first, so that the choice can be
-# left to the user.
+# Repo's lib dir: the one holding most of its modules, each placed by package.
+# No majority: every lib dir found, most modules first, for the user to choose
 sub lib_dirs {
     my $self = shift;
 
     my %modules_in;
 
     for my $file ( $self->pm_files ) {
-        # Raw, as only the package lines are needed, and those are ascii
+        # Raw: only package lines needed, and those are ascii
         my $content = eval { $self->root->child($file)->slurp_raw } // next;
         my $lib_dir = lib_root_for_module( $file, $content )        // next;
 
@@ -64,8 +60,7 @@ sub lib_dirs {
     return map { $self->root->child($_) } @lib_dirs;
 }
 
-# The .pm files tracked in the repository, relative to its root.  None when
-# git cannot list them.
+# .pm files tracked in repo, relative to root; none if git can't list them
 sub pm_files {
     my $self = shift;
 
@@ -79,8 +74,7 @@ sub pm_files {
     return split /\0/, $output;
 }
 
-# The branch checked out in the repository.  None when HEAD is detached, or
-# when git cannot tell.
+# Branch checked out; none if HEAD detached or git can't tell
 sub branch {
     my $self = shift;
 

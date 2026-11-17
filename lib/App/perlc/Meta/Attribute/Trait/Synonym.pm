@@ -7,10 +7,9 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# Synonyms of a CLI option, for a user who reaches for a different word for
-# it.  Add the trait after Getopt with traits => [qw(Getopt Synonym)] and name
-# them with cmd_synonyms.  They are accepted as cmd_aliases, but are left out
-# of --help, which shows only the cmd_aliases given to the attribute.
+# Synonyms of a CLI option, for users reaching for another word: traits =>
+# [qw(Getopt Synonym)], named by cmd_synonyms.  Accepted as cmd_aliases, but left
+# out of --help, which shows only the attribute's own cmd_aliases.
 Moose::Util::meta_attribute_alias('Synonym');
 
 has 'cmd_synonyms' => (

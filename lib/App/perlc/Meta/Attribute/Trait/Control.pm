@@ -7,11 +7,10 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# A CLI option that controls how the compile check is run, such as which
-# repository or which config action, rather than what is checked.  Add the
-# trait with traits => ['Control'].  It may be given alongside savable options,
-# such as with --config-add, but is never merged into or removed from the
-# savable defaults by CLI merge_cli and remove_cli.
+# CLI option controlling how the check runs (which repo, which config action),
+# not what is checked.  traits => ['Control'].  May be given with savable
+# options, as with --config-add, but CLI merge_cli and remove_cli never merge it
+# into or remove it from the savable defaults.
 Moose::Util::meta_attribute_alias('Control');
 
 1;

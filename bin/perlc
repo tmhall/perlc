@@ -26,7 +26,7 @@ sub main {
 
     chdir $test_script->parent;
 
-    # The perl running perlc, which has App::perlc and its dependencies
+    # Perl running perlc, which has App::perlc and its dependencies
     exec $^X, '-wc', $test_script->basename;
 }
 

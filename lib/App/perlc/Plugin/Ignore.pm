@@ -11,19 +11,18 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Each config is a file, directory, package, or namespace within the
-# repository to leave out of the test script.  Ignoring a directory or
-# namespace also ignores everything beneath it.
+# Each config a file, dir, package or namespace in repo to leave out of test
+# script.  Ignoring a dir or namespace ignores everything beneath it.
 
-# The file of each ignored App::perlc::RelativeFile, as a set
+# File of each ignored App::perlc::RelativeFile, as a set
 has 'is_ignored_file' => (
     is      => 'ro',
     isa     => 'HashRef',
     default => sub { {} },
 );
 
-# Validated as each is added, as a RelativeFile must exist, so a bad option
-# fails before the test script is built
+# Validated as each added (a RelativeFile must exist), so a bad option fails
+# before test script built
 around 'add_config' => sub {
     my ( $orig, $self, $ignore ) = @_;
 

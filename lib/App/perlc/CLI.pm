@@ -8,9 +8,8 @@ use List::Util qw(any);
 use Pod::Usage qw(pod2usage);
 use Moose;
 
-# Unknown options are passed through to extra_argv, as they may be config
-# options saved in the .perlcrc, which is only read once the repository is
-# known.  They are validated by App::perlc process_custom_argv.
+# Unknown options pass through to extra_argv: may be config options in the
+# .perlcrc, read only once repo known.  App::perlc process_custom_argv validates.
 with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
 use App::perlc::Meta::Attribute::Trait::Control;
@@ -21,8 +20,7 @@ use App::perlc::Util qw(shell_quote);
 
 use namespace::autoclean;
 
-# True for the defaults saved in the .perlcrc, which may only be given
-# savable options, and which the command line takes precedence over
+# True for .perlcrc defaults: only savable options; command line overrides them
 has 'is_savable' => (
     is      => 'ro',
     isa     => 'Bool',
@@ -141,7 +139,7 @@ has 'plugin' => (
     documentation => 'Add a Plugin to the compile check script, as Module=Optional String Configuration.',
 );
 
-# Only changes the display, so it is not savable
+# Only changes the display, so not savable
 has 'quiet_fake_missing_cpan' => (
     is               => 'ro',
     isa              => 'Bool',
@@ -199,16 +197,13 @@ has 'man' => (
     documentation => 'Print the full documentation.',
 );
 
-# --help is deferred until the repository is known, so that the config options
-# saved in its .perlcrc can be listed with the others.  MooseX::Getopt prints
-# its own usage and exits when it parses the help flag from the command line,
-# so the flag is taken out of argv here first, and given to the constructor
-# instead, to be acted on by App::perlc process_configuration.
+# --help deferred until repo known, so its .perlcrc config options list with the
+# rest.  MooseX::Getopt prints usage and exits on parsing the help flag, so taken
+# out of argv here, given to constructor, acted on by App::perlc process_configuration.
 #
-# Only the exact spellings are recognised, as an abbreviation such as --us
-# could also be one of another option.  A value that is spelled like the help
-# flag, as in --config-description --help, is taken as the flag, as this pass
-# knows nothing of the other options; --config-description=--help is not.
+# Exact spellings only: an abbreviation such as --us could be another option's.
+# A value spelled like the flag (--config-description --help) is taken as it, as
+# this pass knows no other options; --config-description=--help is not.
 around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
@@ -223,7 +218,7 @@ around new_with_options => sub {
     return $class->$orig( %params, argv => \@argv, ( $help ? ( help_flag => 1 ) : () ) );
 };
 
-# Show the calling script's full POD for --man, before any other option is acted on
+# Calling script's full POD for --man, before acting on any other option
 sub BUILD {
     my $self = shift;
 
@@ -234,7 +229,7 @@ sub BUILD {
     return;
 }
 
-# The options that are implemented as plugins, sorted by name
+# Options implemented as plugins, sorted by name
 sub plugin_attributes {
     my $self = shift;
 
@@ -244,7 +239,7 @@ sub plugin_attributes {
     return @attributes;
 }
 
-# The options that can be saved in the .perlcrc, sorted by name
+# Options savable in .perlcrc, sorted by name
 sub savable_attributes {
     my $self = shift;
 
@@ -254,15 +249,14 @@ sub savable_attributes {
     return @attributes;
 }
 
-# The command line option without the dashes, used in messages
+# Command line option without dashes, for messages
 sub option_name {
     my ( $self, $attr ) = @_;
 
     return $attr->can('has_cmd_flag') && $attr->has_cmd_flag ? $attr->cmd_flag : $attr->name;
 }
 
-# Every name that Getopt::Long recognizes for the options, including the
-# aliases and the negations of the Bool options
+# Every name Getopt::Long recognizes for the options, with aliases and Bool negations
 sub getopt_names {
     my $class = shift;
 
@@ -282,7 +276,7 @@ sub getopt_names {
     return @names;
 }
 
-# True if the option was given, rather than left as its default
+# True if option given, not left as default
 sub is_specified {
     my ( $self, $attr ) = @_;
 
@@ -295,14 +289,14 @@ sub is_specified {
     return defined $value && ( !$attr->has_default || $value ne $attr->default($self) );
 }
 
-# The savable options that were given
+# Savable options given
 sub specified_savable_attributes {
     my $self = shift;
 
     return grep { $self->is_specified($_) } $self->savable_attributes;
 }
 
-# Error if given options which cannot be saved, other than Control options when they are allowed
+# Error on given options that can't be saved, but Control options when allowed
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
@@ -320,10 +314,9 @@ sub _validate_only_savable {
     return;
 }
 
-# The command line options given to $other, which merge_cli and remove_cli
-# apply to $self.  When $self is savable, $other may only be given savable
-# options, except for Control options which are skipped, and only the savable
-# options are applied.  Otherwise every option given to $other is applied.
+# Options given to $other, for merge_cli and remove_cli to apply to $self.  $self
+# savable: $other given only savable options, Control skipped, only savable
+# applied.  Else every option given to $other applied.
 sub _operand_attributes {
     my ( $self, $other ) = @_;
 
@@ -339,9 +332,8 @@ sub _operand_attributes {
     return @attributes;
 }
 
-# Merge the options given to $other into $self, in place, and return $self.
-# Arrays are merged, with the values of $other after those of $self, skipping
-# values already present, and a scalar given to $other replaces that of $self.
+# Merge options given to $other into $self, in place; returns $self.  Arrays:
+# $other's values after $self's, skipping those present.  Scalars: $other's replaces.
 sub merge_cli {
     my ( $self, $other ) = @_;
 
@@ -361,8 +353,8 @@ sub merge_cli {
     return $self;
 }
 
-# Remove the options given to $other from $self, in place, and return $self.
-# Only the given values are removed, and each must already be given to $self.
+# Remove options given to $other from $self, in place; returns $self.  Only the
+# given values removed, each already given to $self.
 sub remove_cli {
     my ( $self, $other ) = @_;
 
@@ -390,7 +382,7 @@ sub remove_cli {
     return $self;
 }
 
-# The savable options that were given as command line options, one per line
+# Savable options given, as command line options, one per line
 sub format_savable {
     my $self = shift;
 
@@ -405,16 +397,15 @@ sub format_savable {
     return $output;
 }
 
-# The savable options that were given, keyed by attribute name, for the .perlcrc
+# Savable options given, by attribute name, for .perlcrc
 sub TO_HASH {
     my $self = shift;
 
     return { map { $_->name => $_->get_value($self) } $self->specified_savable_attributes };
 }
 
-# The savable CLI object of the defaults saved as $hash by TO_HASH, which must
-# only have savable options with valid values.  Errors name the $field of the
-# .perlcrc at $path.
+# Savable CLI object of defaults TO_HASH saved as $hash: only savable options,
+# valid values.  Errors name $field of .perlcrc at $path
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
@@ -436,10 +427,9 @@ sub FROM_HASH {
     return $class->new( %$hash, is_savable => 1 );
 }
 
-# Show a short summary of the options for --help, from their documentation,
-# leaving the full descriptions to --man.  The config options saved in the
-# .perlcrc follow when its App::perlc::Perlcrc is given, which requires
-# the repository to be known.
+# Short option summary for --help, from their docs; full descriptions left to
+# --man.  .perlcrc config options follow when its App::perlc::Perlcrc is given
+# (repo known).
 sub print_help {
     my ( $class, $perlcrc ) = @_;
 

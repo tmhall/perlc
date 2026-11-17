@@ -7,13 +7,12 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# A plugin is a MooseX::Singleton class that consumes this role, added with
-# --plugin Module=Optional String Configuration.  Each --plugin for the same
-# Module calls add_config on the same instance, so repeating it accumulates
-# configuration.
+# Plugin: a MooseX::Singleton class consuming this role, added with --plugin
+# Module=Optional String Configuration.  Each --plugin for one Module calls
+# add_config on the same instance, so repeats accumulate configuration.
 #
-# A plugin may implement any of these hooks, which are called in the order the
-# plugins were added, except on_sort which is called by sort_priority:
+# Hooks a plugin may implement, called in order plugins added, but on_sort by
+# sort_priority:
 #
 #   on_setup()                             The test script has started
 #   on_filter( @relative_files )           Return only the entries of a
@@ -25,17 +24,14 @@ use namespace::autoclean;
 #   on_preprocess_use( $relative_file )    Before the package is used
 #   on_postprocess_use( $relative_file )   After the package is used
 #
-# $relative_file is a App::perlc::RelativeFile for the namespace or the
-# used package.
+# $relative_file: an App::perlc::RelativeFile for the namespace or used package.
 #
-# on_filter is given the packages and subdirectories of one directory while
-# the test script is built, and each plugin receives what the previous one
-# kept.  Filtering out a namespace also skips everything beneath it.
+# on_filter: given one dir's packages and subdirs while test script built; each
+# plugin gets what the last kept.  Filtering out a namespace skips all beneath.
 #
-# on_sort returns -1, 0, or 1 like cmp, or 0 to leave the decision to the next
-# plugin.  A plugin implementing it must also implement sort_priority(),
-# returning a static integer.  The on_sort of higher priorities are asked
-# first, and the natural sort of the paths is the final fallback.
+# on_sort: -1, 0 or 1 like cmp; 0 leaves it to next plugin.  Implementers must
+# also implement sort_priority(), a static integer; higher asked first, natural
+# sort of paths last.
 
 has 'config' => (
     is      => 'ro',

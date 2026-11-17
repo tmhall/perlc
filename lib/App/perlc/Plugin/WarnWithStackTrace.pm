@@ -10,7 +10,7 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Add a stack trace to each warning, to help track down its source
+# Stack trace on each warning, to track down its source
 sub on_preprocess_use {
     my ( $self, $relative_file ) = @_;
 

@@ -6,32 +6,32 @@ use warnings;
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 
-# Circular, as App::perlc also uses this package, but only needed at runtime
+# Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 
 with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Warn about each package that is used without use strict, by recording each
-# file that calls strict::import
+# Warn about each package used without use strict, recording each file that
+# calls strict::import
 
-# The files that called strict::import, keyed by their path as found in %INC
+# Files that called strict::import, keyed by %INC path
 has 'has_strict' => (
     is      => 'ro',
     isa     => 'HashRef',
     default => sub { {} },
 );
 
-# The %INC keys of the repository modules already loaded before on_setup.  They
-# called strict::import before it was wrapped, so they cannot be checked.
+# %INC keys of repo modules loaded before on_setup: called strict::import before
+# it was wrapped, so can't be checked
 has 'preloaded' => (
     is      => 'ro',
     isa     => 'HashRef',
     default => sub { {} },
 );
 
-# Wrap strict::import before any package is used
+# Wrap strict::import before any package used
 sub on_setup {
     my $self = shift;
 
@@ -61,7 +61,7 @@ sub save_preloaded {
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};
 
-        # Skip fakes and @INC hooks, which are not files on disk
+        # Skip fakes and @INC hooks: not files on disk
         next if !defined $inc_path || ref $inc_path || !-f $inc_path;
 
         $self->preloaded->{$file} = 1 if $repository->subsumes( path($inc_path)->realpath );
