@@ -271,9 +271,12 @@ sub determine_repository {
     if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
         $error_determining_repo
             = $git_root
-            ? "Must use --repository to specify a unique repo, as no lib directory holds most of the modules in the git repository at $git_root: "
-            . join( ', ', @cwd_repos )
-            : 'Must use --repository to specify a unique repo, as multiple found relative to cwd: ' . join( ', ', @cwd_repos );
+            ? "No lib directory holds most of the modules in the git repository at $git_root:\n"
+            . join( '', map {"    $_\n"} @cwd_repos )
+            . 'Choose one with --repository, and save it with --config-add.'
+            : "Found several lib directories with a .perlcrc from the cwd:\n"
+            . join( '', map {"    $_\n"} @cwd_repos )
+            . 'Choose one with --repository.';
 
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
@@ -305,11 +308,15 @@ sub determine_repository {
 
     } elsif ($git_root) {
         # @INC is not searched, as the cwd is within a repository other than any found there
-        $error_determining_repo = "Unable to determine --repository from the modules in the git repository at $git_root.";
+        $error_determining_repo
+            = "Found no lib directory from the modules in the git repository at $git_root.\n"
+            . 'Choose the lib directory with --repository.';
 
     } elsif ( @inc_repos > 1 ) {
         $error_determining_repo
-            = 'Must use --repository to specify a unique repo, as multiple found relative to @INC: ' . join( ', ', @inc_repos );
+            = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n"
+            . join( '', map {"    $_\n"} @inc_repos )
+            . 'Choose one with --repository.';
 
     } elsif ( @inc_repos == 1 ) {
         warn "Using the lib directory $inc_repos[0] from \@INC, as the cwd is in no repository.\n\n";
@@ -322,14 +329,15 @@ sub determine_repository {
         App::perlc::CLI->print_help;
     }
 
-    $error_determining_repo ||= 'Unable to determine --repository from cwd or @INC.';
+    $error_determining_repo ||= "Found no repository: the cwd is in none, and \@INC holds no lib directory with a .perlcrc.\n"
+        . 'Choose one with --repository.';
 
-    pod2usage( -msg => $error_determining_repo, -verbose => 0 );
+    pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
 }
 
 # Walk up from $dir, the cwd by default.  At each level, the subdirectories
-# with a .perlcrc are the repositories found.  Failing that, a .git marks the
-# root of a git repository, which the walk never goes beyond, and the
+# with a .perlcrc, sorted, are the repositories found.  Failing that, a .git
+# marks the root of a git repository, which the walk never goes beyond, and the
 # repositories are the lib directories found from its modules.  Returns the
 # root of that git repository, or undef when none was reached, followed by
 # the repositories.
@@ -341,7 +349,7 @@ sub search_cwd {
     my ( $git_root, @cwd_repos );
 
     while (1) {
-        @cwd_repos = grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
+        @cwd_repos = sort grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
         last if @cwd_repos;
 
         if ( App::perlc::Git->is_root($dir) ) {
