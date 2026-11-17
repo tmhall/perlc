@@ -7,7 +7,7 @@ use Data::Dump qw(pp);
 use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
-# Circular, as App::perlc also uses this package, but only needed at runtime
+# Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 use App::perlc::Util qw(perl_pkg_to_file);
 
@@ -15,19 +15,18 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Each config is a CPAN package to fake, so that a newly added dependency that
-# is not yet installed does not break the compile check.  The fake package
-# ignores its import, constructs empty objects, and ignores any method call,
-# warning each time it is used.
+# Each config a CPAN package to fake, so a new dependency not yet installed
+# doesn't break the compile check.  Fake ignores import and method calls,
+# constructs empty objects, warns on each use.
 
-# Silence the warnings when a faked package is used
+# Silence warnings when a faked package used
 has 'quiet' => (
     is      => 'rw',
     isa     => 'Bool',
     default => 0,
 );
 
-# Validate as each package is added, so a bad option fails before the test script is built
+# Validate each package as added, so a bad option fails before test script built
 around 'add_config' => sub {
     my ( $orig, $self, $pkg ) = @_;
 
@@ -35,8 +34,8 @@ around 'add_config' => sub {
         pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
     }
 
-    # Only packages outside of the repository may be faked, including any
-    # within a top level namespace of the repository
+    # Only packages outside the repo may be faked, including any within one of
+    # its top-level namespaces
     my $repository_path = App::perlc->instance->repository_path;
     my ($top_level)     = split /::/, $pkg;
 
@@ -53,7 +52,7 @@ around 'add_config' => sub {
     return $self->$orig($pkg);
 };
 
-# Define the fake packages before any package is used
+# Define fakes before any package used
 sub on_setup {
     my $self = shift;
 
@@ -72,7 +71,7 @@ sub fake_package {
     my $file  = perl_pkg_to_file($pkg);
     my $quiet = $self->quiet ? 1 : 0;
 
-    # The package name is validated by add_config, so it is safe to interpolate
+    # add_config validated the package name, so safe to interpolate
     my $code = <<"END_OF_FAKE";
 package $pkg;
 

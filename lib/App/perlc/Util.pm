@@ -99,9 +99,8 @@ sub namespaces_in_lib_dir {
     return @namespaces;
 }
 
-# The lib dirs of $among that share a namespace with the lib dir $of, as
-# namespaces_in_lib_dir works them out.  Path::Tiny objects, in their order
-# in $among.
+# Lib dirs of $among sharing a namespace with lib dir $of, per
+# namespaces_in_lib_dir.  Path::Tiny objects, in $among's order
 #
 #     lib_dirs_sharing_namespaces( of => path('lib'), among => [ map { path($_) } @INC ] );
 sub lib_dirs_sharing_namespaces {

@@ -11,22 +11,19 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Each config is a namespace within the repository that should not be used by
-# the rest of it, such as a QA directory only for QA scripts, or code specific
-# to one microservice.  It is compile checked after the others in its
-# directory, and anything within it that was already loaded by other code is
-# an error.
+# Each config a namespace in repo the rest mustn't use, such as a QA dir only
+# for QA scripts, or one microservice's code.  Checked after others in its dir;
+# anything in it already loaded by other code is an error.
 
-# The directory of each isolated App::perlc::RelativeFile, as a set
+# Dir of each isolated App::perlc::RelativeFile, as a set
 has 'is_isolated_file' => (
     is      => 'ro',
     isa     => 'HashRef',
     default => sub { {} },
 );
 
-# Validated as each is added, as a RelativeFile must exist.  Always a
-# namespace, so Foo::QA is Foo::QA:: and Foo/QA is Foo/QA/, while a .pm file
-# is an error.
+# Validated as each added (a RelativeFile must exist).  Always a namespace:
+# Foo::QA is Foo::QA::, Foo/QA is Foo/QA/; a .pm file is an error
 around 'add_config' => sub {
     my ( $orig, $self, $isolated ) = @_;
 
@@ -41,12 +38,12 @@ around 'add_config' => sub {
     return $self->$orig($isolated);
 };
 
-# Ahead of any ordering of the others, as isolation is a requirement
+# Ahead of other orderings, as isolation is a requirement
 sub sort_priority {
     return 100;
 }
 
-# The isolated sort after the others of the same directory
+# Isolated sort after others in same dir
 sub on_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
@@ -55,7 +52,7 @@ sub on_sort {
     return ( $is_isolated->{ $relative_file_a->file } ? 1 : 0 ) <=> ( $is_isolated->{ $relative_file_b->file } ? 1 : 0 );
 }
 
-# Nothing within an isolated namespace may be loaded before it starts
+# Nothing in an isolated namespace may load before it starts
 sub on_namespace_start {
     my ( $self, $relative_file ) = @_;
 

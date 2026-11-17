@@ -8,7 +8,7 @@ use Pod::Usage qw(pod2usage);
 use List::Util qw(any);
 use Moose;
 
-# Circular, as App::perlc also uses this package, but only needed at runtime
+# Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 use App::perlc::Util qw(
     perl_file_to_pkg
@@ -17,11 +17,10 @@ use App::perlc::Util qw(
 
 use namespace::autoclean;
 
-# An existing file, directory, package, or namespace within the repository, as
-# given to a command line option.  Directories and namespaces are kept with a
-# trailing "/" and "::" respectively, so Foo/Bar/ is the same as Foo::Bar::
+# Existing file, dir, package or namespace in repo, as given to an option.  Dirs
+# keep a trailing "/", namespaces "::", so Foo/Bar/ is Foo::Bar::
 
-# The command line option, used in error messages
+# Command line option, for error messages
 has 'option' => (
     is       => 'ro',
     isa      => 'Str',
@@ -54,7 +53,7 @@ has 'file' => (
     default  => sub { perl_pkg_to_file( $_[0]->pkg ) },
 );
 
-# Validate immediately, rather than on first use
+# Validate now, not on first use
 sub BUILD {
     my $self = shift;
 
@@ -71,8 +70,8 @@ sub BUILD {
     return;
 }
 
-# Anything containing a "/" or ending in ".pm" is a path, otherwise a package.
-# Given is_namespace, a package is made a namespace, and a .pm path is an error.
+# A "/" or ".pm" ending makes a path, else a package.  is_namespace: package
+# made a namespace, .pm path an error
 sub _build_pkg {
     my $self = shift;
 
@@ -94,7 +93,7 @@ sub _build_pkg {
         pod2usage( -msg => "@{[ $self->option ]} path must be relative to the repository: $value", -verbose => 0 );
     }
 
-    # Any other path is already a directory
+    # Any other path already a dir
     if ( $self->is_namespace && $value =~ /\.pm\z/ ) {
         pod2usage( -msg => "@{[ $self->option ]} $value must be a namespace or directory, not a file", -verbose => 0 );
     }
@@ -112,7 +111,7 @@ sub is_valid_pkg {
     return $self->pkg =~ /\A\w+(?:::\w+)*(?:::)?\z/x;
 }
 
-# The last component of file, such as Bar.pm for a package or Bar for a namespace
+# Last component of file: Bar.pm for a package, Bar for a namespace
 sub basename {
     my $self = shift;
 

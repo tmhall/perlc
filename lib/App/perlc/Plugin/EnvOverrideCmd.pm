@@ -7,17 +7,16 @@ use MooseX::Singleton;
 use Path::Tiny ();
 use Pod::Usage qw(pod2usage);
 
-# Circular, as App::perlc also uses this package, but only needed at runtime
+# Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 
 extends 'App::perlc::Plugin::EnvOverrideJson';
 
 use namespace::autoclean;
 
-# Same as EnvOverrideJson, except each config is a shell command that prints
-# the json hash.  The command runs from the repository directory, so a relative
-# script path works whatever the cwd.  It runs both when the test script is
-# built and again when the test script starts.
+# As EnvOverrideJson, but each config a shell command printing the json hash.
+# Runs from repo dir, so a relative script path works from any cwd; runs when
+# test script built and again when it starts.
 
 sub option {
     return '--env-override-cmd';
@@ -35,7 +34,7 @@ sub json_for_config {
     chdir App::perlc->instance->repository_path
         or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the repository: $!", -verbose => 0 );
 
-    # Always use the shell, as qx{} skips it for commands without metacharacters
+    # Always the shell: qx{} skips it for commands without metacharacters
     my $json = do {
         open my $fh, '-|', '/bin/sh', '-c', $cmd
             or pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );

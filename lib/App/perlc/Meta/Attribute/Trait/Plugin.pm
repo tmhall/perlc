@@ -7,12 +7,10 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# A CLI option that is implemented as a plugin.  Add the trait with
-# traits => ['Plugin'] and name the module with plugin_module.  A true value
-# adds the plugin, and each element of an ArrayRef value adds it with that
-# configuration.  Alternatively, name an attribute of the plugin with
-# plugin_attribute, and the value of the option is set on it instead, which
-# lets an option change how a plugin behaves without adding configuration.
+# CLI option implemented as a plugin: traits => ['Plugin'], module named by
+# plugin_module.  True value adds the plugin; each element of an ArrayRef adds it
+# with that config.  Or plugin_attribute names a plugin attribute the value is
+# set on, changing how the plugin behaves without adding config.
 Moose::Util::meta_attribute_alias('Plugin');
 
 has 'plugin_module' => (

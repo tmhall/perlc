@@ -11,14 +11,13 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Merged json hashes, where an undef value deletes the key.  Later config wins
-# when the same key is given more than once.
+# Merged json hashes; undef value deletes key.  Repeated key: later config wins
 has 'env_overrides' => (
     is      => 'ro',
     default => sub { {} },
 );
 
-# Validate as each json hash is added, so a bad option fails before the test script is built
+# Validate each json hash as added, so a bad option fails before test script built
 around 'add_config' => sub {
     my ( $orig, $self, $config ) = @_;
 
@@ -45,24 +44,24 @@ around 'add_config' => sub {
     return $self->$orig($config);
 };
 
-# The command line option, used in error messages
+# Command line option, for error messages
 sub option {
     return '--env-override-json';
 }
 
-# What the config must be, used in error messages
+# What the config must be, for error messages
 sub json_hash_requirement {
     return 'be a json hash';
 }
 
-# The config is the json hash itself
+# Config is the json hash itself
 sub json_for_config {
     my ( $self, $config ) = @_;
 
     return $config;
 }
 
-# Set %ENV before any package is used
+# Set %ENV before any package used
 sub on_setup {
     my $self = shift;
 
