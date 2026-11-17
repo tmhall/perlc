@@ -262,7 +262,7 @@ sub determine_repository {
     }
 
     my ( $git_root, @cwd_repos ) = $self->search_cwd;
-    my @inc_repos = $self->get_inc_repos;
+    my @inc_repos = $self->get_inc_repos(@cwd_repos);
 
     my $error_determining_repo;
 
@@ -348,10 +348,39 @@ sub search_cwd {
     return ( $git_root, @cwd_repos );
 }
 
+# Dirs in @INC with a .perlcrc that is well formed and saves the namespaces
+# observed there.  Others ignored with a warning, as one installed by mistake
+# into a shared dir such as site_perl would be.  Each dir once.  @cwd_repos
+# win: kept unchecked, as their own .perlcrc is checked when used.
 sub get_inc_repos {
-    my $self = shift;
+    my ( $self, @cwd_repos ) = @_;
 
-    my @inc_repos = grep { App::perlc::Perlcrc->is_in_dir($_) } map { path($_) } @INC;
+    my %is_cwd_repo = map { $_->realpath => 1 } @cwd_repos;
+
+    my ( @inc_repos, %is_seen );
+
+    for my $dir ( grep { App::perlc::Perlcrc->is_in_dir($_) } map { path($_) } grep { !ref } @INC ) {
+        # Same dir may be in @INC twice, by different paths
+        next if $is_seen{ $dir->realpath }++;
+
+        if ( !$is_cwd_repo{ $dir->realpath } ) {
+            my $path    = $dir->child('.perlcrc');
+            my $perlcrc = eval { App::perlc::Perlcrc->load($dir) };
+
+            # Load error names the file, as the warning does: "it" instead
+            my $reason
+                = $perlcrc
+                ? $perlcrc->namespace_difference
+                : $@ =~ s/\A\Q$path\E /it /r =~ s/[.]?\n\z//r;
+
+            if ($reason) {
+                warn "Ignoring $path in \@INC, as $reason.\n";
+                next;
+            }
+        }
+
+        push @inc_repos, $dir;
+    }
 
     return @inc_repos;
 }
