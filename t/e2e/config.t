@@ -135,7 +135,7 @@ subtest 'a config option with only a description' => sub {
 };
 
 subtest 'invalid .perlcrc' => sub {
-    plan 3;
+    plan 4;
 
     my $repo = make_repo( { %files, '.perlcrc' => "default_cli:\n  verbose: 1\n" } );
 
@@ -146,4 +146,8 @@ subtest 'invalid .perlcrc' => sub {
     $repo->child('.perlcrc')->spew_utf8("surprise: {}\n");
     $result = run_perlc( '--repository', $repo );
     like( $result->{stderr}, qr/has unknown fields: surprise/, 'unknown top level field' );
+
+    $repo->child('.perlcrc')->spew_utf8("dir: /tmp\n");
+    $result = run_perlc( '--repository', $repo );
+    like( $result->{stderr}, qr/has unknown fields: dir/, 'dir, where it was loaded from, is not a saved field' );
 };

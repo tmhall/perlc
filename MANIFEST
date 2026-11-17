@@ -32,6 +32,7 @@ t/02-pod.t
 t/code_audit/temp_dirs.t
 t/component/cli.t
 t/component/git.t
+t/component/perlcrc.t
 t/component/plugins.t
 t/component/relative_file.t
 t/component/repository.t
