@@ -44,7 +44,9 @@ t/e2e/help.t
 t/e2e/install.t
 t/e2e/repository.t
 t/e2e/repository_errors.t
+t/e2e/stray_perlcrc.t
 t/lib/CodeAudit.pm
 t/lib/PerlcTest.pm
+t/lib/PerlcTest/HiddenInc.pm
 t/unit/lib_entry.t
 t/unit/util.t

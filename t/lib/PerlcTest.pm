@@ -18,6 +18,7 @@ BEGIN {
 }
 
 use Capture::Tiny qw(capture);
+use Config;
 use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
@@ -55,6 +56,13 @@ use App::perlc::Perlcrc;
 
 my $ROOT   = path(__FILE__)->parent(3)->realpath;
 my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
+
+# Dirs in this machine's @INC with a .perlcrc, as one installed into site_perl
+# by mistake: hidden from perlc by run_perlc, else its warnings about them change
+# what the tests see.  perlc's own lib, from the checkout or blib, left in.
+my %IS_OWN_LIB = map { $ROOT->child(@$_) => 1 } [qw(lib)], [qw(blib lib)];
+
+my @STRAY_PERLCRC_DIRS = grep { -d && -e "$_/.perlcrc" && !$IS_OWN_LIB{ path($_)->realpath } } grep { !ref } @INC;
 
 # Dir of the test file's temp_dirs, once one made
 my $TEST_TMP_DIR;
@@ -168,12 +176,14 @@ sub git_in {
 
 # Run bin/perlc in a new process with @args; returns a hash of stdout, stderr
 # and exit status.  A subprocess whenever the code exits, as pod2usage and the
-# --config-* options do.
+# --config-* options do.  This machine's stray .perlcrc files hidden from it.
 sub run_perlc {
     my @args = @_;
 
+    local $ENV{PERLC_TEST_HIDDEN_INC} = join $Config{path_sep}, @STRAY_PERLCRC_DIRS;
+
     my ( $stdout, $stderr, $exit ) = capture {
-        system $^X, $SCRIPT->stringify, @args;
+        system $^X, '-I' . $ROOT->child( 't', 'lib' ), '-MPerlcTest::HiddenInc', $SCRIPT->stringify, @args;
         $? >> 8;
     };
 
