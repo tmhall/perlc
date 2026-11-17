@@ -312,7 +312,7 @@ sub determine_repository {
             = 'Must use --repository to specify a unique repo, as multiple found relative to @INC: ' . join( ', ', @inc_repos );
 
     } elsif ( @inc_repos == 1 ) {
-        warn "Warning: not called from within a branch.  Using \@INC\n";
+        warn "Using the lib directory $inc_repos[0] from \@INC, as the cwd is in no repository.\n\n";
         $self->repository_path( $inc_repos[0] );
         return 1;
     }
