@@ -166,7 +166,10 @@ subtest 'namespaces' => sub {
 
     $result = run_test_script($repo);
     is( $result->{stderr},
-        out_of_date( $repo, 'it does not save the namespaces: New::Thing; and it saves namespaces not there: Legacy::Old' ),
+        out_of_date(
+            $repo,
+            'it is for Foo, Legacy::Old and Soap::Slow, but the directory also holds New::Thing, and does not hold Legacy::Old'
+        ),
         'a namespace added, and one removed'
       );
 

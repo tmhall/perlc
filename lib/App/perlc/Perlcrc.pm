@@ -150,17 +150,19 @@ sub namespace_difference {
 
     return 'it saves no namespaces' if !@saved;
 
+    # What the dir holds that the .perlcrc is not for, and the reverse
     my @differences;
 
     if (@unsaved) {
-        push @differences, 'it does not save the namespaces: ' . _format_first_few_names(@unsaved);
+        push @differences, 'also holds ' . _format_first_few_names(@unsaved);
     }
 
     if (@absent) {
-        push @differences, 'it saves namespaces not there: ' . _format_first_few_names(@absent);
+        push @differences, 'does not hold ' . _format_first_few_names(@absent);
     }
 
-    my $namespace_difference = join '; and ', @differences;
+    my $saved_names          = _format_first_few_names(@saved);
+    my $namespace_difference = "it is for $saved_names, but the directory " . join ', and ', @differences;
 
     return $namespace_difference;
 }
@@ -171,10 +173,16 @@ sub _format_first_few_names {
 
     my $max_listed = 5;
 
-    my $first_few_names
+    my @listed
         = @names > $max_listed
-        ? join( ', ', @names[ 0 .. $max_listed - 1 ] ) . ' and ' . ( @names - $max_listed ) . ' more'
-        : join ', ', @names;
+        ? ( @names[ 0 .. $max_listed - 1 ], scalar( @names - $max_listed ) . ' more' )
+        : @names;
+
+    # A, B and C
+    my $first_few_names
+        = @listed == 1
+        ? $listed[0]
+        : join( ', ', @listed[ 0 .. $#listed - 1 ] ) . " and $listed[-1]";
 
     return $first_few_names;
 }
