@@ -14,8 +14,10 @@ BEGIN {
     );
 }
 
-use Exporter qw(import);
-use List::Util qw(any);
+use Exporter qw(import);    # first, so a module loaded below can import from this one
+
+# Circular, as App::perlc::LibEntry also uses this package
+use App::perlc::LibEntry;
 
 sub natural_sort_cmp {
     my ( $string_a, $string_b ) = @_;
@@ -67,75 +69,30 @@ sub lib_root_for_module {
     return;
 }
 
-# Namespaces of .pm files beneath Path::Tiny $dir, sorted.  Each top level
-# one followed down while no module of its own and single child namespace.
+# Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
+# one followed down while no package of its own and single child.
 #
 #     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
 sub namespaces_in_lib_dir {
-    my $dir = shift;
+    my $lib_dir = shift;
 
     my @namespaces;
+    my $lib_entry = App::perlc::LibEntry->new( lib_dir => $lib_dir );
 
-    my $children = child_namespaces_in_dir($dir);
+    for my $entry ( $lib_entry->children( is_or_contains_package => 1, unique_name => 1 ) ) {
+        # Down single child chains without package
+        while ( $entry->is_namespace ) {
+            my @children = $entry->children( is_or_contains_package => 1, unique_name => 1 );
 
-    for my $name ( sort keys %$children ) {
-        my $child = $children->{$name};
+            last if @children != 1;
 
-        # Down single child chains without module
-        while ( !$child->{has_pm} ) {
-            my $grandchildren = child_namespaces_in_dir( $child->{dir} );
-
-            last if keys %$grandchildren != 1;
-
-            my ($basename) = keys %$grandchildren;
-
-            $name .= "::$basename";
-            $child = $grandchildren->{$basename};
+            ($entry) = @children;
         }
 
-        push @namespaces, $name;
+        push @namespaces, $entry->name;
     }
 
     return @namespaces;
-}
-
-# Namespaces directly in $dir, by name: Foo.pm, or Foo/ with module beneath
-sub child_namespaces_in_dir {
-    my $dir = shift;
-
-    my %children;
-
-    for my $path ( $dir->children ) {
-        my $basename = $path->basename;
-
-        if ( $path->is_file && $basename =~ /\A(\w+)\.pm\z/x ) {
-            $children{$1}{has_pm} = 1;
-        } elsif ( $path->is_dir && $basename =~ /\A(\w+)\z/x && dir_contains_module($path) ) {
-            $children{$1}{dir} = $path;
-        }
-    }
-
-    return \%children;
-}
-
-# True if module beneath $dir, via dirs named as packages.  Own files first:
-# module near top ends search early.
-sub dir_contains_module {
-    my $dir = shift;
-
-    my @package_dirs;
-
-    for my $path ( $dir->children ) {
-        my $basename = $path->basename;
-
-        return 1 if $path->is_file && $basename =~ /\A\w+\.pm\z/x;
-
-        if ( $path->is_dir && $basename =~ /\A\w+\z/x ) {
-            push @package_dirs, $path;
-        }
-    }
-
-    return any { dir_contains_module($_) } @package_dirs;
 }
 
 # Shell quote, unless plainly safe as is

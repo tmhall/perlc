@@ -1,0 +1,172 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
+use Test2::V0;
+
+plan 5;
+
+use FindBin qw($Bin);
+use lib "$Bin/../lib", "$Bin/../../lib";
+
+use App::perlc::LibEntry;
+
+use PerlcTest qw(temp_dir);
+
+# Each lib dir is made from a list of files in it
+
+subtest 'what an entry is, from its pkg' => sub {
+    my $lib_dir = temp_dir('lib');
+
+    my @cases = (
+        {   pkg          => '',
+            is_lib_dir   => 1,
+            is_namespace => 1,
+            name         => '',
+            file         => '.',
+            path         => "$lib_dir",
+        },
+        {   pkg          => 'Foo::',
+            is_lib_dir   => 0,
+            is_namespace => 1,
+            name         => 'Foo',
+            file         => 'Foo',
+            path         => "$lib_dir/Foo",
+        },
+        {   pkg          => 'Foo::Bar',
+            is_lib_dir   => 0,
+            is_namespace => 0,
+            name         => 'Foo::Bar',
+            file         => 'Foo/Bar.pm',
+            path         => "$lib_dir/Foo/Bar.pm",
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $case->{pkg} );
+
+        is( {   is_lib_dir   => $entry->is_lib_dir   ? 1 : 0,
+                is_namespace => $entry->is_namespace ? 1 : 0,
+                is_package   => $entry->is_package   ? 1 : 0,
+                name         => $entry->name,
+                file         => $entry->file,
+                path         => $entry->path->stringify,
+            },
+            {   is_lib_dir   => $case->{is_lib_dir},
+                is_namespace => $case->{is_namespace},
+                is_package   => $case->{is_namespace} ? 0 : 1,
+                name         => $case->{name},
+                file         => $case->{file},
+                path         => $case->{path},
+            },
+            "pkg '$case->{pkg}'"
+          );
+    }
+};
+
+subtest 'a pkg that is not a package or namespace' => sub {
+    my @pkgs = ( 'Foo-Bar', '::Foo', 'Foo:::', 'Foo::::', 'Foo/Bar' );
+
+    plan scalar @pkgs;
+
+    my $lib_dir = temp_dir('lib');
+
+    for my $pkg (@pkgs) {
+        my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg ) };
+
+        like( $message, qr/\Apkg '\Q$pkg\E' is not a package or namespace at /, "'$pkg' dies" );
+    }
+};
+
+subtest exists => sub {
+    my $lib_dir = make_lib_dir( 'Foo.pm', 'Bar/Baz.pm' );
+
+    my @cases = (
+        [ '',         1, 'the lib dir' ],
+        [ 'Foo',      1, 'a package with its .pm' ],
+        [ 'Bar::',    1, 'a namespace with its dir' ],
+        [ 'Bar',      0, 'a package without its .pm' ],
+        [ 'Foo::',    0, 'a namespace without its dir' ],
+        [ 'Bar::Baz', 1, 'a package in a namespace' ],
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my ( $pkg, $exists, $name ) = @$case;
+
+        is( App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg )->exists ? 1 : 0, $exists, $name );
+    }
+};
+
+subtest children => sub {
+    plan 7;
+
+    my $lib_dir
+        = make_lib_dir( 'Foo.pm', 'Foo/Bar.pm', 'Bar.pm', 'Baz/notes.txt', 'notes.txt', 'not-a-package/X.pm', 'Qux.pm.orig' );
+
+    my $lib = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+
+    is( [ map { $_->pkg } $lib->children ],
+        [ 'Bar', 'Baz::', 'Foo', 'Foo::' ],
+        'of the lib dir: sorted by name, a package before its namespace, only names of packages'
+      );
+    is( [ map { $_->pkg } App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo::' )->children ],
+        ['Foo::Bar'], 'of a namespace: named in full' );
+    is( [ App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Baz::' )->children ], [], 'none without packages' );
+
+    is( [ map { $_->pkg } $lib->children( is_or_contains_package => 1 ) ],
+        [ 'Bar', 'Foo', 'Foo::' ],
+        'is_or_contains_package: only packages, and namespaces with one beneath'
+      );
+    is( [ map { $_->pkg } $lib->children( unique_name => 1 ) ],
+        [ 'Bar', 'Baz::', 'Foo' ],
+        'unique_name: one per name, the package over its namespace'
+      );
+
+    my ($unrecognized) = split /\n/, dies { $lib->children( unique => 1 ) };
+    like( $unrecognized, qr/\AUnrecognized parameters: unique at /, 'an unrecognized option dies' );
+
+    my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->children };
+    like( $message, qr/\Achildren of package 'Foo' at /, 'a package has none, so asking dies' );
+};
+
+subtest contains_package => sub {
+    my @cases = (
+        [ ['Foo.pm'],                       1, 'a package of its own' ],
+        [ ['Foo/Bar/Baz.pm'],               1, 'one deep beneath it' ],
+        [ [ 'notes.txt', 'Foo/notes.txt' ], 0, 'only other files' ],
+        [ ['not-a-package/X.pm'],           0, 'a .pm only beneath a dir not named as a package' ],
+        [ [],                               0, 'nothing' ],
+    );
+
+    plan @cases + 1;
+
+    for my $case (@cases) {
+        my ( $files, $contains, $name ) = @$case;
+
+        my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files) );
+
+        is( $lib->contains_package ? 1 : 0, $contains, $name );
+    }
+
+    my $lib_dir   = make_lib_dir('Foo.pm');
+    my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->contains_package };
+    like( $message, qr/\Acontains_package of package 'Foo' at /, 'asking a package dies' );
+};
+
+# A new lib dir holding @files
+sub make_lib_dir {
+    my @files = @_;
+
+    my $lib_dir = temp_dir('lib');
+
+    $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+
+    return $lib_dir;
+}
