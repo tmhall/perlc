@@ -74,7 +74,9 @@ has 'perlcrc' => (
         my $repository_path = $self->repository_path
             or confess 'App::perlc must determine the repository_path before the .perlcrc is used';
 
-        return App::perlc::Perlcrc->load($repository_path);
+        # Own .perlcrc badly formed: usage error, as before
+        return eval { App::perlc::Perlcrc->load($repository_path) }    #
+            // pod2usage( -msg => $@ =~ s/\n\z//r, -verbose => 0 );
     },
 );
 
