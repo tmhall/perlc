@@ -35,17 +35,24 @@ sub BUILD {
 
     my $pkg = $self->pkg;
 
-    if ( $pkg ne '' && $pkg !~ /\A\w+(?:::\w+)*(?:::)?\z/x ) {
+    if ( !$self->is_lib_dir && $pkg !~ /\A\w+(?:::\w+)*(?:::)?\z/x ) {
         confess "pkg '$pkg' is not a package or namespace";
     }
 
     return;
 }
 
+# The lib dir itself, root namespace ''
+sub is_lib_dir {
+    my $self = shift;
+
+    return $self->pkg eq '';
+}
+
 sub is_namespace {
     my $self = shift;
 
-    return $self->pkg eq '' || $self->pkg =~ /::\z/;
+    return $self->is_lib_dir || $self->pkg =~ /::\z/;
 }
 
 sub is_package {
@@ -65,7 +72,7 @@ sub name {
 sub file {
     my $self = shift;
 
-    return $self->pkg eq '' ? '.' : perl_pkg_to_file( $self->pkg );
+    return $self->is_lib_dir ? '.' : perl_pkg_to_file( $self->pkg );
 }
 
 sub path {
