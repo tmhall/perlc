@@ -139,7 +139,7 @@ use strict;
 use warnings;
 use autodie;
 
-use lib @{[ pp( $self->lib_for_this_package ) ]};
+use lib @{[ pp( $self->perlc_lib_dir ) ]};
 
 use @{[ __PACKAGE__ ]};
 
@@ -568,7 +568,7 @@ sub open_test_script {
     return $self->test_script_fh;
 }
 
-sub lib_for_this_package {
+sub perlc_lib_dir {
     my $self = shift;
 
     return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
