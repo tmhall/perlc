@@ -11,9 +11,8 @@ use App::perlc::Perlcrc::ConfigOption;
 
 use namespace::autoclean;
 
-# The config options saved in the .perlcrc with --config-add --config-option,
-# each a App::perlc::Perlcrc::ConfigOption keyed by the name of its custom
-# command line option, which applies it when given:
+# Config options saved in .perlcrc with --config-add --config-option, each an
+# App::perlc::Perlcrc::ConfigOption keyed by custom option name, which applies it:
 #
 #     no-soap:
 #       description: Skip the slow Soap modules
@@ -35,7 +34,7 @@ has '_config_option' => (
     },
 );
 
-# The names of the config options, sorted
+# Config option names, sorted
 sub names {
     my $self = shift;
 
@@ -44,16 +43,15 @@ sub names {
     return @names;
 }
 
-# The config option $name, which must be saved
+# Config option $name, which must be saved
 sub get {
     my ( $self, $name ) = @_;
 
     return $self->_config_option->{$name} // confess("No config option $name is saved");
 }
 
-# Why $name cannot be used as a custom command line option, if it cannot.  It
-# must not be any option that Getopt::Long already recognizes, including as an
-# abbreviation, as those are parsed before the custom options.
+# Why $name can't be a custom option, if so: no option Getopt::Long recognizes,
+# even abbreviated, as those are parsed first
 sub name_error {
     my ( $class, $name ) = @_;
 
@@ -68,15 +66,14 @@ sub name_error {
     return;
 }
 
-# Each config option keyed by its name, for the .perlcrc
+# Each config option by name, for .perlcrc
 sub TO_HASH {
     my $self = shift;
 
     return { map { $_ => $self->get($_)->TO_HASH } $self->names };
 }
 
-# The config options saved as $hash by TO_HASH.  Errors name the $field of the
-# .perlcrc at $path.
+# Config options TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 

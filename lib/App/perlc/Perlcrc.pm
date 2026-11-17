@@ -8,7 +8,7 @@ use List::Util qw(any);
 use Moose;
 use Pod::Usage qw(pod2usage);
 
-# Circular, as App::perlc also uses this package, but only needed at runtime
+# Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::Perlcrc::ConfigOption;
@@ -17,24 +17,21 @@ use App::perlc::Util qw(namespaces_in_lib_dir);
 
 use namespace::autoclean;
 
-# The .perlcrc in the repository directory, which both marks the directory as
-# a repository and holds the defaults saved with --config-add.  The defaults
-# are held as a CLI object with only the Savable options given, and the file
-# is this object serialized as yaml, which puts each array element on its
-# own line so that the git history of a .perlcrc shows when each was added.
+# Repo dir's .perlcrc: marks dir as a repo, holds defaults saved with
+# --config-add.  Defaults: a CLI object with only Savable options given, saved
+# as yaml, each array element on its own line, so git history shows when each
+# was added.
 #
-# The .perlcrc also saves the namespaces of its lib dir, as
-# namespaces_in_lib_dir works them out, such as App::perlc rather than App.
-# --config-add saves them; they are not edited by hand.  When they differ
-# from those observed now, the .perlcrc is out of date, or in the wrong dir:
+# Also saves its lib dir's namespaces, as namespaces_in_lib_dir works them out
+# (App::perlc, not App).  Saved by --config-add, never edited by hand.  Differing
+# from those observed now: out of date, or in wrong dir:
 #
 #     namespaces:
 #       - App::perlc
 #
-# The config options saved with --config-add --config-option are held as a
-# App::perlc::Perlcrc::CustomOptions, each a ConfigOption with its
-# description and its own savable CLI object, and are only merged when their
-# custom option is given on the command line:
+# Config options saved with --config-add --config-option: an
+# App::perlc::Perlcrc::CustomOptions, each a ConfigOption with description and
+# own savable CLI object, merged only when its custom option is given:
 #
 #     custom_options:
 #       no-soap:
@@ -43,18 +40,16 @@ use namespace::autoclean;
 #           ignore:
 #             - Soap::
 #
-# Each class serializes its own fields, with TO_HASH to save them and
-# FROM_HASH to load and validate them, so the file holds only plain yaml
-# hashes, arrays, and strings, not the internals of the objects.  Every field
-# is loaded together by load, and saved together.  A
-# change to the defaults is applied to the default CLI object in place with
-# merge_cli or remove_cli, which validates the command line against it, as
-# the default is savable, and then saved.
+# Each class serializes its own fields: TO_HASH saves, FROM_HASH loads and
+# validates, so the file holds only plain yaml, not object internals.  Fields
+# loaded together by load, saved together.  Changes to the defaults go to the
+# default CLI object in place via merge_cli or remove_cli, which validate the
+# command line against it, then saved.
 
 my $BASENAME = '.perlcrc';
 
-# Written at the top of every .perlcrc for anyone who comes across it.  The
-# whole file is rewritten by each save, so this is the only comment kept.
+# Top of every .perlcrc, for anyone who finds it.  Each save rewrites the whole
+# file, so the only comment kept.
 sub HEADER {
     return <<'END';
 # The perlc configuration for this repository, which also marks this
@@ -63,21 +58,21 @@ sub HEADER {
 END
 }
 
-# The dir holding the .perlcrc.  Not a saved field.
+# Dir holding the .perlcrc; not saved
 has 'dir' => (
     is       => 'ro',
     isa      => 'Path::Tiny',
     required => 1,
 );
 
-# Set when the .perlcrc is loaded, along with every other saved field
+# Set on load, with every other saved field
 has 'default_cli' => (
     is       => 'ro',
     isa      => 'App::perlc::CLI',
     required => 1,
 );
 
-# The config options, keyed by the name of their custom command line option
+# Config options, keyed by custom command line option name
 has 'custom_options' => (
     is      => 'ro',
     isa     => 'App::perlc::Perlcrc::CustomOptions',
@@ -91,8 +86,7 @@ has 'namespaces' => (
     default => sub { [] },
 );
 
-# The .perlcrc in $dir, validated, or an empty one when there is none.
-# Dies with message, naming the file, when badly formed.
+# $dir's .perlcrc, validated; empty if none.  Badly formed: dies naming file
 sub load {
     my ( $class, $dir ) = @_;
 
@@ -106,34 +100,34 @@ sub path {
     return $self->dir->child($BASENAME);
 }
 
-# The command line, which the config options act on
+# Command line the config options act on
 sub cli_initial {
     return App::perlc->instance->cli_initial;
 }
 
-# The names of the config options, sorted
+# Config option names, sorted
 sub config_options {
     my $self = shift;
 
     return $self->custom_options->names;
 }
 
-# The description of the config option $name
+# Description of config option $name
 sub config_option_description {
     my ( $self, $name ) = @_;
 
     return $self->custom_options->get($name)->description;
 }
 
-# The savable CLI object of the defaults of the config option $name
+# Savable CLI object of config option $name's defaults
 sub config_option_cli {
     my ( $self, $name ) = @_;
 
     return $self->custom_options->get($name)->default_cli;
 }
 
-# How namespaces saved differ from those observed in dir, or nothing.  None
-# without .perlcrc: nothing saved to be out of date.
+# How saved namespaces differ from those observed in dir, or nothing.  None
+# without .perlcrc: nothing saved to be out of date
 sub namespace_difference {
     my $self = shift;
 
@@ -165,15 +159,14 @@ sub namespace_difference {
     return join '; and ', @differences;
 }
 
-# True if the directory is a repository
+# True if dir is a repo
 sub is_in_dir {
     my ( $class, $dir ) = @_;
 
     return $dir->child($BASENAME)->exists;
 }
 
-# Every field, for the .perlcrc.  An empty field is left out, which FROM_HASH
-# loads as empty.
+# Every field, for .perlcrc; empty ones left out, loaded as empty by FROM_HASH
 sub TO_HASH {
     my $self = shift;
 
@@ -189,8 +182,7 @@ sub TO_HASH {
     return \%hash;
 }
 
-# The instance saved as $hash by TO_HASH in the .perlcrc in $dir.  An empty
-# .perlcrc has nothing saved.
+# Instance TO_HASH saved as $hash in $dir's .perlcrc; empty .perlcrc saves nothing
 sub FROM_HASH {
     my ( $class, $hash, $dir ) = @_;
 
@@ -221,11 +213,11 @@ sub FROM_HASH {
     );
 }
 
-# The .perlcrc at $path parsed as yaml, which FROM_HASH validates
+# .perlcrc at $path parsed as yaml, for FROM_HASH to validate
 sub _read_yaml {
     my ( $class, $path ) = @_;
 
-    # Config file doesn't exist yet
+    # No .perlcrc yet
     if ( !$path->exists ) {
         return {};
     }
@@ -256,8 +248,7 @@ sub _read_yaml {
     return $documents->[0];
 }
 
-# The name of the --config-option given on the command line, without any
-# leading dashes, or undef
+# --config-option name given on command line, without leading dashes, or undef
 sub option_name {
     my $self = shift;
 
@@ -270,8 +261,7 @@ sub option_name {
     return $name;
 }
 
-# The defaults acted on by the config options, which are those of the
-# --config-option if given, and otherwise the repository wide defaults.
+# Defaults the config options act on: the --config-option's if given, else repo-wide
 sub target_cli {
     my $self = shift;
 
@@ -280,9 +270,8 @@ sub target_cli {
     return defined $name ? $self->config_option_cli($name) : $self->default_cli;
 }
 
-# The listing of the saved config, as command line options.  The repository
-# wide defaults come first, followed by each config option as its custom
-# option and description, with its own defaults indented beneath it.
+# Saved config listed as command line options: repo-wide defaults first, then
+# each config option as custom option and description, its defaults indented
 sub format_config {
     my $self = shift;
 
@@ -295,7 +284,7 @@ sub format_config {
     return join "\n", grep {length} @sections;
 }
 
-# The listing of the config option $name
+# Listing of config option $name
 sub format_option {
     my ( $self, $name ) = @_;
 
@@ -305,7 +294,7 @@ sub format_option {
     return $output;
 }
 
-# The listing printed after a config action, of only what it acted on
+# Listing printed after a config action, of only what it acted on
 sub format_target {
     my $self = shift;
 
@@ -314,7 +303,7 @@ sub format_target {
     return defined $name ? $self->format_option($name) : $self->default_cli->format_savable;
 }
 
-# The --config-option and --config-description only modify a config action
+# --config-option and --config-description only modify a config action
 sub validate_config_options {
     my $self = shift;
 
@@ -354,8 +343,8 @@ sub validate_config_options {
     return;
 }
 
-# These act on the .perlcrc alone, so they come before anything saved in it is
-# validated, as a saved --ignore that no longer exists must still be deletable.
+# Act on .perlcrc alone, so before its contents are validated: a saved --ignore
+# no longer existing must still be deletable
 sub process_config_list_and_delete {
     my $self = shift;
 
@@ -371,7 +360,7 @@ sub process_config_list_and_delete {
     if ( $cli->config_delete ) {
         my $name = $self->option_name;
 
-        # Only the config option itself is given, so the whole of it is deleted
+        # Only the config option itself given: delete all of it
         if ( defined $name && !$cli->specified_savable_attributes ) {
             $self->custom_options->delete($name);
             $self->save;
@@ -389,7 +378,7 @@ sub process_config_list_and_delete {
     return;
 }
 
-# The config $option must be given at least one savable option
+# Config $option needs at least one savable option
 sub validate_savable_options {
     my ( $self, $option ) = @_;
 
@@ -406,8 +395,8 @@ sub validate_savable_options {
     return;
 }
 
-# For --config-add, which comes after the options are validated by processing
-# the ignores and plugins, so that nothing invalid is saved
+# For --config-add, after processing ignores and plugins validates the options,
+# so nothing invalid is saved
 sub process_config_add {
     my $self = shift;
 
@@ -417,9 +406,8 @@ sub process_config_add {
 
     my $name = $self->option_name;
 
-    # No savable options are required, so that a bare --config-add creates
-    # the .perlcrc, marking the directory as a repository, and a config
-    # option may be given only its description.
+    # No savable options required: bare --config-add creates the .perlcrc,
+    # marking dir as a repo; a config option may get only its description
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
             my $option = $self->custom_options->get($name);
@@ -438,8 +426,8 @@ sub process_config_add {
     exit 0;
 }
 
-# Write every field to the .perlcrc after the HEADER, which is all there is
-# when nothing is saved, rather than an empty yaml hash
+# Every field after the HEADER, which is all there is when nothing saved, not
+# an empty yaml hash
 sub save {
     my $self = shift;
 
