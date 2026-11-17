@@ -327,8 +327,7 @@ sub determine_repository {
         App::perlc::CLI->print_help;
     }
 
-    $error_determining_repo ||= "Found no repository: the cwd is in none, and \@INC holds no lib directory with a .perlcrc.\n"
-        . 'Choose one with --repository.';
+    $error_determining_repo ||= "Found no repository from the cwd or in \@INC.\nChoose one with --repository.";
 
     pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
 }
@@ -375,20 +374,30 @@ sub get_inc_repos {
     my @inc_repos;
 
     for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
-        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
+        next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
 
-        my $perlcrc_path = $inc_path->child('.perlcrc');
-        my $perlcrc      = eval { App::perlc::Perlcrc->load($inc_path) };
+        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
+
+        my $perlcrc = eval { App::perlc::Perlcrc->load($inc_path) };
 
         # Load error names the file, as warning does: "it" instead
-        my $reason
-            = $perlcrc
-            ? $perlcrc->namespace_difference
-            : $@ =~ s/\A\Q$perlcrc_path\E /it /r =~ s/[.]?\n\z//r;
+        if ( !$perlcrc ) {
+            my $load_error = $@;
 
-        if ($reason) {
-            warn "Ignoring $perlcrc_path in \@INC, as $reason.\n";
+            my $perlcrc_path = $inc_path->child('.perlcrc');
+            $load_error =~ s/\A\Q$perlcrc_path\E /it /;
+            $load_error =~ s/[.]?\n\z//;
+
+            warn "Ignoring $perlcrc_path in \@INC, as $load_error.\n";
+            next;
+        }
+
+        # Usually installed by mistake with the modules, beside others
+        if ( my $difference = $perlcrc->namespace_difference ) {
+            warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
+                . "If it was installed by mistake with other modules, delete it.\n"
+                . "If $inc_path is a repository, run perlc --repository $inc_path --config-add to update it.\n\n";
             next;
         }
 

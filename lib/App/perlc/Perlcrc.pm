@@ -127,14 +127,18 @@ sub config_option_cli {
 }
 
 # How saved namespaces differ from those observed in dir, or nothing.  None
-# without .perlcrc: nothing saved to be out of date
+# without .perlcrc: nothing saved to be out of date.  Observed as finely as
+# saved, so App::perlc saved is there beside App::Ack.
 sub namespace_difference {
     my $self = shift;
 
     return if !$self->path->exists;
 
     my @saved    = @{ $self->namespaces };
-    my @observed = namespaces_in_lib_dir( $self->dir );
+    my @observed = namespaces_in_lib_dir(
+        lib_dir      => $self->dir,
+        as_finely_as => \@saved,
+    );
 
     my %is_saved    = map { $_ => 1 } @saved;
     my %is_observed = map { $_ => 1 } @observed;
@@ -149,14 +153,30 @@ sub namespace_difference {
     my @differences;
 
     if (@unsaved) {
-        push @differences, 'it does not save the namespaces: ' . join ', ', @unsaved;
+        push @differences, 'it does not save the namespaces: ' . _format_first_few_names(@unsaved);
     }
 
     if (@absent) {
-        push @differences, 'it saves namespaces not there: ' . join ', ', @absent;
+        push @differences, 'it saves namespaces not there: ' . _format_first_few_names(@absent);
     }
 
-    return join '; and ', @differences;
+    my $namespace_difference = join '; and ', @differences;
+
+    return $namespace_difference;
+}
+
+# First few of @names, then how many more: a shared site lib holds dozens
+sub _format_first_few_names {
+    my @names = @_;
+
+    my $max_listed = 5;
+
+    my $first_few_names
+        = @names > $max_listed
+        ? join( ', ', @names[ 0 .. $max_listed - 1 ] ) . ' and ' . ( @names - $max_listed ) . ' more'
+        : join ', ', @names;
+
+    return $first_few_names;
 }
 
 # True if dir is a repo

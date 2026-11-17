@@ -173,6 +173,23 @@ subtest namespaces_in_lib_dir => sub {
             files    => [],
             expected => [],
         },
+
+        # as_finely_as: named as finely as the namespaces given
+        {   name         => 'as_finely_as: into a namespace holding one given, beside others',
+            files        => [ 'App/perlc.pm', 'App/perlc/CLI.pm', 'App/Ack.pm', 'Moose.pm' ],
+            as_finely_as => ['App::perlc'],
+            expected     => [ 'App::Ack', 'App::perlc', 'Moose' ],
+        },
+        {   name         => 'as_finely_as: not past a namespace given',
+            files        => [ 'Company/Team/Tool/Run.pm', 'Company/Team/Tool/Stop.pm' ],
+            as_finely_as => ['Company::Team'],
+            expected     => ['Company::Team'],
+        },
+        {   name         => 'as_finely_as: a namespace given that is not there changes nothing',
+            files        => [ 'App/perlc.pm', 'App/Ack.pm' ],
+            as_finely_as => ['Old::Gone'],
+            expected     => ['App'],
+        },
     );
 
     plan scalar @cases;
@@ -182,7 +199,10 @@ subtest namespaces_in_lib_dir => sub {
 
         $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
 
-        is( [ namespaces_in_lib_dir($dir) ], $case->{expected}, $case->{name} );
+        # The lib dir alone, or named along with as_finely_as
+        my @args = $case->{as_finely_as} ? ( lib_dir => $dir, as_finely_as => $case->{as_finely_as} ) : ($dir);
+
+        is( [ namespaces_in_lib_dir(@args) ], $case->{expected}, $case->{name} );
     }
 };
 

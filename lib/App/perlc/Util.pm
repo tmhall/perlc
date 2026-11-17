@@ -74,16 +74,50 @@ sub lib_root_for_module {
 }
 
 # Namespaces of packages beneath Path::Tiny $lib_dir, sorted.  Each top level
-# one followed down while no package of its own and single child.
+# one followed down while no package of its own and single child, and into any
+# namespace holding one of as_finely_as: App::perlc beside App::Ack, not App.
 #
 #     namespaces_in_lib_dir( path('lib') );    # ('App::perlc')
-sub namespaces_in_lib_dir {
-    my $lib_dir = shift;
+#     namespaces_in_lib_dir( lib_dir => path('site'), as_finely_as => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
+sub namespaces_in_lib_dir {    ## no critic (RequireArgUnpacking) one argument: the lib_dir
+    my %args = @_ == 1 ? ( lib_dir => @_ ) : @_;
+
+    my $lib_dir      = delete $args{lib_dir}      // confess 'lib_dir is required';
+    my $as_finely_as = delete $args{as_finely_as} // [];
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_given_namespace = map { $_ => 1 } @$as_finely_as;
+
+    # Every namespace above one given: App for App::perlc, and A::B, A for A::B::C
+    my %holds_given_namespace;
+
+    for my $given_namespace (@$as_finely_as) {
+        my $holder = $given_namespace;
+
+        while ( $holder =~ s/::\w+\z// ) {
+            $holds_given_namespace{$holder} = 1;
+        }
+    }
 
     my @namespaces;
     my $lib_entry = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+    my @entries   = $lib_entry->children( is_or_contains_package => 1, unique_name => 1 );
 
-    for my $entry ( $lib_entry->children( is_or_contains_package => 1, unique_name => 1 ) ) {
+    while ( my $entry = shift @entries ) {
+        my $name = $entry->name;
+
+        if ( $is_given_namespace{$name} ) {
+            push @namespaces, $name;
+            next;
+        }
+
+        # Holds a namespace given: its children in its place, keeping order
+        if ( $entry->is_namespace && $holds_given_namespace{$name} ) {
+            unshift @entries, $entry->children( is_or_contains_package => 1, unique_name => 1 );
+            next;
+        }
+
         # Down single child chains without package
         while ( $entry->is_namespace ) {
             my @children = $entry->children( is_or_contains_package => 1, unique_name => 1 );
