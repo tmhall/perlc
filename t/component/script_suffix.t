@@ -15,8 +15,7 @@ use PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-# The name of the generated script, from the git checkout's directory and
-# branch when there is no --name
+# Generated script's name, from the git checkout's dir and branch when no --name
 
 sub suffix {
     my ( $repo, @argv ) = @_;
@@ -27,8 +26,8 @@ sub suffix {
     return $perlc->determine_script_suffix;
 }
 
-# Each case checks out its branch in a new repository.  The suffix is a
-# template, with DIR standing for the repository's directory name.
+# Each case checks out its branch in a new repo.  Suffix a template, DIR for the
+# repo's dir name.
 my @cases = (
     { name => 'main is left out',        branch => 'main',        suffix => 'DIR' },
     { name => 'master is left out',      branch => 'master',      suffix => 'DIR' },

@@ -13,10 +13,9 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use App::perlc::Perlcrc;
 use PerlcTest qw(has_git make_git_repo new_perlc run_perlc_in temp_dir);
 
-# Finding the repository from @INC, where a .perlcrc is only used when it is
-# well formed and saves the namespaces observed in its directory.  Each case
-# is a set of directories, as they would be in @INC, given as the files in
-# each.  @INC is localized to them.
+# Finding the repo from @INC: a .perlcrc used only if well formed and saving the
+# namespaces observed in its dir.  Each case: dirs as in @INC, given as their
+# files.  @INC localized to them.
 
 my $SAVES_APP_PERLC = "namespaces:\n  - App::perlc\n";
 
@@ -72,9 +71,9 @@ my @cases = (
 
 plan @cases + 3;
 
-# Older Perls, such as 5.14, load parts of themselves from @INC on first use,
-# as utf8_heavy.pl for slurp_utf8.  Run once with the real @INC, as each case
-# replaces it.  Warnings then are about this machine's @INC, so are dropped.
+# Older Perls, such as 5.14, load parts of themselves from @INC on first use (as
+# utf8_heavy.pl for slurp_utf8).  Run once with the real @INC, as each case
+# replaces it.  Its warnings, about this machine's @INC, dropped.
 {
     local $SIG{__WARN__} = sub { };
 
@@ -107,9 +106,8 @@ for my $case (@cases) {
     };
 }
 
-# A repository found from the cwd gets a note when @INC holds a copy of it,
-# one saving the same namespace, but not this one.  perlc runs in its own
-# process, so other repositories are put in its @INC through PERL5LIB.
+# Repo found from cwd gets a note when @INC holds a copy (same namespace), not
+# this one.  perlc runs in its own process, so other repos go in its @INC via PERL5LIB.
 subtest 'the note that @INC holds a copy' => sub {
     plan 5;
 
@@ -135,8 +133,7 @@ subtest 'the note that @INC holds a copy' => sub {
         '', 'not when @INC holds this one, and it is not warned about as an @INC repository either' );
 };
 
-# Found from git's modules, the note says so, and how to save it, in place of
-# a separate notice.
+# Found from git's modules: the note says so, and how to save it, not a separate notice
 subtest 'the note that @INC holds a copy, for a repository found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
@@ -156,8 +153,7 @@ subtest 'the note that @INC holds a copy, for a repository found from git' => su
       );
 };
 
-# From a cwd in no repository, as the root directory, perlc tests the one
-# repository in @INC, and says so.
+# From a cwd in no repo (the root dir), perlc tests the one repo in @INC, and says so
 subtest 'the notice for a repository found from @INC' => sub {
     plan 2;
 
@@ -183,7 +179,7 @@ subtest 'the notice for a repository found from @INC' => sub {
     is( $perlc->repository_path, $repo, 'and tests it' );
 };
 
-# The warnings of perlc --config-list run in $dir, with @inc in its @INC
+# Warnings of perlc --config-list run in $dir, with @inc in its @INC
 sub stderr_with_inc {
     my ( $dir, @inc ) = @_;
 
@@ -192,8 +188,8 @@ sub stderr_with_inc {
     return run_perlc_in( $dir, '--config-list' )->{stderr};
 }
 
-# The whole note for the repository $lib, found from $found_from, with the
-# copies in @INC $copies aligned under it, and then $to_save if any.
+# Whole note for repo $lib, found from $found_from: @INC copies $copies aligned
+# under it, then $to_save if any
 sub inc_note {
     my ( $found_from, $lib, $copies, $to_save ) = @_;
 
@@ -206,7 +202,7 @@ sub inc_note {
         . ( $to_save // '' ) . "\n";
 }
 
-# A new directory holding $files, each path mapped to its content
+# New dir holding $files, each path mapped to its content
 sub make_dir {
     my $files = shift;
 

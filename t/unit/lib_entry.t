@@ -16,7 +16,7 @@ use App::perlc::LibEntry;
 
 use PerlcTest qw(temp_dir);
 
-# Each lib dir is made from a list of files in it
+# Each lib dir made from a list of its files
 
 subtest 'what an entry is, from its pkg' => sub {
     my $lib_dir = temp_dir('lib');

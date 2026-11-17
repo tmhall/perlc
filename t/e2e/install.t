@@ -19,9 +19,8 @@ use PerlcTest qw(temp_dir);
 
 my $ROOT = path($Bin)->parent(2)->realpath;
 
-# The CPAN distribution leaves out lib/.perlcrc, but installing from a checkout
-# does not, so Makefile.PL is run on a copy of the files it needs, along with a
-# lib/.perlcrc
+# CPAN distribution leaves out lib/.perlcrc; installing from a checkout doesn't,
+# so Makefile.PL runs on a copy of the files it needs, plus a lib/.perlcrc
 subtest 'lib/.perlcrc is not installed' => sub {
     my @cases = ( 'lib/.perlcrc', 'lib/App/.perlcrc' );
 

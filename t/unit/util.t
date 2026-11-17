@@ -130,7 +130,7 @@ subtest shell_quote => sub {
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
 };
 
-# The namespaces in a lib directory.  Each case is the files in it.
+# Namespaces in a lib dir; each case is its files
 subtest namespaces_in_lib_dir => sub {
     my @cases = (
         {   name     => 'a top level package',

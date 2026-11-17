@@ -16,7 +16,7 @@ use PerlcTest qw(make_repo run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
 
-# The namespaces of %files, which --config-add saves
+# Namespaces of %files, which --config-add saves
 my $NAMESPACES = "namespaces:\n  - Foo\n  - Legacy::Old\n  - Soap::Slow\n";
 
 my %files = (
@@ -219,14 +219,14 @@ subtest 'invalid .perlcrc' => sub {
     like( $result->{stderr}, qr/must have namespaces as a list of package names/, 'a namespace that is not a package name' );
 };
 
-# The warning that the .perlcrc in $repo is out of date, as $reason
+# Warning that $repo's .perlcrc is out of date, as $reason
 sub out_of_date {
     my ( $repo, $reason ) = @_;
 
     return "The .perlcrc in $repo is out of date, as $reason.\n" . "Run perlc --repository $repo --config-add to update it.\n\n";
 }
 
-# run_perlc on $repo as far as building the test script, which is removed
+# run_perlc on $repo up to building the test script, which is removed
 sub run_test_script {
     my $repo = shift;
 
