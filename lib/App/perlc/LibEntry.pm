@@ -6,6 +6,7 @@ use warnings;
 use Carp qw(confess);
 use List::Util qw(any);
 use Moose;
+use Scalar::Util qw(refaddr);
 
 use App::perlc::Util qw(perl_pkg_to_file);
 
@@ -144,6 +145,69 @@ sub contains_package {
     return 1 if any { $_->is_package } @children;
 
     return any { $_->contains_package } @children;
+}
+
+# Walk beneath namespace, like File::Find with preprocess.
+#   convert:    entry to what callbacks get; default, entry itself
+#   preprocess: namespace's children, converted; returns ones to walk, in
+#               order.  Namespace left out skips all beneath it.
+#   wanted:     each kept: packages first, then each namespace, then its contents
+#
+# Unlike File::Find: wanted never gets start namespace; callbacks get entry as
+# argument, not $_; cwd unchanged; symlinks followed, as children.
+#
+#     $lib->find(
+#         convert    => sub { my ($entry) = @_; ...; return $converted },
+#         preprocess => sub { my @converted = @_; ...; return @kept },
+#         wanted     => sub { my ($converted) = @_; ... },
+#     );
+sub find {
+    my ( $self, %args ) = @_;
+
+    my $convert_sub    = delete $args{convert}    // sub { $_[0] };
+    my $preprocess_sub = delete $args{preprocess} // sub {@_};
+    my $wanted_sub     = delete $args{wanted}     // confess 'wanted is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    confess "find in package '@{[ $self->pkg ]}'" if $self->is_package;
+
+    # Namespaces to walk, next first.  Start namespace has no converted: not wanted
+    my @namespaces_to_walk = ( { lib_entry => $self } );
+
+    while ( my $namespace_to_walk = shift @namespaces_to_walk ) {
+        my $namespace           = $namespace_to_walk->{lib_entry};
+        my $converted_namespace = $namespace_to_walk->{converted};
+
+        $wanted_sub->($converted_namespace) if $converted_namespace;
+
+        my ( @converted, %entry_of_converted );
+
+        for my $child ( $namespace->children ) {
+            my $converted = $convert_sub->($child);
+
+            push @converted, $converted;
+            $entry_of_converted{ refaddr $converted } = $child;
+        }
+
+        my @kept_entries;
+
+        for my $kept ( $preprocess_sub->(@converted) ) {
+            my $lib_entry = ref $kept && $entry_of_converted{ refaddr $kept }
+                or confess "preprocess returned '$kept', not one it was given";
+
+            push @kept_entries, { lib_entry => $lib_entry, converted => $kept };
+        }
+
+        for my $package ( grep { $_->{lib_entry}->is_package } @kept_entries ) {
+            $wanted_sub->( $package->{converted} );
+        }
+
+        # In front, so each walked, with what is beneath it, before its siblings
+        unshift @namespaces_to_walk, grep { $_->{lib_entry}->is_namespace } @kept_entries;
+    }
+
+    return;
 }
 
 __PACKAGE__->meta->make_immutable;

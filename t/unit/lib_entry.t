@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -160,6 +160,68 @@ subtest contains_package => sub {
     like( $message, qr/\Acontains_package of package 'Foo' at /, 'asking a package dies' );
 };
 
+subtest find => sub {
+    plan 9;
+
+    my $lib_dir = make_lib_dir( 'Foo.pm', 'Foo/Bar.pm', 'Foo/Baz/Qux.pm', 'Zed.pm', 'Zed/Two.pm', 'notes.txt' );
+    my $lib     = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+
+    is( [ wanted_pkgs($lib) ],
+        [ 'Foo', 'Zed', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::', 'Zed::Two' ],
+        "every entry: a namespace's packages, then each namespace and what is beneath it"
+      );
+    is( [   wanted_pkgs(
+                $lib,
+                preprocess => sub {
+                    grep { $_->pkg ne 'Foo::' } @_;
+                }
+            )
+        ],
+        [ 'Foo', 'Zed', 'Zed::', 'Zed::Two' ],
+        'preprocess leaving out a namespace skips everything beneath it'
+      );
+    is( [ wanted_pkgs( $lib, preprocess => sub { reverse @_ } ) ],
+        [ 'Zed', 'Foo', 'Zed::', 'Zed::Two', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux' ],
+        "preprocess sets the order, a namespace's packages still first"
+      );
+
+    my ( @preprocessed, @wanted );
+    $lib->find(
+        convert    => sub { my ($entry) = @_; return { converted => $entry->pkg } },
+        preprocess => sub {
+            push @preprocessed, map { $_->{converted} } @_;
+            return @_;
+        },
+        wanted => sub { my ($converted) = @_; push @wanted, $converted->{converted} },
+    );
+    is( \@preprocessed,
+        [ 'Foo', 'Foo::', 'Zed', 'Zed::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::Two' ],
+        'convert: preprocess gets what it returns'
+      );
+    is( \@wanted,
+        [ 'Foo', 'Zed', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::', 'Zed::Two' ],
+        'convert: so does wanted'
+      );
+
+    my ($foreign) = split /\n/, dies {
+        $lib->find( preprocess => sub {'Foo'}, wanted => sub { } )
+    };
+    like( $foreign, qr/\Apreprocess returned 'Foo', not one it was given at /, 'preprocess returning another dies' );
+
+    my ($no_wanted) = split /\n/, dies { $lib->find };
+    like( $no_wanted, qr/\Awanted is required at /, 'wanted is required' );
+
+    my ($unrecognized) = split /\n/, dies {
+        $lib->find( wanted => sub { }, want => 1 )
+    };
+    like( $unrecognized, qr/\AUnrecognized parameters: want at /, 'an unrecognized option dies' );
+
+    my ($package) = split /\n/, dies {
+        App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->find( wanted => sub { } )
+    };
+    like( $package, qr/\Afind in package 'Foo' at /, 'a package has nothing beneath it, so finding dies' );
+};
+
 # A new lib dir holding @files
 sub make_lib_dir {
     my @files = @_;
@@ -169,4 +231,15 @@ sub make_lib_dir {
     $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
 
     return $lib_dir;
+}
+
+# pkg of each entry $lib->find gives wanted, with %args
+sub wanted_pkgs {
+    my ( $lib, %args ) = @_;
+
+    my @pkgs;
+
+    $lib->find( %args, wanted => sub { my ($entry) = @_; push @pkgs, $entry->pkg } );
+
+    return @pkgs;
 }

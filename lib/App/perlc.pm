@@ -7,7 +7,6 @@ our $VERSION = '0.001';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
-use File::Find qw(find);
 use Getopt::Long ();
 use List::Util qw(any);
 use MooseX::Singleton;
@@ -16,12 +15,12 @@ use Pod::Usage qw(pod2usage);
 
 use App::perlc::CLI;
 use App::perlc::Git;
+use App::perlc::LibEntry;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
     lib_dirs_sharing_namespaces
     natural_sort_cmp
-    perl_file_to_pkg
     perl_pkg_to_file
 );
 
@@ -54,7 +53,7 @@ has 'repository_path' => (
     default => undef,
 );
 
-# Absolute: build_test_script chdirs into repo, breaking a relative --repository
+# Absolute, so the same dir whatever the cwd, in messages and the test script
 around 'repository_path' => sub {
     my ( $orig, $self, @args ) = @_;
 
@@ -154,42 +153,37 @@ BEGIN {
 
 END_OF_HEADER
 
-    # Change dir to simplify parsing
-    chdir $self->repository_path;
+    App::perlc::LibEntry->new( lib_dir => $self->repository_path )->find(
+        convert => sub {
+            my ($entry) = @_;
 
-    find(
-        {   preprocess => sub {
-                my @files_and_dirs = @_;
+            my $relative_file = App::perlc::RelativeFile->new( option => 'find', value => "./@{[ $entry->file ]}" );
 
-                # Only names that can be packages
-                @files_and_dirs = grep { ( -f && /^\w+\.pm$/ ) || ( -d && /^\w+$/ ) } @files_and_dirs;
-
-                my @relative_files
-                    = map { App::perlc::RelativeFile->new( option => 'find', value => "$File::Find::dir/$_" ) } @files_and_dirs;
-
-                # Filtering out a dir also skips everything beneath it
-                @relative_files = $self->on_filter(@relative_files);
-
-                return map { $_->basename } sort { $self->on_sort( $a, $b ) } @relative_files;
-            },
-            wanted => sub {
-                my $pkg = perl_file_to_pkg($File::Find::name);
-
-                return if $pkg eq '';
-
-                # Not -d ? ... : ...: before perl 5.22, ? after bare -d starts a ?PATTERN?
-                my $is_dir = -d;
-
-                # Spaces align namespace with packages after it in test script
-                my $line
-                    = $is_dir
-                    ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
-                    : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
-
-                $fh->print($line);
-            },
+            return $relative_file;
         },
-        '.'
+        preprocess => sub {
+            my @relative_files = @_;
+
+            # Filtering out a dir also skips everything beneath it
+            @relative_files = $self->on_filter(@relative_files);
+
+            my @sorted = sort { $self->on_sort( $a, $b ) } @relative_files;
+
+            return @sorted;
+        },
+        wanted => sub {
+            my ($relative_file) = @_;
+
+            my $pkg = $relative_file->pkg;
+
+            # Spaces align namespace with packages after it in test script
+            my $line
+                = $relative_file->is_namespace
+                ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
+                : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
+
+            $fh->print($line);
+        },
     );
 
     return $self->test_script_path;
