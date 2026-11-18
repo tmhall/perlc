@@ -157,7 +157,7 @@ END_OF_HEADER
         convert => sub {
             my ($entry) = @_;
 
-            my $relative_file = App::perlc::RelativeFile->new( option => 'find', value => "./@{[ $entry->file ]}" );
+            my $relative_file = App::perlc::RelativeFile->new( file => $entry->file );
 
             return $relative_file;
         },
@@ -638,7 +638,7 @@ sub on_sort {
         return $cmp if $cmp;
     }
 
-    return natural_sort_cmp( $relative_file_a->value, $relative_file_b->value );
+    return natural_sort_cmp( $relative_file_a->file, $relative_file_b->file );
 }
 
 # Package used at calling line of test script
@@ -652,10 +652,7 @@ sub relative_file_at_line {
     my ($pkgname) = $line =~ / use (\S+)/
         or die "Can't find pkg at line $linenum: $line\n";
 
-    return App::perlc::RelativeFile->new(
-        option => 'use',
-        value  => $pkgname,
-    );
+    return App::perlc::RelativeFile->new( pkg => $pkgname );
 }
 
 sub on_setup {
@@ -669,10 +666,7 @@ sub on_setup {
 sub on_namespace_start {
     my ( $self, $namespace ) = @_;
 
-    my $relative_file = App::perlc::RelativeFile->new(
-        option => 'namespace',
-        value  => $namespace,
-    );
+    my $relative_file = App::perlc::RelativeFile->new( pkg => $namespace );
 
     $self->dispatch_hook( 'on_namespace_start', $relative_file );
 
