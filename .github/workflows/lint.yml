@@ -1,0 +1,47 @@
+name: lint
+
+# perltidy and Perl::Critic in one job: each takes well under a minute, and a
+# job is billed in whole minutes
+
+on:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    # A push cancels the check of the commit before it
+    concurrency:
+      group: lint-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Pinned to match local perltidy and perlcritic; releases format
+      # differently, and add and change policies
+      - name: Install Perl::Tidy and Perl::Critic
+        run: |
+          sudo apt-get install -y --no-install-recommends cpanminus
+          sudo cpanm --notest Perl::Tidy@20260826 Perl::Critic@1.156
+          perltidy -v | head -1
+          perlcritic --version
+
+      - name: Check formatting
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+              if ! perltidy -st -se --assert-tidy "$f" >/dev/null 2>&1; then
+                  echo "::error file=$f::not tidy under .perltidyrc (run: perltidy -b -bext='/' $f)"
+                  status=1
+              fi
+          done < <(git ls-files -z -- '*.pm' '*.pl' '*.t' 'bin/*')
+          exit $status
+
+      # Runs even when the formatting fails, so both are reported at once
+      - name: Check policies
+        if: ${{ !cancelled() }}
+        run: |
+          git ls-files -z -- '*.pm' '*.pl' '*.t' 'bin/*' |
+              xargs -0 perlcritic --profile .perlcriticrc --quiet \
+                  --verbose '::error file=%f,line=%l,col=%c::[%s %p] %m\n'

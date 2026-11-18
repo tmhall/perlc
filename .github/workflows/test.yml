@@ -1,24 +1,40 @@
 name: test
 
+# Each push to a pull request tests the oldest and latest Perls, and the latest
+# also builds the distribution.  The merge-when-green label adds the Perls in
+# between, on the same commit, and merge-when-green waits for them.
+
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
 
 jobs:
   test:
+    if: github.event.action != 'labeled' || github.event.label.name == 'merge-when-green'
     name: perl ${{ matrix.perl }}
     runs-on: ubuntu-latest
+
+    # A push cancels the tests of the commit before it.  Each leg of a labeled
+    # run is in a group of its own, so nothing cancels it: merge-when-green
+    # would take a cancelled run on its commit for a failure.  Every group
+    # names the leg, or the legs of one run would cancel each other.
+    concurrency:
+      group: ${{ github.event.action == 'labeled' && format('test-{0}-{1}', github.run_id, matrix.perl) || format('test-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
+      cancel-in-progress: true
+
     strategy:
       # Report every version that breaks, not only the first
       fail-fast: false
       matrix:
         # From MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14, up
         # to the latest release
-        perl: ['5.14', '5.16', '5.20', '5.26', '5.32', '5.38', 'latest']
+        perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
     steps:
       - uses: actions/checkout@v4
 
+      # A Perl of its own, so nothing is installed or configured as root:
+      # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
+      # would stop the next step writing it
       - name: Install perl
         uses: shogo82148/actions-setup-perl@v1
         with:
@@ -32,4 +48,27 @@ jobs:
           cpanm --notest --installdeps .
 
       - name: Run tests
+        if: matrix.perl != 'latest'
         run: prove -lr t
+
+      - name: Write the Makefile
+        if: matrix.perl == 'latest'
+        run: perl Makefile.PL
+
+      # distcheck lists the differences between the MANIFEST and the files in
+      # the checkout, but exits 0 even when there are some.  Its output goes
+      # outside the checkout, where it would be listed as not in the MANIFEST.
+      - name: Check the MANIFEST against the tracked files
+        if: matrix.perl == 'latest'
+        run: |
+          make distcheck 2>&1 | tee "$RUNNER_TEMP/distcheck.out"
+          if grep -E '^(Not in MANIFEST|No such file):' "$RUNNER_TEMP/distcheck.out"; then
+              echo "::error::the MANIFEST does not match the tracked files"
+              exit 1
+          fi
+
+      # Builds the contents of the tarball from the MANIFEST and runs the tests
+      # there, so a file the tests need but the MANIFEST leaves out fails
+      - name: Run the tests from the contents of the tarball
+        if: matrix.perl == 'latest'
+        run: make disttest
