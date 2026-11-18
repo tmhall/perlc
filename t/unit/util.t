@@ -9,7 +9,6 @@ use Test2::V0;
 
 plan 8;
 
-use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -86,7 +85,9 @@ subtest perl_file_to_pkg => sub {
 
     plan scalar @cases;
 
-    is_perl_file_to_pkg(%$_) for @cases;
+    for my $case (@cases) {
+        is( perl_file_to_pkg( $case->{file} ), $case->{expected_pkg}, "$case->{test_name}: $case->{file}" );
+    }
 };
 
 subtest perl_pkg_to_file => sub {
@@ -111,7 +112,9 @@ subtest perl_pkg_to_file => sub {
 
     plan scalar @cases;
 
-    is_perl_pkg_to_file(%$_) for @cases;
+    for my $case (@cases) {
+        is( perl_pkg_to_file( $case->{pkg} ), $case->{expected_file}, "$case->{test_name}: $case->{pkg}" );
+    }
 };
 
 subtest 'round trips' => sub {
@@ -195,7 +198,9 @@ subtest lib_root_for_module => sub {
 
     plan scalar @cases;
 
-    is_lib_root_for_module(%$_) for @cases;
+    for my $case (@cases) {
+        is( lib_root_for_module( $case->{file}, $case->{content} ), $case->{expected_root}, "$case->{test_name}: $case->{file}" );
+    }
 };
 
 subtest shell_quote => sub {
@@ -342,54 +347,6 @@ subtest lib_dirs_sharing_namespaces => sub {
         'other parameters die'
     );
 };
-
-# One test: perl_file_to_pkg of file is expected_pkg
-sub is_perl_file_to_pkg {
-    my %args = @_;
-
-    my $test_name    = delete $args{test_name}    // confess 'test_name is required';
-    my $file         = delete $args{file}         // confess 'file is required';
-    my $expected_pkg = delete $args{expected_pkg} // confess 'expected_pkg is required';
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    is( perl_file_to_pkg($file), $expected_pkg, "$test_name: $file" );
-
-    return;
-}
-
-# One test: perl_pkg_to_file of pkg is expected_file
-sub is_perl_pkg_to_file {
-    my %args = @_;
-
-    my $test_name     = delete $args{test_name}     // confess 'test_name is required';
-    my $pkg           = delete $args{pkg}           // confess 'pkg is required';
-    my $expected_file = delete $args{expected_file} // confess 'expected_file is required';
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    is( perl_pkg_to_file($pkg), $expected_file, "$test_name: $pkg" );
-
-    return;
-}
-
-# One test: lib_root_for_module of file and content is expected_root, undef for none
-sub is_lib_root_for_module {
-    my %args = @_;
-
-    my $test_name = delete $args{test_name} // confess 'test_name is required';
-    my $file      = delete $args{file}      // confess 'file is required';
-    my $content   = delete $args{content}   // confess 'content is required';
-
-    confess 'expected_root is required' if !exists $args{expected_root};
-    my $expected_root = delete $args{expected_root};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    is( lib_root_for_module( $file, $content ), $expected_root, "$test_name: $file" );
-
-    return;
-}
 
 # A new lib dir holding @files, each a module
 sub lib_dir_with {

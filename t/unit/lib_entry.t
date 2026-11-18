@@ -9,7 +9,6 @@ use Test2::V0;
 
 plan 7;
 
-use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -116,7 +115,11 @@ subtest exists => sub {
 
     plan scalar @cases;
 
-    is_exists( lib_dir => $lib_dir, %$_ ) for @cases;
+    for my $case (@cases) {
+        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $case->{pkg} );
+
+        is( $entry->exists ? 1 : 0, $case->{expected_exists}, $case->{test_name} );
+    }
 };
 
 subtest children => sub {
@@ -177,7 +180,11 @@ subtest contains_package => sub {
 
     plan @cases + 1;
 
-    is_contains_package(%$_) for @cases;
+    for my $case (@cases) {
+        my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir( @{ $case->{files} } ) );
+
+        is( $lib->contains_package ? 1 : 0, $case->{expected_contains_package}, $case->{test_name} );
+    }
 
     my $lib_dir   = make_lib_dir('Foo.pm');
     my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->contains_package };
@@ -303,39 +310,6 @@ subtest find => sub {
     };
     like( $package, qr/\Afind in package 'Foo' at /, 'a package has nothing beneath it, so finding dies' );
 };
-
-# One test: entry for pkg in lib_dir exists, or not
-sub is_exists {
-    my %args = @_;
-
-    my $test_name       = delete $args{test_name}       // confess 'test_name is required';
-    my $lib_dir         = delete $args{lib_dir}         // confess 'lib_dir is required';
-    my $pkg             = delete $args{pkg}             // confess 'pkg is required';
-    my $expected_exists = delete $args{expected_exists} // confess 'expected_exists is required';
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    is( App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg )->exists ? 1 : 0, $expected_exists, $test_name );
-
-    return;
-}
-
-# One test: lib dir holding files contains a package, or not
-sub is_contains_package {
-    my %args = @_;
-
-    my $test_name                 = delete $args{test_name}                 // confess 'test_name is required';
-    my $files                     = delete $args{files}                     // confess 'files is required';
-    my $expected_contains_package = delete $args{expected_contains_package} // confess 'expected_contains_package is required';
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files) );
-
-    is( $lib->contains_package ? 1 : 0, $expected_contains_package, $test_name );
-
-    return;
-}
 
 # A new lib dir holding @files
 sub make_lib_dir {
