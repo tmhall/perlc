@@ -7,13 +7,17 @@ use warnings;
 
 use Test2::V0;
 
-plan 14;
+plan 15;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
-use PerlcTest qw(make_repo run_perlc);
+use PerlcTest qw(
+    make_repo
+    run_perlc
+    temp_dir
+);
 
 # Each test builds its own small repo, so deliberately broken modules are never
 # committed, where perltidy and perlcritic checks would reject them.
@@ -100,6 +104,32 @@ subtest '--test-script builds the script without running it' => sub {
     my @used = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
 
     is( \@used, [qw(Foo Foo::Bar Foo::Baz2 Foo::Baz10)], 'every package, naturally sorted' );
+
+    $script->remove;
+};
+
+subtest 'symlinked dirs are compile checked, stopping at a loop' => sub {
+    plan skip_all => 'symlinks unsupported' if !eval { symlink '', ''; 1 };
+
+    plan 2;
+
+    my $outside = temp_dir('outside');
+    $outside->child('Bar.pm')->spew_utf8("package Linked::Bar;\nuse strict;\nuse warnings;\n1;\n");
+
+    my $repo = make_repo( \%clean );
+    symlink $outside, $repo->child('Linked')      or die "Unable to link Linked: $!";
+    symlink '..',     $repo->child( 'Foo', 'Up' ) or die "Unable to link Foo/Up: $!";
+
+    my $result = run_perlc( '--repository', $repo, '--test-script' );
+
+    is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
+
+    chomp( my $script_path = $result->{stdout} );
+    my $script = path($script_path);
+
+    my @used = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
+
+    is( \@used, [qw(Foo Foo::Bar Foo::Baz2 Foo::Baz10 Linked::Bar)], 'the linked package, once each' );
 
     $script->remove;
 };
