@@ -75,7 +75,7 @@ has 'perlcrc' => (
             or confess 'App::perlc must determine the repository_path before the .perlcrc is used';
 
         # Own .perlcrc badly formed: usage error, as before
-        return eval { App::perlc::Perlcrc->load($repository_path) }    #
+        return eval { App::perlc::Perlcrc->new( dir => $repository_path )->load }    #
             // pod2usage( -msg => $@ =~ s/\n\z//r, -verbose => 0 );
     },
 );
@@ -285,7 +285,8 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         my $repo_path = $cwd_repos[0];
 
         # Found from git's modules, not yet saved in .perlcrc
-        my $is_unsaved = $cwd_git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
+        my $perlcrc    = App::perlc::Perlcrc->new( dir => $repo_path );
+        my $is_unsaved = $cwd_git_root && !$perlcrc->path->exists && !$self->cli_initial->config_add;
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
@@ -350,7 +351,7 @@ sub search_cwd {
     my ( $cwd_git_root, @cwd_repos );
 
     while (1) {
-        @cwd_repos = sort grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
+        @cwd_repos = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children;
         last if @cwd_repos;
 
         if ( App::perlc::Git->is_root($dir) ) {
@@ -385,15 +386,15 @@ sub get_inc_repos {
         next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
 
-        next if !App::perlc::Perlcrc->is_in_dir($inc_path);
+        my $perlcrc = App::perlc::Perlcrc->new( dir => $inc_path );
 
-        my $perlcrc = eval { App::perlc::Perlcrc->load($inc_path) };
+        next if !$perlcrc->path->exists;
 
         # Load error names the file, as warning does: "it" instead
-        if ( !$perlcrc ) {
+        if ( !eval { $perlcrc->load } ) {
             my $load_error = $@;
 
-            my $perlcrc_path = $inc_path->child('.perlcrc');
+            my $perlcrc_path = $perlcrc->path;
             $load_error =~ s/\A\Q$perlcrc_path\E /it /;
             $load_error =~ s/[.]?\n\z//;
 

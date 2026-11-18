@@ -41,10 +41,12 @@ use namespace::autoclean;
 #             - Soap::
 #
 # Each class serializes its own fields: TO_HASH saves, FROM_HASH loads and
-# validates, so the file holds only plain yaml, not object internals.  Fields
-# loaded together by load, saved together.  Changes to the defaults go to the
-# default CLI object in place via merge_cli or remove_cli, which validate the
-# command line against it, then saved.
+# validates, so the file holds only plain yaml, not object internals.  No
+# FROM_HASH here: parts are built from their piece of the hash, but this is
+# the file itself, so created for its dir, empty, then load reads, validates
+# and sets every saved field together; saved together.  Changes to the
+# defaults go to the default CLI object in place via merge_cli or remove_cli,
+# which validate the command line against it, then saved.
 
 my $BASENAME = '.perlcrc';
 
@@ -65,17 +67,25 @@ has 'dir' => (
     required => 1,
 );
 
-# Set on load, with every other saved field
+# Saved fields, set together on load.  Objects built lazily: a Perlcrc made
+# only for its path, as when searching for repos, never builds them, and load
+# sets them before they are built
+
+# Repo-wide defaults
 has 'default_cli' => (
-    is       => 'ro',
-    isa      => 'App::perlc::CLI',
-    required => 1,
+    is      => 'ro',
+    isa     => 'App::perlc::CLI',
+    lazy    => 1,
+    writer  => '_set_default_cli',
+    default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
 # Config options, keyed by custom command line option name
 has 'custom_options' => (
     is      => 'ro',
     isa     => 'App::perlc::Perlcrc::CustomOptions',
+    lazy    => 1,
+    writer  => '_set_custom_options',
     default => sub { App::perlc::Perlcrc::CustomOptions->new },
 );
 
@@ -85,13 +95,6 @@ has 'namespaces' => (
     isa     => 'ArrayRef[Str]',
     default => sub { [] },
 );
-
-# $dir's .perlcrc, validated; empty if none.  Badly formed: dies naming file
-sub load {
-    my ( $class, $dir ) = @_;
-
-    return $class->FROM_HASH( $class->_read_yaml( $dir->child($BASENAME) ), $dir );
-}
 
 # Where loaded from and saved to
 sub path {
@@ -187,14 +190,7 @@ sub _format_first_few_names {
     return $first_few_names;
 }
 
-# True if dir is a repo
-sub is_in_dir {
-    my ( $class, $dir ) = @_;
-
-    return $dir->child($BASENAME)->exists;
-}
-
-# Every field, for .perlcrc; empty ones left out, loaded as empty by FROM_HASH
+# Every field, for .perlcrc; empty ones left out, loaded as empty by load
 sub TO_HASH {
     my $self = shift;
 
@@ -210,18 +206,20 @@ sub TO_HASH {
     return \%hash;
 }
 
-# Instance TO_HASH saved as $hash in $dir's .perlcrc; empty .perlcrc saves nothing
-sub FROM_HASH {
-    my ( $class, $hash, $dir ) = @_;
+# Fields saved in the .perlcrc at path, validated; left empty if none.  Returns
+# self, for new( dir => $dir )->load.  Badly formed: dies naming file
+sub load {
+    my $self = shift;
 
-    my $path = $dir->child($BASENAME);
+    my $path = $self->path;
+    my $hash = $self->_read_yaml;
 
     if ( ref $hash ne 'HASH' ) {
         die "$path must be a yaml hash\n";
     }
 
     # Every attribute but dir is saved
-    my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $class->meta->get_all_attributes;
+    my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $self->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
         die "$path has unknown fields: @unknown\n";
@@ -233,17 +231,22 @@ sub FROM_HASH {
         die "$path must have namespaces as a list of package names\n";
     }
 
-    return $class->new(
-        dir            => $dir,
-        namespaces     => [ sort @$namespaces ],
-        default_cli    => App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' ),
-        custom_options => App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' ),
-    );
+    # Each validated before any set, so a badly formed .perlcrc sets none
+    my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' );
+    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' );
+
+    $self->namespaces( [ sort @$namespaces ] );
+    $self->_set_default_cli($default_cli);
+    $self->_set_custom_options($custom_options);
+
+    return $self;
 }
 
-# .perlcrc at $path parsed as yaml, for FROM_HASH to validate
+# .perlcrc at path parsed as yaml, for load to validate
 sub _read_yaml {
-    my ( $class, $path ) = @_;
+    my $self = shift;
+
+    my $path = $self->path;
 
     # No .perlcrc yet
     if ( !$path->exists ) {
