@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 7;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -160,6 +160,64 @@ subtest contains_package => sub {
     like( $message, qr/\Acontains_package of package 'Foo' at /, 'asking a package dies' );
 };
 
+subtest 'symlinks: followed, as perl does, but never round a loop' => sub {
+    plan skip_all => 'symlinks unsupported' if !eval { symlink '', ''; 1 };
+
+    # Each lib dir: Foo/Baz.pm, plus any files.  Outside, beside it: real/Bar.pm.
+    # Links relative to lib dir.
+    my @cases = (
+        {   name     => 'a symlinked .pm is a package',
+            links    => { 'Qux.pm' => '../real/Bar.pm' },
+            expected => [ 'Foo::', 'Foo::Baz', 'Qux' ],
+        },
+        {   name     => 'a symlinked dir is a namespace, with its packages',
+            links    => { 'Linked' => '../real' },
+            expected => [ 'Foo::', 'Foo::Baz', 'Linked::', 'Linked::Bar' ],
+        },
+        {   name     => 'two links to one dir are two namespaces, not a loop',
+            links    => { 'Linked' => '../real', 'Again' => '../real' },
+            expected => [ 'Again::', 'Again::Bar', 'Foo::', 'Foo::Baz', 'Linked::', 'Linked::Bar' ],
+        },
+        {   name     => 'a link to its own dir is not followed',
+            links    => { 'Foo/Self' => '.' },
+            expected => [ 'Foo::', 'Foo::Baz' ],
+        },
+        {   name     => 'a link to the lib dir is not followed',
+            links    => { 'Foo/Up' => '..' },
+            expected => [ 'Foo::', 'Foo::Baz' ],
+        },
+        {   name     => 'a link above the lib dir is followed, but not back into the lib dir',
+            links    => { 'Foo/Out' => '../..' },
+            expected => [ 'Foo::', 'Foo::Baz', 'Foo::Out::', 'Foo::Out::real::', 'Foo::Out::real::Bar' ],
+        },
+        {   name     => 'a ring of links through sibling dirs is followed once round, from each',
+            files    => [ 'Bar/Bar.pm', 'Qux/Qux.pm' ],
+            links    => { 'Foo/FooX' => '../Bar', 'Bar/BarX' => '../Qux', 'Qux/QuxX' => '../Foo' },
+            expected => [
+                qw(Bar:: Bar::Bar Bar::BarX:: Bar::BarX::Qux Bar::BarX::QuxX:: Bar::BarX::QuxX::Baz),
+                qw(Foo:: Foo::Baz Foo::FooX:: Foo::FooX::Bar Foo::FooX::BarX:: Foo::FooX::BarX::Qux),
+                qw(Qux:: Qux::Qux Qux::QuxX:: Qux::QuxX::Baz Qux::QuxX::FooX:: Qux::QuxX::FooX::Bar),
+            ],
+        },
+    );
+
+    plan @cases + 1;
+
+    for my $case (@cases) {
+        my $lib_dir = make_linked_lib_dir( $case->{links}, @{ $case->{files} // [] } );
+        my $lib     = App::perlc::LibEntry->new( lib_dir => $lib_dir );
+
+        is( [ pkgs_beneath($lib) ], $case->{expected}, $case->{name} );
+    }
+
+    my $looped = make_lib_dir();
+    $looped->child('A')->mkdir;
+    symlink '..', $looped->child( 'A', 'Up' );
+
+    is( App::perlc::LibEntry->new( lib_dir => $looped )->contains_package ? 1 : 0,
+        0, 'contains_package: no package round a loop' );
+};
+
 subtest find => sub {
     plan 9;
 
@@ -231,6 +289,34 @@ sub make_lib_dir {
     $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
 
     return $lib_dir;
+}
+
+# New lib dir, in own parent: lib/Foo/Baz.pm, @files; beside it real/Bar.pm.
+# $links: link path in lib => target.
+sub make_linked_lib_dir {
+    my ( $links, @files ) = @_;
+
+    my $root    = temp_dir('links');
+    my $lib_dir = $root->child('lib');
+
+    $root->child($_)->touchpath->spew_utf8("1;\n") for 'lib/Foo/Baz.pm', 'real/Bar.pm';
+    $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+
+    for my $link ( sort keys %$links ) {
+        symlink $links->{$link}, $lib_dir->child($link)
+            or die "Unable to link $link to $links->{$link}: $!";
+    }
+
+    return $lib_dir;
+}
+
+# pkg of every entry beneath $namespace, each namespace before what is in it
+sub pkgs_beneath {
+    my ($namespace) = @_;
+
+    my @pkgs = map { ( $_->pkg, $_->is_namespace ? pkgs_beneath($_) : () ) } $namespace->children;
+
+    return @pkgs;
 }
 
 # pkg of each entry $lib->find gives wanted, with %args

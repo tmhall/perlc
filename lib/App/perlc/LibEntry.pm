@@ -88,7 +88,8 @@ sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confus
     return $self->is_namespace ? $self->path->is_dir : $self->path->is_file;
 }
 
-# Entries directly in namespace, from files and dirs named as packages.
+# Entries directly in namespace: files and dirs named as packages.
+# Symlinks followed, as perl does; loop back to a dir above skipped.
 # Sorted by name, package before namespace of same name.
 sub children {
     my ( $self, %args ) = @_;
@@ -100,6 +101,14 @@ sub children {
 
     confess "children of package '@{[ $self->pkg ]}'" if $self->is_package;
 
+    # Real paths of this namespace's dir and each above it, to lib dir.
+    # Symlinked dir leading back to one is a loop: not followed.
+    my %is_open_dir = do {
+        my @names = split /::/, $self->name;
+
+        map { $self->lib_dir->child( @names[ 0 .. $_ - 1 ] )->realpath => 1 } 0 .. @names;
+    };
+
     my @children;
 
     for my $path ( $self->path->children ) {
@@ -108,6 +117,8 @@ sub children {
             = $path->is_file && $path->basename =~ /\A(\w+)\.pm\z/x ? $1
             : $path->is_dir  && $path->basename =~ /\A(\w+)\z/x     ? "$1::"
             :                                                         undef;
+
+        next if $path->is_dir && $is_open_dir{ $path->realpath };
 
         my $child = __PACKAGE__->new(
             lib_dir => $self->lib_dir,
@@ -154,7 +165,7 @@ sub contains_package {
 #   wanted:     each kept: packages first, then each namespace, then its contents
 #
 # Unlike File::Find: wanted never gets start namespace; callbacks get entry as
-# argument, not $_; cwd unchanged; symlinks followed, as children.
+# argument, not $_; cwd unchanged; symlinks followed, except loops.
 #
 #     $lib->find(
 #         convert    => sub { my ($entry) = @_; ...; return $converted },
