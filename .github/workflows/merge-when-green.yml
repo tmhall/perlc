@@ -42,7 +42,10 @@ jobs:
               gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body "$1"
           }
 
-          # Every other workflow run on the reviewed commit: name, status, conclusion
+          # Every other workflow run on the reviewed commit: name, status, conclusion.
+          # All must be finished on two polls in a row: the label also starts
+          # runs, which may not be listed yet on the first.
+          settled=0
           while :; do
               runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" \
                   --jq '.workflow_runs[] | select(.name != env.SELF) | [.name, .status, (.conclusion // "")] | @tsv')
@@ -58,7 +61,10 @@ jobs:
 
               # None yet: their runs may not have been created
               if [ -n "$runs" ] && [ -z "$pending" ]; then
-                  break
+                  settled=$((settled + 1))
+                  [ "$settled" -ge 2 ] && break
+              else
+                  settled=0
               fi
 
               sleep 30
