@@ -14,11 +14,12 @@ jobs:
     name: perl ${{ matrix.perl }}
     runs-on: ubuntu-latest
 
-    # A push cancels the tests of the commit before it.  A labeled run is in a
-    # group of its own, so nothing cancels it: merge-when-green would take a
-    # cancelled run on its commit for a failure.
+    # A push cancels the tests of the commit before it.  Each leg of a labeled
+    # run is in a group of its own, so nothing cancels it: merge-when-green
+    # would take a cancelled run on its commit for a failure.  Every group
+    # names the leg, or the legs of one run would cancel each other.
     concurrency:
-      group: ${{ github.event.action == 'labeled' && format('test-{0}', github.run_id) || format('test-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
+      group: ${{ github.event.action == 'labeled' && format('test-{0}-{1}', github.run_id, matrix.perl) || format('test-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
       cancel-in-progress: true
 
     strategy:
