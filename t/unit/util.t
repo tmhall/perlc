@@ -9,6 +9,7 @@ use Test2::V0;
 
 plan 8;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -41,40 +42,76 @@ subtest natural_sort_cmp => sub {
 
 subtest perl_file_to_pkg => sub {
     my @cases = (
-        [ 'Foo.pm',          'Foo',            'top level package' ],
-        [ 'Foo/Bar.pm',      'Foo::Bar',       'nested package' ],
-        [ './Foo/Bar.pm',    'Foo::Bar',       'leading ./ is removed' ],
-        [ 'Foo/Bar',         'Foo::Bar::',     'directory becomes a namespace' ],
-        [ 'Foo/Bar/',        'Foo::Bar::',     'directory with a trailing slash' ],
-        [ 'Foo/Bar//',       'Foo::Bar::',     'repeated trailing slashes' ],
-        [ './Foo',           'Foo::',          'top level directory from find' ],
-        [ '.',               '',               'the repository itself' ],
-        [ './',              '',               'the repository itself with a slash' ],
-        [ 'Foo/Bar/Baz2.pm', 'Foo::Bar::Baz2', 'digits in the name' ],
+        {   test_name    => 'top level package',
+            file         => 'Foo.pm',
+            expected_pkg => 'Foo',
+        },
+        {   test_name    => 'nested package',
+            file         => 'Foo/Bar.pm',
+            expected_pkg => 'Foo::Bar',
+        },
+        {   test_name    => 'leading ./ is removed',
+            file         => './Foo/Bar.pm',
+            expected_pkg => 'Foo::Bar',
+        },
+        {   test_name    => 'directory becomes a namespace',
+            file         => 'Foo/Bar',
+            expected_pkg => 'Foo::Bar::',
+        },
+        {   test_name    => 'directory with a trailing slash',
+            file         => 'Foo/Bar/',
+            expected_pkg => 'Foo::Bar::',
+        },
+        {   test_name    => 'repeated trailing slashes',
+            file         => 'Foo/Bar//',
+            expected_pkg => 'Foo::Bar::',
+        },
+        {   test_name    => 'top level directory from find',
+            file         => './Foo',
+            expected_pkg => 'Foo::',
+        },
+        {   test_name    => 'the repository itself',
+            file         => '.',
+            expected_pkg => '',
+        },
+        {   test_name    => 'the repository itself with a slash',
+            file         => './',
+            expected_pkg => '',
+        },
+        {   test_name    => 'digits in the name',
+            file         => 'Foo/Bar/Baz2.pm',
+            expected_pkg => 'Foo::Bar::Baz2',
+        },
     );
 
     plan scalar @cases;
 
-    for my $case (@cases) {
-        my ( $file, $pkg, $name ) = @$case;
-        is( perl_file_to_pkg($file), $pkg, "$name: $file" );
-    }
+    is_perl_file_to_pkg(%$_) for @cases;
 };
 
 subtest perl_pkg_to_file => sub {
     my @cases = (
-        [ 'Foo',        'Foo.pm',     'top level package' ],
-        [ 'Foo::Bar',   'Foo/Bar.pm', 'nested package' ],
-        [ 'Foo::Bar::', 'Foo/Bar',    'namespace becomes a directory' ],
-        [ 'Foo::',      'Foo',        'top level namespace' ],
+        {   test_name     => 'top level package',
+            pkg           => 'Foo',
+            expected_file => 'Foo.pm',
+        },
+        {   test_name     => 'nested package',
+            pkg           => 'Foo::Bar',
+            expected_file => 'Foo/Bar.pm',
+        },
+        {   test_name     => 'namespace becomes a directory',
+            pkg           => 'Foo::Bar::',
+            expected_file => 'Foo/Bar',
+        },
+        {   test_name     => 'top level namespace',
+            pkg           => 'Foo::',
+            expected_file => 'Foo',
+        },
     );
 
     plan scalar @cases;
 
-    for my $case (@cases) {
-        my ( $pkg, $file, $name ) = @$case;
-        is( perl_pkg_to_file($pkg), $file, "$name: $pkg" );
-    }
+    is_perl_pkg_to_file(%$_) for @cases;
 };
 
 subtest 'round trips' => sub {
@@ -94,26 +131,71 @@ subtest 'round trips' => sub {
 
 subtest lib_root_for_module => sub {
     my @cases = (
-        [ 'lib/Foo.pm',          "package Foo;\n",                       'lib',      'top level package' ],
-        [ 'lib/Foo/Bar.pm',      "package Foo::Bar;\n",                  'lib',      'nested package' ],
-        [ 'perl/lib/Foo/Bar.pm', "package Foo::Bar;\n",                  'perl/lib', 'nested lib directory' ],
-        [ 'Foo/Bar.pm',          "package Foo::Bar;\n",                  '.',        'the file is the package file' ],
-        [ 'lib/Foo.pm',          "package Foo 1.002;\n",                 'lib',      'package with a version' ],
-        [ 'lib/Foo.pm',          "package Foo {\n}\n",                   'lib',      'package block' ],
-        [ 'lib/Foo.pm',          "  package Foo;\n",                     'lib',      'indented package' ],
-        [ 'lib/Foo.pm',          "package Foo::Helper;\npackage Foo;\n", 'lib',      'the package matching the path' ],
-        [ 'lib/Foo.pm',          "package Bar;\n",                       undef,      'no package matches the path' ],
-        [ 'lib/Foo.pm',          "1;\n",                                 undef,      'no package' ],
-        [ 'lib/XFoo.pm',         "package Foo;\n",                       undef,      'only whole path components match' ],
-        [ 'lib/Foo.pm',          "# package Foo;\n",                     undef,      'a comment is not a package' ],
+        {   test_name     => 'top level package',
+            file          => 'lib/Foo.pm',
+            content       => "package Foo;\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'nested package',
+            file          => 'lib/Foo/Bar.pm',
+            content       => "package Foo::Bar;\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'nested lib directory',
+            file          => 'perl/lib/Foo/Bar.pm',
+            content       => "package Foo::Bar;\n",
+            expected_root => 'perl/lib',
+        },
+        {   test_name     => 'the file is the package file',
+            file          => 'Foo/Bar.pm',
+            content       => "package Foo::Bar;\n",
+            expected_root => '.',
+        },
+        {   test_name     => 'package with a version',
+            file          => 'lib/Foo.pm',
+            content       => "package Foo 1.002;\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'package block',
+            file          => 'lib/Foo.pm',
+            content       => "package Foo {\n}\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'indented package',
+            file          => 'lib/Foo.pm',
+            content       => "  package Foo;\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'the package matching the path',
+            file          => 'lib/Foo.pm',
+            content       => "package Foo::Helper;\npackage Foo;\n",
+            expected_root => 'lib',
+        },
+        {   test_name     => 'no package matches the path',
+            file          => 'lib/Foo.pm',
+            content       => "package Bar;\n",
+            expected_root => undef,
+        },
+        {   test_name     => 'no package',
+            file          => 'lib/Foo.pm',
+            content       => "1;\n",
+            expected_root => undef,
+        },
+        {   test_name     => 'only whole path components match',
+            file          => 'lib/XFoo.pm',
+            content       => "package Foo;\n",
+            expected_root => undef,
+        },
+        {   test_name     => 'a comment is not a package',
+            file          => 'lib/Foo.pm',
+            content       => "# package Foo;\n",
+            expected_root => undef,
+        },
     );
 
     plan scalar @cases;
 
-    for my $case (@cases) {
-        my ( $file, $content, $root, $name ) = @$case;
-        is( lib_root_for_module( $file, $content ), $root, "$name: $file" );
-    }
+    is_lib_root_for_module(%$_) for @cases;
 };
 
 subtest shell_quote => sub {
@@ -260,6 +342,54 @@ subtest lib_dirs_sharing_namespaces => sub {
         'other parameters die'
     );
 };
+
+# One test: perl_file_to_pkg of file is expected_pkg
+sub is_perl_file_to_pkg {
+    my %args = @_;
+
+    my $test_name    = delete $args{test_name}    // confess 'test_name is required';
+    my $file         = delete $args{file}         // confess 'file is required';
+    my $expected_pkg = delete $args{expected_pkg} // confess 'expected_pkg is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    is( perl_file_to_pkg($file), $expected_pkg, "$test_name: $file" );
+
+    return;
+}
+
+# One test: perl_pkg_to_file of pkg is expected_file
+sub is_perl_pkg_to_file {
+    my %args = @_;
+
+    my $test_name     = delete $args{test_name}     // confess 'test_name is required';
+    my $pkg           = delete $args{pkg}           // confess 'pkg is required';
+    my $expected_file = delete $args{expected_file} // confess 'expected_file is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    is( perl_pkg_to_file($pkg), $expected_file, "$test_name: $pkg" );
+
+    return;
+}
+
+# One test: lib_root_for_module of file and content is expected_root, undef for none
+sub is_lib_root_for_module {
+    my %args = @_;
+
+    my $test_name = delete $args{test_name} // confess 'test_name is required';
+    my $file      = delete $args{file}      // confess 'file is required';
+    my $content   = delete $args{content}   // confess 'content is required';
+
+    confess 'expected_root is required' if !exists $args{expected_root};
+    my $expected_root = delete $args{expected_root};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    is( lib_root_for_module( $file, $content ), $expected_root, "$test_name: $file" );
+
+    return;
+}
 
 # A new lib dir holding @files, each a module
 sub lib_dir_with {

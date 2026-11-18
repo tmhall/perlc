@@ -9,6 +9,7 @@ use Test2::V0;
 
 plan 7;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -87,21 +88,35 @@ subtest exists => sub {
     my $lib_dir = make_lib_dir( 'Foo.pm', 'Bar/Baz.pm' );
 
     my @cases = (
-        [ '',         1, 'the lib dir' ],
-        [ 'Foo',      1, 'a package with its .pm' ],
-        [ 'Bar::',    1, 'a namespace with its dir' ],
-        [ 'Bar',      0, 'a package without its .pm' ],
-        [ 'Foo::',    0, 'a namespace without its dir' ],
-        [ 'Bar::Baz', 1, 'a package in a namespace' ],
+        {   test_name       => 'the lib dir',
+            pkg             => '',
+            expected_exists => 1,
+        },
+        {   test_name       => 'a package with its .pm',
+            pkg             => 'Foo',
+            expected_exists => 1,
+        },
+        {   test_name       => 'a namespace with its dir',
+            pkg             => 'Bar::',
+            expected_exists => 1,
+        },
+        {   test_name       => 'a package without its .pm',
+            pkg             => 'Bar',
+            expected_exists => 0,
+        },
+        {   test_name       => 'a namespace without its dir',
+            pkg             => 'Foo::',
+            expected_exists => 0,
+        },
+        {   test_name       => 'a package in a namespace',
+            pkg             => 'Bar::Baz',
+            expected_exists => 1,
+        },
     );
 
     plan scalar @cases;
 
-    for my $case (@cases) {
-        my ( $pkg, $exists, $name ) = @$case;
-
-        is( App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg )->exists ? 1 : 0, $exists, $name );
-    }
+    is_exists( lib_dir => $lib_dir, %$_ ) for @cases;
 };
 
 subtest children => sub {
@@ -138,22 +153,31 @@ subtest children => sub {
 
 subtest contains_package => sub {
     my @cases = (
-        [ ['Foo.pm'],                       1, 'a package of its own' ],
-        [ ['Foo/Bar/Baz.pm'],               1, 'one deep beneath it' ],
-        [ [ 'notes.txt', 'Foo/notes.txt' ], 0, 'only other files' ],
-        [ ['not-a-package/X.pm'],           0, 'a .pm only beneath a dir not named as a package' ],
-        [ [],                               0, 'nothing' ],
+        {   test_name                 => 'a package of its own',
+            files                     => ['Foo.pm'],
+            expected_contains_package => 1,
+        },
+        {   test_name                 => 'one deep beneath it',
+            files                     => ['Foo/Bar/Baz.pm'],
+            expected_contains_package => 1,
+        },
+        {   test_name                 => 'only other files',
+            files                     => [ 'notes.txt', 'Foo/notes.txt' ],
+            expected_contains_package => 0,
+        },
+        {   test_name                 => 'a .pm only beneath a dir not named as a package',
+            files                     => ['not-a-package/X.pm'],
+            expected_contains_package => 0,
+        },
+        {   test_name                 => 'nothing',
+            files                     => [],
+            expected_contains_package => 0,
+        },
     );
 
     plan @cases + 1;
 
-    for my $case (@cases) {
-        my ( $files, $contains, $name ) = @$case;
-
-        my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files) );
-
-        is( $lib->contains_package ? 1 : 0, $contains, $name );
-    }
+    is_contains_package(%$_) for @cases;
 
     my $lib_dir   = make_lib_dir('Foo.pm');
     my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->contains_package };
@@ -279,6 +303,39 @@ subtest find => sub {
     };
     like( $package, qr/\Afind in package 'Foo' at /, 'a package has nothing beneath it, so finding dies' );
 };
+
+# One test: entry for pkg in lib_dir exists, or not
+sub is_exists {
+    my %args = @_;
+
+    my $test_name       = delete $args{test_name}       // confess 'test_name is required';
+    my $lib_dir         = delete $args{lib_dir}         // confess 'lib_dir is required';
+    my $pkg             = delete $args{pkg}             // confess 'pkg is required';
+    my $expected_exists = delete $args{expected_exists} // confess 'expected_exists is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    is( App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg )->exists ? 1 : 0, $expected_exists, $test_name );
+
+    return;
+}
+
+# One test: lib dir holding files contains a package, or not
+sub is_contains_package {
+    my %args = @_;
+
+    my $test_name                 = delete $args{test_name}                 // confess 'test_name is required';
+    my $files                     = delete $args{files}                     // confess 'files is required';
+    my $expected_contains_package = delete $args{expected_contains_package} // confess 'expected_contains_package is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files) );
+
+    is( $lib->contains_package ? 1 : 0, $expected_contains_package, $test_name );
+
+    return;
+}
 
 # A new lib dir holding @files
 sub make_lib_dir {
