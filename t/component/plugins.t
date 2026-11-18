@@ -26,9 +26,9 @@ my $repo = make_repo(
     }
 );
 
-# Repo's top-level entries, as File::Find gives them to on_filter
+# Repo's top-level entries, as LibEntry->find gives them to on_filter
 sub top_level {
-    return map { App::perlc::RelativeFile->new( option => 'find', value => "./$_" ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
+    return map { App::perlc::RelativeFile->new( file => $_ ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
 }
 
 sub ordered {
@@ -63,7 +63,7 @@ subtest IsolatedNamespace => sub {
     is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace sorts last' );
 
     my $plugin = $perlc->instance_for_plugin->{'App::perlc::Plugin::IsolatedNamespace'};
-    my $qa     = App::perlc::RelativeFile->new( option => 'namespace', value => 'QA::' );
+    my $qa     = App::perlc::RelativeFile->new( pkg => 'QA::' );
 
     ok( lives { $plugin->on_namespace_start($qa) }, 'nothing loaded yet' );
 
