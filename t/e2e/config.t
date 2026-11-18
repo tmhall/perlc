@@ -65,7 +65,7 @@ subtest 'bare --config-add creates the .perlcrc' => sub {
     my $result = run_perlc( '--repository', $repo, '--config-add' );
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
-    ok( App::perlc::Perlcrc->is_in_dir($repo), 'the directory is now a repository' );
+    ok( App::perlc::Perlcrc->new( dir => $repo )->path->exists, 'the directory is now a repository' );
     is( $repo->child('.perlcrc')->slurp_utf8,
         "$HEADER---\nnamespaces:\n  - Foo\n",
         'with only the header and namespaces in the .perlcrc'

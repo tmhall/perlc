@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 4;
+plan 5;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -21,8 +21,8 @@ subtest 'two loaded side by side' => sub {
     my $one = make_dir("default_cli:\n  ignore:\n    - 'One::'\n");
     my $two = make_dir("default_cli:\n  ignore:\n    - 'Two::'\n");
 
-    my $perlcrc_one = App::perlc::Perlcrc->load($one);
-    my $perlcrc_two = App::perlc::Perlcrc->load($two);
+    my $perlcrc_one = App::perlc::Perlcrc->new( dir => $one )->load;
+    my $perlcrc_two = App::perlc::Perlcrc->new( dir => $two )->load;
 
     is( $perlcrc_one->default_cli->TO_HASH, { ignore => ['One::'] },            'the first has its own defaults' );
     is( $perlcrc_two->default_cli->TO_HASH, { ignore => ['Two::'] },            'and the second its own' );
@@ -30,12 +30,27 @@ subtest 'two loaded side by side' => sub {
     is( $perlcrc_two->path->stringify,      $two->child('.perlcrc')->stringify, 'and the second at its own' );
 };
 
+subtest 'created for a directory, then loaded' => sub {
+    plan 3;
+
+    my $dir = make_dir("default_cli:\n  ignore:\n    - 'Saved::'\n");
+
+    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
+
+    is( $perlcrc->path->stringify, $dir->child('.perlcrc')->stringify, "is at its directory's path before loading" );
+    is( $perlcrc->TO_HASH,         {},                                 'and holds nothing saved until loaded' );
+
+    $perlcrc->load;
+
+    is( $perlcrc->default_cli->TO_HASH, { ignore => ['Saved::'] }, 'loading fills in what the file saves' );
+};
+
 subtest 'a directory without a .perlcrc' => sub {
     plan 2;
 
     my $dir = temp_dir('none');
 
-    my $perlcrc = App::perlc::Perlcrc->load($dir);
+    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir )->load;
 
     is( $perlcrc->TO_HASH, {}, 'loads with nothing saved' );
     ok( !$perlcrc->path->exists, 'and loading creates no file' );
@@ -47,10 +62,12 @@ subtest 'save' => sub {
     my $empty = temp_dir('empty');
     my $other = make_dir("default_cli:\n  ignore:\n    - 'Other::'\n");
 
-    App::perlc::Perlcrc->load($empty)->save;
+    App::perlc::Perlcrc->new( dir => $empty )->load->save;
 
     is( $empty->child('.perlcrc')->slurp_utf8, App::perlc::Perlcrc->HEADER, 'writes to the directory it was loaded from' );
-    is( App::perlc::Perlcrc->load($other)->default_cli->TO_HASH, { ignore => ['Other::'] }, 'and not to another' );
+    my $other_perlcrc = App::perlc::Perlcrc->new( dir => $other )->load;
+
+    is( $other_perlcrc->default_cli->TO_HASH, { ignore => ['Other::'] }, 'and not to another' );
 };
 
 subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => sub {
@@ -87,7 +104,10 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
     for my $case (@cases) {
         my $dir = make_dir( $case->{content} );
 
-        is( dies { App::perlc::Perlcrc->load($dir) }, "@{[ $dir->child('.perlcrc') ]} $case->{expected}\n", $case->{name} );
+        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load },
+            "@{[ $dir->child('.perlcrc') ]} $case->{expected}\n",
+            $case->{name}
+          );
     }
 };
 
