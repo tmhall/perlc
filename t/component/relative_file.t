@@ -7,6 +7,7 @@ use Test2::V0;
 
 plan 5;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -31,134 +32,236 @@ my $repository_path = $repo->absolute;
 new_perlc($repo);
 
 subtest 'new([invalid args])' => sub {
-    my @cases = (    #
-        [ [],                                 'value, file or pkg is required' ],
-        [ [ pkg => undef ],                   'value, file or pkg is required' ],
-        [ [ value => 'Foo' ],                 'option is required with value' ],
-        [ [ value => 'Foo', pkg => 'Foo' ],   'only one of value, file and pkg may be given, got: value, pkg' ],
-        [ [ file => 'Foo.pm', pkg => 'Foo' ], 'only one of value, file and pkg may be given, got: file, pkg' ],
+    my @cases = (
+        {   args             => [],
+            expected_message => 'value, file or pkg is required',
+        },
+        {   args             => [ pkg => undef ],
+            expected_message => 'value, file or pkg is required',
+        },
+        {   args             => [ value => 'Foo' ],
+            expected_message => 'option is required with value',
+        },
+        {   args             => [ value => 'Foo', pkg => 'Foo' ],
+            expected_message => 'only one of value, file and pkg may be given, got: value, pkg',
+        },
+        {   args             => [ file => 'Foo.pm', pkg => 'Foo' ],
+            expected_message => 'only one of value, file and pkg may be given, got: file, pkg',
+        },
     );
 
     plan scalar @cases;
 
-    for my $case (@cases) {
-        my ( $args, $expected_message ) = @$case;
-
-        confesses_like( $args, $expected_message );
-    }
+    confesses_like(%$_) for @cases;
 };
 
 subtest 'new(value => ?, ...)' => sub {
     my @cases = (
+        {   args                  => [ option => '--test', value => 'Foo' ],
+            expected_pkg          => 'Foo',
+            expected_file         => 'Foo.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Foo.pm',
+        },
+        {   args                  => [ option => '--test', value => 'Foo::Bar' ],
+            expected_pkg          => 'Foo::Bar',
+            expected_file         => 'Foo/Bar.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Bar.pm',
+        },
+        {   args                  => [ option => '--test', value => 'Foo::' ],
+            expected_pkg          => 'Foo::',
+            expected_file         => 'Foo',
+            expected_is_namespace => T(),
+            expected_basename     => 'Foo',
+        },
+        {   args                  => [ option => '--test', value => 'Foo::Baz::' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
+        {   args                  => [ option => '--test', value => 'Foo.pm' ],
+            expected_pkg          => 'Foo',
+            expected_file         => 'Foo.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Foo.pm',
+        },
+        {   args                  => [ option => '--test', value => 'Foo/Bar.pm' ],
+            expected_pkg          => 'Foo::Bar',
+            expected_file         => 'Foo/Bar.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Bar.pm',
+        },
+        {   args                  => [ option => '--test', value => 'Foo/' ],
+            expected_pkg          => 'Foo::',
+            expected_file         => 'Foo',
+            expected_is_namespace => T(),
+            expected_basename     => 'Foo',
+        },
+        {   args                  => [ option => '--test', value => 'Foo/Baz' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
+        {   args                  => [ option => '--test', value => './Foo/Baz/' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
 
-        # value         pkg           file          is_namespace basename
-        [ 'Foo',        'Foo',        'Foo.pm',     F(), 'Foo.pm' ],
-        [ 'Foo::Bar',   'Foo::Bar',   'Foo/Bar.pm', F(), 'Bar.pm' ],
-        [ 'Foo::',      'Foo::',      'Foo',        T(), 'Foo' ],
-        [ 'Foo::Baz::', 'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
-        [ 'Foo.pm',     'Foo',        'Foo.pm',     F(), 'Foo.pm' ],
-        [ 'Foo/Bar.pm', 'Foo::Bar',   'Foo/Bar.pm', F(), 'Bar.pm' ],
-        [ 'Foo/',       'Foo::',      'Foo',        T(), 'Foo' ],
-        [ 'Foo/Baz',    'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
-        [ './Foo/Baz/', 'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
+        # is_namespace makes a package a namespace
+        {   args                  => [ option => '--test', value => 'Foo::Baz', is_namespace => 1 ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
+        {   args                  => [ option => '--test', value => 'Foo/Baz', is_namespace => 1 ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
     );
 
     # A bad value is the user's: usage error naming the option, from bin/perlc
     my @error_cases = (
-        [ [ '--ignore',             'Nope' ],        "--ignore Nope does not match anything in $repository_path" ],
-        [ [ '--ignore',             '/etc/Foo.pm' ], '--ignore path must be relative to the repository: /etc/Foo.pm' ],
-        [ [ '--ignore',             '../Foo.pm' ],   '--ignore path must be relative to the repository: ../Foo.pm' ],
-        [ [ '--isolated-namespace', 'Foo.pm' ],      '--isolated-namespace Foo.pm must be a namespace or directory, not a file' ],
+        {   argv             => [ '--ignore', 'Nope' ],
+            expected_message => "--ignore Nope does not match anything in $repository_path",
+        },
+        {   argv             => [ '--ignore', '/etc/Foo.pm' ],
+            expected_message => '--ignore path must be relative to the repository: /etc/Foo.pm',
+        },
+        {   argv             => [ '--ignore', '../Foo.pm' ],
+            expected_message => '--ignore path must be relative to the repository: ../Foo.pm',
+        },
+        {   argv             => [ '--isolated-namespace', 'Foo.pm' ],
+            expected_message => '--isolated-namespace Foo.pm must be a namespace or directory, not a file',
+        },
     );
 
-    plan @cases + 2 + 2 * @error_cases;
+    plan @cases + 2 * @error_cases;
 
-    for my $case (@cases) {
-        my ( $value, @expected ) = @$case;
+    is_relative_file(%$_) for @cases;
 
-        is_relative_file( [ option => '--test', value => $value ], @expected );
-    }
+    for my $error_case (@error_cases) {
+        my $argv             = $error_case->{argv};
+        my $expected_message = $error_case->{expected_message};
 
-    # is_namespace makes a package a namespace
-    is( App::perlc::RelativeFile->new( option => '--test', value => 'Foo::Baz', is_namespace => 1 )->pkg,
-        'Foo::Baz::', 'is_namespace: package' );
-    is( App::perlc::RelativeFile->new( option => '--test', value => 'Foo/Baz', is_namespace => 1 )->pkg,
-        'Foo::Baz::', 'is_namespace: path' );
+        my $result = run_perlc( '--repository', $repo, @$argv );
 
-    for my $case (@error_cases) {
-        my ( $args, $expected_message ) = @$case;
-
-        my $result = run_perlc( '--repository', $repo, @$args );
-
-        is( $result->{exit}, 2, "@$args: usage exit" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E\nUsage:/x, "@$args: names the option" );
+        is( $result->{exit}, 2, "@$argv: usage exit" );
+        like( $result->{stderr}, qr/\A\Q$expected_message\E\nUsage:/x, "@$argv: names the option" );
     }
 };
 
 subtest 'new(file => ?)' => sub {
     my @cases = (
-
-        # file          pkg           file          is_namespace basename
-        [ 'Foo.pm',     'Foo',        'Foo.pm',     F(), 'Foo.pm' ],
-        [ 'Foo/Bar.pm', 'Foo::Bar',   'Foo/Bar.pm', F(), 'Bar.pm' ],
-        [ 'Foo',        'Foo::',      'Foo',        T(), 'Foo' ],
-        [ 'Foo/Baz',    'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
-        [ './Foo.pm',   'Foo',        'Foo.pm',     F(), 'Foo.pm' ],
-        [ './Foo/Baz/', 'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
+        {   args                  => [ file => 'Foo.pm' ],
+            expected_pkg          => 'Foo',
+            expected_file         => 'Foo.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Foo.pm',
+        },
+        {   args                  => [ file => 'Foo/Bar.pm' ],
+            expected_pkg          => 'Foo::Bar',
+            expected_file         => 'Foo/Bar.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Bar.pm',
+        },
+        {   args                  => [ file => 'Foo' ],
+            expected_pkg          => 'Foo::',
+            expected_file         => 'Foo',
+            expected_is_namespace => T(),
+            expected_basename     => 'Foo',
+        },
+        {   args                  => [ file => 'Foo/Baz' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
+        {   args                  => [ file => './Foo.pm' ],
+            expected_pkg          => 'Foo',
+            expected_file         => 'Foo.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Foo.pm',
+        },
+        {   args                  => [ file => './Foo/Baz/' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
     );
 
     # A bad file is perlc's own: confesses
     my @error_cases = (
-        [ 'Nope.pm',     "pkg Nope (file Nope.pm) does not match anything in $repository_path" ],
-        [ 'Foo/Bar',     "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path" ],
-        [ '/etc/Foo.pm', "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $repository_path" ],
+        {   args             => [ file => 'Nope.pm' ],
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+        },
+        {   args             => [ file => 'Foo/Bar' ],
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+        },
+        {   args             => [ file => '/etc/Foo.pm' ],
+            expected_message => "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $repository_path",
+        },
     );
 
     plan @cases + @error_cases;
 
-    for my $case (@cases) {
-        my ( $file, @expected ) = @$case;
-
-        is_relative_file( [ file => $file ], @expected );
-    }
-
-    for my $case (@error_cases) {
-        my ( $file, $expected_message ) = @$case;
-
-        confesses_like( [ file => $file ], $expected_message );
-    }
+    is_relative_file(%$_) for @cases;
+    confesses_like(%$_)   for @error_cases;
 };
 
 subtest 'new(pkg => ?)' => sub {
     my @cases = (
-
-        # pkg           pkg           file          is_namespace basename
-        [ 'Foo',        'Foo',        'Foo.pm',     F(), 'Foo.pm' ],
-        [ 'Foo::Bar',   'Foo::Bar',   'Foo/Bar.pm', F(), 'Bar.pm' ],
-        [ 'Foo::',      'Foo::',      'Foo',        T(), 'Foo' ],
-        [ 'Foo::Baz::', 'Foo::Baz::', 'Foo/Baz',    T(), 'Baz' ],
+        {   args                  => [ pkg => 'Foo' ],
+            expected_pkg          => 'Foo',
+            expected_file         => 'Foo.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Foo.pm',
+        },
+        {   args                  => [ pkg => 'Foo::Bar' ],
+            expected_pkg          => 'Foo::Bar',
+            expected_file         => 'Foo/Bar.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Bar.pm',
+        },
+        {   args                  => [ pkg => 'Foo::' ],
+            expected_pkg          => 'Foo::',
+            expected_file         => 'Foo',
+            expected_is_namespace => T(),
+            expected_basename     => 'Foo',
+        },
+        {   args                  => [ pkg => 'Foo::Baz::' ],
+            expected_pkg          => 'Foo::Baz::',
+            expected_file         => 'Foo/Baz',
+            expected_is_namespace => T(),
+            expected_basename     => 'Baz',
+        },
     );
 
     # A bad pkg is perlc's own: confesses
     my @error_cases = (
-        [ 'Nope',       "pkg Nope (file Nope.pm) does not match anything in $repository_path" ],
-        [ 'Foo::Bar::', "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path" ],
-        [ 'Foo-Bar',    "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $repository_path" ],
+        {   args             => [ pkg => 'Nope' ],
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+        },
+        {   args             => [ pkg => 'Foo::Bar::' ],
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+        },
+        {   args             => [ pkg => 'Foo-Bar' ],
+            expected_message => "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $repository_path",
+        },
     );
 
     plan @cases + @error_cases;
 
-    for my $case (@cases) {
-        my ( $pkg, @expected ) = @$case;
-
-        is_relative_file( [ pkg => $pkg ], @expected );
-    }
-
-    for my $case (@error_cases) {
-        my ( $pkg, $expected_message ) = @$case;
-
-        confesses_like( [ pkg => $pkg ], $expected_message );
-    }
+    is_relative_file(%$_) for @cases;
+    confesses_like(%$_)   for @error_cases;
 };
 
 subtest 'is_valid_pkg' => sub {
@@ -168,27 +271,40 @@ subtest 'is_valid_pkg' => sub {
     ok( App::perlc::RelativeFile->new( pkg => 'Foo::' )->is_valid_pkg,    'namespace' );
 };
 
-# One test: RelativeFile from @$args has these, and exists
+# One test: RelativeFile from args has the expected values, and exists
 sub is_relative_file {
-    my ( $args, $pkg, $file, $is_namespace, $basename ) = @_;
+    my %args = @_;
+
+    my $args                  = delete $args{args}                  // confess 'args is required';
+    my $expected_pkg          = delete $args{expected_pkg}          // confess 'expected_pkg is required';
+    my $expected_file         = delete $args{expected_file}         // confess 'expected_file is required';
+    my $expected_is_namespace = delete $args{expected_is_namespace} // confess 'expected_is_namespace is required';
+    my $expected_basename     = delete $args{expected_basename}     // confess 'expected_basename is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     is( App::perlc::RelativeFile->new(@$args),
         object {
-            call pkg          => $pkg;
-            call file         => $file;
-            call is_namespace => $is_namespace;
-            call basename     => $basename;
+            call pkg          => $expected_pkg;
+            call file         => $expected_file;
+            call is_namespace => $expected_is_namespace;
+            call basename     => $expected_basename;
             call exists       => T();
         },
-        "@$args",
+        "new(@$args)",
       );
 
     return;
 }
 
-# One test: RelativeFile from @$args confesses $expected_message, first line only
+# One test: RelativeFile from args confesses expected_message, first line only
 sub confesses_like {
-    my ( $args, $expected_message ) = @_;
+    my %args = @_;
+
+    my $args             = delete $args{args}             // confess 'args is required';
+    my $expected_message = delete $args{expected_message} // confess 'expected_message is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $error     = dies { App::perlc::RelativeFile->new(@$args) };
     my ($message) = split /\n/, $error // '';
