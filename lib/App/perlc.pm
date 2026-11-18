@@ -260,7 +260,7 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         return 1;
     }
 
-    my ( $git_root, @cwd_repos ) = $self->search_cwd;
+    my ( $cwd_git_root, @cwd_repos ) = $self->search_cwd;
     my @inc_repos = $self->get_inc_repos( cwd_repos => \@cwd_repos );
 
     my $error_determining_repo;
@@ -269,9 +269,9 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
     if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
         my $cwd_repo_list = join '', map {"    $_\n"} @cwd_repos;
 
-        if ($git_root) {
+        if ($cwd_git_root) {
             $error_determining_repo
-                = "No lib directory holds most of the modules in the git repository at $git_root:\n"
+                = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_repo_list
                 . 'Choose one with --repository, and save it with --config-add.';
         } else {
@@ -285,14 +285,14 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         my $repo_path = $cwd_repos[0];
 
         # Found from git's modules, not yet saved in .perlcrc
-        my $is_unsaved = $git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
+        my $is_unsaved = $cwd_git_root && !App::perlc::Perlcrc->is_in_dir($repo_path) && !$self->cli_initial->config_add;
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
         my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $repo_path, among => \@inc_repos );
 
         # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved ? "the modules in the git repository at $git_root"               : 'the cwd';
+        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"           : 'the cwd';
         my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
 
         if (@copies) {
@@ -309,10 +309,10 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         $self->repository_path($repo_path);
         return 1;
 
-    } elsif ($git_root) {
+    } elsif ($cwd_git_root) {
         # @INC not searched: cwd is in a repo, other than any there
         $error_determining_repo
-            = "Found no lib directory from the modules in the git repository at $git_root.\n"
+            = "Found no lib directory from the modules in the git repository at $cwd_git_root.\n"
             . 'Choose the lib directory with --repository.';
 
     } elsif ( @inc_repos > 1 ) {
@@ -346,15 +346,15 @@ sub search_cwd {
 
     $dir = path( $dir // Path::Tiny->cwd )->absolute;
 
-    my ( $git_root, @cwd_repos );
+    my ( $cwd_git_root, @cwd_repos );
 
     while (1) {
         @cwd_repos = sort grep { App::perlc::Perlcrc->is_in_dir($_) } $dir->children;
         last if @cwd_repos;
 
         if ( App::perlc::Git->is_root($dir) ) {
-            $git_root  = $dir;
-            @cwd_repos = App::perlc::Git->new( root => $dir )->lib_dirs;
+            $cwd_git_root = $dir;
+            @cwd_repos    = App::perlc::Git->new( root => $dir )->lib_dirs;
             last;
         }
 
@@ -363,7 +363,7 @@ sub search_cwd {
         $dir = $dir->parent;
     }
 
-    return ( $git_root, @cwd_repos );
+    return ( $cwd_git_root, @cwd_repos );
 }
 
 # @INC dirs with a well-formed .perlcrc saving the namespaces there; others ignored
