@@ -296,10 +296,11 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
 
         if (@copies) {
+            my $inc_copies = join "\n           ", @copies;
+
             warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
                 . "    cwd:   $repo_path\n"
-                . "    \@INC:  "
-                . join( "\n           ", @copies ) . "\n"
+                . "    \@INC:  $inc_copies\n"
                 . "A module missing from the cwd's copy may load from the one in \@INC.\n"
                 . "$to_save\n";
         } elsif ($is_unsaved) {
