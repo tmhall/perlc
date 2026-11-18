@@ -74,7 +74,9 @@ test2_add_callback_exit(
         my $is_failing = $$new_exit || !$ctx->hub->is_passing;
         return if !$is_failing && !$ENV{PERL_TEST_TEMPDIR_TINY_NOCLEANUP};
 
-        $ctx->diag("Test files kept in $TEST_TMP_DIR");
+        my $removal = $ENV{PERL_TEST_TEMPDIR_TINY_NOCLEANUP} ? '' : ', removed once it passes';
+
+        $ctx->diag("Test files kept in $TEST_TMP_DIR$removal");
 
         return;
     }
@@ -84,6 +86,9 @@ test2_add_callback_exit(
 # named for test file and $label, kept on failure for examining.  git stopped
 # searching above the test file's dir, so a dir without .git isn't taken as in
 # perlc's checkout.
+#
+# Kept dir holding a symlink loop breaks perl Makefile.PL: its manifest check
+# dies walking it.  Gone once the test passes, or rm -rf tmp.
 #
 #     my $dir = temp_dir('outer');
 sub temp_dir {
