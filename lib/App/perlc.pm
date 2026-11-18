@@ -238,7 +238,7 @@ sub process_configuration {
     return;
 }
 
-sub determine_repository {
+sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch per way the lib directory is found
     my $self = shift;
 
     # Given by generated test script, which already determined it
@@ -267,14 +267,19 @@ sub determine_repository {
 
     # One branch per way repo is found, in order of preference
     if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
-        $error_determining_repo
-            = $git_root
-            ? "No lib directory holds most of the modules in the git repository at $git_root:\n"
-            . join( '', map {"    $_\n"} @cwd_repos )
-            . 'Choose one with --repository, and save it with --config-add.'
-            : "Found several lib directories with a .perlcrc from the cwd:\n"
-            . join( '', map {"    $_\n"} @cwd_repos )
-            . 'Choose one with --repository.';
+        my $cwd_repo_list = join '', map {"    $_\n"} @cwd_repos;
+
+        if ($git_root) {
+            $error_determining_repo
+                = "No lib directory holds most of the modules in the git repository at $git_root:\n"
+                . $cwd_repo_list
+                . 'Choose one with --repository, and save it with --config-add.';
+        } else {
+            $error_determining_repo
+                = "Found several lib directories with a .perlcrc from the cwd:\n"
+                . $cwd_repo_list
+                . 'Choose one with --repository.';
+        }
 
     } elsif ( @cwd_repos == 1 ) {
         my $repo_path = $cwd_repos[0];
@@ -311,9 +316,11 @@ sub determine_repository {
             . 'Choose the lib directory with --repository.';
 
     } elsif ( @inc_repos > 1 ) {
+        my $inc_repo_list = join '', map {"    $_\n"} @inc_repos;
+
         $error_determining_repo
             = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n"
-            . join( '', map {"    $_\n"} @inc_repos )
+            . $inc_repo_list
             . 'Choose one with --repository.';
 
     } elsif ( @inc_repos == 1 ) {
