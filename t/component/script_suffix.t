@@ -8,6 +8,7 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use Carp qw(confess);
 use Path::Tiny qw(path);
 
 use App::perlc::CLI;
@@ -16,15 +17,6 @@ use PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 skip_all 'git is not available' if !has_git();
 
 # Generated script's name, from the git checkout's dir and branch when no --name
-
-sub suffix {
-    my ( $repo, @argv ) = @_;
-
-    my $perlc = new_perlc( $repo->child('lib'), @argv );
-    $perlc->cli_final( App::perlc::CLI->new_with_options( argv => \@argv ) );
-
-    return $perlc->determine_script_suffix;
-}
 
 # Each case checks out its branch in a new repo.  Suffix a template, DIR for the
 # repo's dir name.
@@ -40,14 +32,20 @@ my @cases = (
 plan @cases + 4;
 
 for my $case (@cases) {
-    subtest $case->{name} => sub {
+    my $name            = delete $case->{name}   // confess 'name is required';
+    my $branch_template = delete $case->{branch} // confess 'branch is required';
+    my $suffix_template = delete $case->{suffix} // confess 'suffix is required';
+
+    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+    subtest $name => sub {
         plan 1;
 
         my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
         my $dir  = $repo->basename;
 
-        ( my $branch = $case->{branch} ) =~ s/DIR/$dir/;
-        ( my $want   = $case->{suffix} ) =~ s/DIR/$dir/;
+        ( my $branch = $branch_template ) =~ s/DIR/$dir/;
+        ( my $want   = $suffix_template ) =~ s/DIR/$dir/;
 
         git_in( $repo, 'symbolic-ref', 'HEAD', "refs/heads/$branch" );
 
@@ -69,7 +67,7 @@ subtest 'a detached HEAD leaves out the branch' => sub {
 subtest 'a .git file, as in a worktree or submodule' => sub {
     plan 1;
 
-    my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" }, separate_git_dir => 1 );
+    my $repo = make_git_repo( files => { 'lib/Foo.pm' => "package Foo;\n1;\n" }, separate_git_dir => 1 );
     git_in( $repo, qw(checkout -q -b feature) );
 
     is( suffix($repo), $repo->basename . '_feature', 'the dir and branch' );
@@ -92,3 +90,13 @@ subtest '--name wins over the branch' => sub {
 
     is( suffix( $repo, qw(--name mine) ), 'mine', 'the given name' );
 };
+
+# Generated script's suffix for $repo, run with @argv
+sub suffix {
+    my ( $repo, @argv ) = @_;
+
+    my $perlc = new_perlc( $repo->child('lib'), @argv );
+    $perlc->cli_final( App::perlc::CLI->new_with_options( argv => \@argv ) );
+
+    return $perlc->determine_script_suffix;
+}

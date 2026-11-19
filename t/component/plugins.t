@@ -26,17 +26,6 @@ my $repo = make_repo(
     }
 );
 
-# Repo's top-level entries, as LibEntry->find gives them to on_filter
-sub top_level {
-    return map { App::perlc::RelativeFile->new( file => $_ ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
-}
-
-sub ordered {
-    my ( $perlc, @relative_files ) = @_;
-
-    return [ map { $_->pkg } sort { $perlc->on_sort( $a, $b ) } $perlc->on_filter(@relative_files) ];
-}
-
 subtest 'no plugins: natural sort' => sub {
     plan 1;
 
@@ -49,7 +38,10 @@ subtest Ignore => sub {
     plan 1;
 
     my $perlc = new_perlc($repo);
-    $perlc->process_plugin( 'App::perlc::Plugin::Ignore', $_ ) for qw(B Legacy::);
+
+    for my $ignored (qw(B Legacy::)) {
+        $perlc->process_plugin( 'App::perlc::Plugin::Ignore', $ignored );
+    }
 
     is( ordered( $perlc, top_level() ), [qw(A QA:: Z2 Z10)], 'package and namespace left out' );
 };
@@ -108,6 +100,22 @@ subtest 'process_plugin reuses the instance' => sub {
     is( $first->config,              [qw(A B)], 'config accumulates' );
     is( scalar @{ $perlc->plugins }, 1,         'added once' );
 };
+
+# Repo's top-level entries, as LibEntry->find gives them to on_filter
+sub top_level {
+    my @top_level = map { App::perlc::RelativeFile->new( file => $_ ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
+
+    return @top_level;
+}
+
+# pkg of each of @relative_files that $perlc's plugins keep, in their order
+sub ordered {
+    my ( $perlc, @relative_files ) = @_;
+
+    my @ordered_pkgs = map { $_->pkg } sort { $perlc->on_sort( $a, $b ) } $perlc->on_filter(@relative_files);
+
+    return \@ordered_pkgs;
+}
 
 # Plugin implementing on_sort without sort_priority
 sub mock_plugin {

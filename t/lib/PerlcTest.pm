@@ -19,6 +19,7 @@ BEGIN {
 }
 
 use Capture::Tiny qw(capture);
+use Carp qw(confess);
 use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
@@ -125,25 +126,33 @@ sub make_repo {
 sub has_git {
     my ( undef, undef, $exit ) = capture { system 'git', '--version' };
 
-    return $exit == 0;
+    my $has_git = $exit == 0;
+
+    return $has_git;
 }
 
-# Git repo in a new temp_dir.  $files maps each repo-relative path to its
+# Git repo in a new temp_dir.  files maps each repo-relative path to its
 # content; every file added to the index, so git ls-files lists it.  No
 # .perlcrc unless given.  separate_git_dir: .git a file pointing to the git dir,
 # as in a worktree or submodule.
 #
-#     my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
-sub make_git_repo {
-    my ( $files, %opt ) = @_;
+#     my $repo     = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
+#     my $worktree = make_git_repo( files => { ... }, separate_git_dir => 1 );
+sub make_git_repo {    ## no critic (RequireArgUnpacking) one argument: the files
+    my %args = @_ == 1 ? ( files => @_ ) : @_;
+
+    my $files            = delete $args{files} // {};
+    my $separate_git_dir = delete $args{separate_git_dir};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $repo = temp_dir('git_repo');
 
-    for my $file ( sort keys %{ $files || {} } ) {
+    for my $file ( sort keys %$files ) {
         $repo->child($file)->touchpath->spew_utf8( $files->{$file} );
     }
 
-    my @separate = $opt{separate_git_dir} ? ( '--separate-git-dir', $repo->child('gitdir') ) : ();
+    my @separate = $separate_git_dir ? ( '--separate-git-dir', $repo->child('gitdir') ) : ();
 
     for my $git_args ( [ '-c', 'init.defaultBranch=main', 'init', '-q', @separate, $repo ],
         [ '-C', $repo, 'add', '-A', '--', '.', ':!gitdir' ] )
@@ -240,7 +249,9 @@ sub reset_singletons {
 
 # Packages loaded so far, from %INC
 sub loaded_classes {
-    return map { s{/}{::}gr =~ s{\.pm\z}{}r } grep {/\.pm\z/} keys %INC;
+    my @loaded_classes = map { s{/}{::}gr =~ s{\.pm\z}{}r } grep {/\.pm\z/} keys %INC;
+
+    return @loaded_classes;
 }
 
 # Fresh App::perlc for repo $repo, tested in process, @argv its command line

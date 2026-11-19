@@ -11,6 +11,7 @@ BEGIN {
 }
 
 use Exporter qw(import);
+use Carp qw(confess);
 use List::Util qw(any);
 use Path::Tiny qw(path);
 use Test2::V0;
@@ -34,12 +35,14 @@ sub manifest_files {
 
     my @manifest = map { m{\A(\S+)} ? $1 : () } $ROOT->child('MANIFEST')->lines_utf8( { chomp => 1 } );
 
-    return grep { $_ =~ $pattern } @manifest;
+    my @manifest_files = grep { $_ =~ $pattern } @manifest;
+
+    return @manifest_files;
 }
 
-# Subtest $args{name}: each code line of MANIFEST files matching $args{files}
-# against $args{rules}' patterns.  One assertion per file, failing with the
-# line number and rule name of every match.
+# Subtest name: each code line of MANIFEST files matching files against rules'
+# patterns.  One assertion per file, failing with the line number and rule name
+# of every match.
 #
 # Only code: not full-line comments, POD, or after __END__ or __DATA__; a
 # trailing comment is checked with its code.  The test file running the audit
@@ -61,16 +64,23 @@ sub manifest_files {
 #
 #     use Data::Dumper;    ## no code_audit (debugging) dumps the parse for --verbose
 #
-# Audit's name: the running test's file name without .t, unless $args{marker}
-# given.  A marker excusing no match fails, so none outlives its code.
+# Audit's name: the running test's file name without .t, unless marker given.
+# A marker excusing no match fails, so none outlives its code.
 sub audit_lines {
     my (%args) = @_;
 
-    my $self   = path($0)->realpath->relative($ROOT);
-    my $marker = $args{marker} // $self->basename(qr/\.t\z/);
-    my @files  = grep { $_ ne $self->stringify } manifest_files( $args{files} );
+    my $self = path($0)->realpath->relative($ROOT);
 
-    return subtest $args{name} => sub {
+    my $name          = delete $args{name}   // confess 'name is required';
+    my $files_pattern = delete $args{files}  // confess 'files is required';
+    my $rules         = delete $args{rules}  // confess 'rules is required';
+    my $marker        = delete $args{marker} // $self->basename(qr/\.t\z/);
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my @files = grep { $_ ne $self->stringify } manifest_files($files_pattern);
+
+    return subtest $name => sub {
         plan 1 + @files;
 
         # None: the pattern or MANIFEST parse went wrong, else passes checking nothing
@@ -82,7 +92,7 @@ sub audit_lines {
             for my $code_line ( code_lines($file) ) {
                 my ( $line_number, $line ) = @$code_line;
 
-                my @matched = grep { $line =~ $_->{pattern} } @{ $args{rules} };
+                my @matched = grep { $line =~ $_->{pattern} } @$rules;
 
                 if ( is_excused( $line, $marker ) ) {
                     push @found, "line $line_number: ## no code_audit ($marker) excuses nothing" if !@matched;
@@ -102,9 +112,11 @@ sub audit_lines {
 sub is_excused {
     my ( $line, $marker ) = @_;
 
-    my ($names) = $line =~ /\#\#\s*no\s+code_audit\s*\(([^)]*)\)/x or return 0;
+    my ($names) = $line =~ /\#\#\s*no\s+code_audit\s*\(([^)]*)\)/x;
 
-    return any { $_ eq $marker } split /[\s,]+/, $names;
+    my $is_excused = defined $names && any { $_ eq $marker } split /[\s,]+/, $names;
+
+    return $is_excused;
 }
 
 # Code lines in $file, each [ line number, line ]

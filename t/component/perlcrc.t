@@ -7,6 +7,7 @@ use Test2::V0;
 
 plan 5;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -102,12 +103,15 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $dir = make_dir( $case->{content} );
+        my $name     = delete $case->{name}     // confess 'name is required';
+        my $content  = delete $case->{content}  // confess 'content is required';
+        my $expected = delete $case->{expected} // confess 'expected is required';
 
-        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load },
-            "@{[ $dir->child('.perlcrc') ]} $case->{expected}\n",
-            $case->{name}
-          );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $dir = make_dir($content);
+
+        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected\n", $name );
     }
 };
 

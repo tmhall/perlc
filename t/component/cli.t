@@ -7,16 +7,11 @@ use Test2::V0;
 
 plan 8;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::CLI;
-
-sub cli {
-    my @argv = @_;
-
-    return App::perlc::CLI->new_with_options( argv => \@argv );
-}
 
 subtest 'parses options and aliases' => sub {
     plan 6;
@@ -115,18 +110,38 @@ subtest 'the help flag is taken from argv, without exiting' => sub {
     plan scalar @cases + 1;
 
     for my $case (@cases) {
-        subtest $case->{name} => sub {
-            my @checks = grep { exists $case->{$_} } qw(ignore extra_argv config_description);
+        my $name = delete $case->{name} // confess 'name is required';
+        my $argv = delete $case->{argv} // confess 'argv is required';
+        my $help = delete $case->{help} // confess 'help is required';
 
-            plan 1 + @checks;
+        # Optional: attributes expected besides the help flag
+        my %expected_attributes;
+        $expected_attributes{ignore}             = delete $case->{ignore}             if exists $case->{ignore};
+        $expected_attributes{extra_argv}         = delete $case->{extra_argv}         if exists $case->{extra_argv};
+        $expected_attributes{config_description} = delete $case->{config_description} if exists $case->{config_description};
 
-            my $cli = cli( @{ $case->{argv} } );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-            is( !!$cli->help_flag, !!$case->{help}, $case->{help} ? 'help_flag set' : 'help_flag not set' );
-            is( $cli->$_,          $case->{$_},     $_ ) for @checks;
+        subtest $name => sub {
+            plan 1 + keys %expected_attributes;
+
+            my $cli = cli(@$argv);
+
+            is( !!$cli->help_flag, !!$help, $help ? 'help_flag set' : 'help_flag not set' );
+
+            for my $attribute ( sort keys %expected_attributes ) {
+                is( $cli->$attribute, $expected_attributes{$attribute}, $attribute );
+            }
         };
     }
 
     local @ARGV = ('--help');
     ok( App::perlc::CLI->new_with_options->help_flag, 'read from @ARGV when no argv is given' );
 };
+
+# App::perlc::CLI parsed from @argv
+sub cli {
+    my @argv = @_;
+
+    return App::perlc::CLI->new_with_options( argv => \@argv );
+}

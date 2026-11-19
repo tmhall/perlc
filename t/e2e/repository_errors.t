@@ -34,35 +34,13 @@ plan 5;
 # .perlcrc.  A distribution leaves the .perlcrc out.
 my $HAS_OWN_LIB_IN_INC = path($Bin)->parent(2)->child( 'lib', '.perlcrc' )->exists;
 
-sub module {
-    my $pkg = shift;
-
-    return "package $pkg;\n1;\n";
-}
-
-# Error message in $stderr, before the usage
-sub message {
-    my $stderr = shift;
-
-    my $message = $stderr =~ s/\n\nUsage:.*\z//sr;
-
-    return $message;
-}
-
-# Result of perlc run in $dir, with @inc alone in PERL5LIB
-sub run_perlc_with_inc {
-    my ( $dir, @inc ) = @_;
-
-    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
-
-    return run_perlc_in( $dir, '--config-list' );
-}
-
 subtest 'several lib directories with a .perlcrc from the cwd' => sub {
     plan 2;
 
     my $dir = temp_dir('cwd')->realpath;
-    $dir->child( $_, '.perlcrc' )->touchpath for qw(b a);
+    for my $lib_name (qw(b a)) {
+        $dir->child( $lib_name, '.perlcrc' )->touchpath;
+    }
 
     my $result = run_perlc_in($dir);
 
@@ -151,3 +129,28 @@ subtest 'no repository from the cwd or @INC' => sub {
         'says why, and what to do'
       );
 };
+
+# Source of a module declaring package $pkg
+sub module {
+    my $pkg = shift;
+
+    return "package $pkg;\n1;\n";
+}
+
+# Error message in $stderr, before the usage
+sub message {
+    my $stderr = shift;
+
+    my $message = $stderr =~ s/\n\nUsage:.*\z//sr;
+
+    return $message;
+}
+
+# Result of perlc run in $dir, with @inc alone in PERL5LIB
+sub run_perlc_with_inc {
+    my ( $dir, @inc ) = @_;
+
+    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
+
+    return run_perlc_in( $dir, '--config-list' );
+}

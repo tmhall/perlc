@@ -18,12 +18,6 @@ plan 1;
 
 # Running perlc within a git repo with no .perlcrc
 
-sub module {
-    my $pkg = shift;
-
-    return "package $pkg;\nuse strict;\nuse warnings;\n1;\n";
-}
-
 subtest 'the lib directory is found from the modules' => sub {
     plan 9;
 
@@ -49,3 +43,10 @@ subtest 'the lib directory is found from the modules' => sub {
     is( $result->{exit}, 0, 'the compile check passes once saved' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/found from the modules/, 'found from the .perlcrc, without the notice' );
 };
+
+# Source of a strict module declaring package $pkg
+sub module {
+    my $pkg = shift;
+
+    return "package $pkg;\nuse strict;\nuse warnings;\n1;\n";
+}

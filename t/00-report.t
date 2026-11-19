@@ -66,7 +66,9 @@ sub git_version {
     my $output = <$fh> // '';
     close $fh or return 'N/A';
 
-    return $output =~ /(\d+(?:\.\d+)+)/ ? $1 : 'N/A';
+    my $git_version = $output =~ /(\d+(?:\.\d+)+)/ ? $1 : 'N/A';
+
+    return $git_version;
 }
 
 sub module_version {
@@ -74,7 +76,9 @@ sub module_version {
 
     ( my $file = "$module.pm" ) =~ s{::}{/}g;
 
-    return eval { require $file; $module->VERSION } // 'N/A';
+    my $module_version = eval { require $file; $module->VERSION } // 'N/A';
+
+    return $module_version;
 }
 
 # A smoker may have no terminal to measure, and nothing here is wider than 80
