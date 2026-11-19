@@ -14,10 +14,8 @@ WriteMakefile(
     MIN_PERL_VERSION => '5.014',
     EXE_FILES        => ['bin/perlc'],
 
-    CONFIGURE_REQUIRES => {
-        'ExtUtils::MakeMaker' => '6.64',
-    },
-    PREREQ_PM => {
+    CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
+    PREREQ_PM          => {
         'CPAN::Meta::YAML'          => 0,
         'Data::Dump'                => 0,
         'Getopt::Long'              => '2.39',
