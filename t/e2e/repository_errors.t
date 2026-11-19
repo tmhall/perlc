@@ -12,7 +12,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
 
-use PerlcTest qw(
+use Local::PerlcTest qw(
     has_git
     make_git_repo
     run_perlc_in

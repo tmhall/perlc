@@ -15,7 +15,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibEntry;
 
-use PerlcTest qw(temp_dir);
+use Local::PerlcTest qw(temp_dir);
 
 # Each lib dir made from a list of its files
 

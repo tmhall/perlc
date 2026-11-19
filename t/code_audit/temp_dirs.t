@@ -8,9 +8,9 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib";
 
-use CodeAudit qw(audit_lines);
+use Local::CodeAudit qw(audit_lines);
 
-# Every test makes temp dirs with t/lib/PerlcTest.pm's temp_dir, kept under tmp/
+# Every test makes temp dirs with t/lib/Local/PerlcTest.pm's temp_dir, kept under tmp/
 # on failure, not its own, removed before its files can be examined.
 
 plan 1;

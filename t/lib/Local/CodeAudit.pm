@@ -1,4 +1,4 @@
-package CodeAudit;
+package Local::CodeAudit;
 
 use strict;
 use warnings;
@@ -21,11 +21,11 @@ use Test2::V0;
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib";
-#     use CodeAudit qw(audit_lines);
+#     use Local::CodeAudit qw(audit_lines);
 #
 # Files from the MANIFEST, not git, so audits run from the CPAN tarball too.
 
-my $ROOT = path(__FILE__)->parent(3)->realpath;
+my $ROOT = path(__FILE__)->parent(4)->realpath;
 
 # MANIFEST files, relative to the distribution root, matching $pattern
 #

@@ -23,7 +23,7 @@ use App::perlc::Util qw(
     shell_quote
 );
 
-use PerlcTest qw(temp_dir);
+use Local::PerlcTest qw(temp_dir);
 
 subtest natural_sort_cmp => sub {
     plan 6;

@@ -12,7 +12,7 @@ plan 4;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(make_repo run_perlc run_perlc_in temp_dir);
+use Local::PerlcTest qw(make_repo run_perlc run_perlc_in temp_dir);
 
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",

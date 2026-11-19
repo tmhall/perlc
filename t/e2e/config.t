@@ -12,7 +12,7 @@ plan 8;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(make_repo run_perlc temp_dir);
+use Local::PerlcTest qw(make_repo run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
 

@@ -12,7 +12,8 @@ use Capture::Tiny qw(capture_stderr);
 use Path::Tiny qw(path);
 
 use App::perlc::Git;
-use PerlcTest qw(git_in has_git make_git_repo temp_dir);
+
+use Local::PerlcTest qw(git_in has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
 

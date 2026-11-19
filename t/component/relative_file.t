@@ -11,7 +11,7 @@ use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(
+use Local::PerlcTest qw(
     new_perlc
     make_repo
     run_perlc

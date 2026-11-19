@@ -13,7 +13,8 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Path::Tiny qw(path);
-use PerlcTest qw(
+
+use Local::PerlcTest qw(
     make_repo
     run_perlc
     temp_dir
