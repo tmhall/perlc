@@ -148,8 +148,10 @@ subtest 'new(value => ?, ...)' => sub {
     is_relative_file(%$_) for @cases;
 
     for my $error_case (@error_cases) {
-        my $argv             = $error_case->{argv};
-        my $expected_message = $error_case->{expected_message};
+        my $argv             = delete $error_case->{argv}             // confess 'argv is required';
+        my $expected_message = delete $error_case->{expected_message} // confess 'expected_message is required';
+
+        confess "Unrecognized keys: @{[ keys %$error_case ]}" if keys %$error_case;
 
         my $result = run_perlc( '--repository', $repo, @$argv );
 

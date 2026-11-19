@@ -49,7 +49,16 @@ subtest 'what an entry is, from its pkg' => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $case->{pkg} );
+        my $pkg          = delete $case->{pkg}          // confess 'pkg is required';
+        my $is_lib_dir   = delete $case->{is_lib_dir}   // confess 'is_lib_dir is required';
+        my $is_namespace = delete $case->{is_namespace} // confess 'is_namespace is required';
+        my $name         = delete $case->{name}         // confess 'name is required';
+        my $file         = delete $case->{file}         // confess 'file is required';
+        my $path         = delete $case->{path}         // confess 'path is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg );
 
         is( {   is_lib_dir   => $entry->is_lib_dir   ? 1 : 0,
                 is_namespace => $entry->is_namespace ? 1 : 0,
@@ -58,14 +67,14 @@ subtest 'what an entry is, from its pkg' => sub {
                 file         => $entry->file,
                 path         => $entry->path->stringify,
             },
-            {   is_lib_dir   => $case->{is_lib_dir},
-                is_namespace => $case->{is_namespace},
-                is_package   => $case->{is_namespace} ? 0 : 1,
-                name         => $case->{name},
-                file         => $case->{file},
-                path         => $case->{path},
+            {   is_lib_dir   => $is_lib_dir,
+                is_namespace => $is_namespace,
+                is_package   => $is_namespace ? 0 : 1,
+                name         => $name,
+                file         => $file,
+                path         => $path,
             },
-            "pkg '$case->{pkg}'"
+            "pkg '$pkg'"
           );
     }
 };
@@ -249,10 +258,17 @@ subtest 'symlinks: followed, as perl does, but never round a loop' => sub {
     plan @cases + 1;
 
     for my $case (@cases) {
-        my $lib_dir = make_linked_lib_dir( $case->{links}, @{ $case->{files} // [] } );
+        my $name     = delete $case->{name}     // confess 'name is required';
+        my $links    = delete $case->{links}    // confess 'links is required';
+        my $files    = delete $case->{files}    // [];
+        my $expected = delete $case->{expected} // confess 'expected is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $lib_dir = make_linked_lib_dir( $links, @$files );
         my $lib     = App::perlc::LibEntry->new( lib_dir => $lib_dir );
 
-        is( [ pkgs_beneath($lib) ], $case->{expected}, $case->{name} );
+        is( [ pkgs_beneath($lib) ], $expected, $name );
     }
 
     my $looped = make_lib_dir();
@@ -274,7 +290,7 @@ subtest find => sub {
         "every entry: a namespace's packages, then each namespace and what is beneath it"
       );
     is( [   wanted_pkgs(
-                $lib,
+                lib        => $lib,
                 preprocess => sub {
                     grep { $_->pkg ne 'Foo::' } @_;
                 }
@@ -283,7 +299,7 @@ subtest find => sub {
         [ 'Foo', 'Zed', 'Zed::', 'Zed::Two' ],
         'preprocess leaving out a namespace skips everything beneath it'
       );
-    is( [ wanted_pkgs( $lib, preprocess => sub { reverse @_ } ) ],
+    is( [ wanted_pkgs( lib => $lib, preprocess => sub { reverse @_ } ) ],
         [ 'Zed', 'Foo', 'Zed::', 'Zed::Two', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux' ],
         "preprocess sets the order, a namespace's packages still first"
       );
@@ -331,7 +347,9 @@ sub make_lib_dir {
 
     my $lib_dir = temp_dir('lib');
 
-    $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+    for my $file (@files) {
+        $lib_dir->child($file)->touchpath->spew_utf8("1;\n");
+    }
 
     return $lib_dir;
 }
@@ -344,8 +362,13 @@ sub make_linked_lib_dir {
     my $root    = temp_dir('links');
     my $lib_dir = $root->child('lib');
 
-    $root->child($_)->touchpath->spew_utf8("1;\n") for 'lib/Foo/Baz.pm', 'real/Bar.pm';
-    $lib_dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+    for my $file ( 'lib/Foo/Baz.pm', 'real/Bar.pm' ) {
+        $root->child($file)->touchpath->spew_utf8("1;\n");
+    }
+
+    for my $file (@files) {
+        $lib_dir->child($file)->touchpath->spew_utf8("1;\n");
+    }
 
     for my $link ( sort keys %$links ) {
         symlink $links->{$link}, $lib_dir->child($link)
@@ -364,13 +387,21 @@ sub pkgs_beneath {
     return @pkgs;
 }
 
-# pkg of each entry $lib->find gives wanted, with %args
-sub wanted_pkgs {
-    my ( $lib, %args ) = @_;
+# pkg of each entry lib->find gives wanted, with any preprocess
+sub wanted_pkgs {    ## no critic (RequireArgUnpacking) one argument: the lib
+    my %args = @_ == 1 ? ( lib => @_ ) : @_;
+
+    my $lib        = delete $args{lib} // confess 'lib is required';
+    my $preprocess = delete $args{preprocess};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my @pkgs;
 
-    $lib->find( %args, wanted => sub { my ($entry) = @_; push @pkgs, $entry->pkg } );
+    $lib->find(
+        ( defined $preprocess ? ( preprocess => $preprocess ) : () ),
+        wanted => sub { my ($entry) = @_; push @pkgs, $entry->pkg },
+    );
 
     return @pkgs;
 }

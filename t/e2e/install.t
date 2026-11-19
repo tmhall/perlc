@@ -32,7 +32,9 @@ subtest 'lib/.perlcrc is not installed' => sub {
         $ROOT->child($file)->copy( $dist->child($file)->touchpath );
     }
 
-    $dist->child($_)->touchpath->spew_utf8("# perlc\n") for @cases;
+    for my $case (@cases) {
+        $dist->child($case)->touchpath->spew_utf8("# perlc\n");
+    }
 
     my ( $stdout, $stderr, $exit ) = capture {
         my $cwd = Path::Tiny->cwd;

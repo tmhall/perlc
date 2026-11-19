@@ -304,14 +304,19 @@ subtest namespaces_in_lib_dir => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $dir = temp_dir('namespaces');
+        my $name         = delete $case->{name}     // confess 'name is required';
+        my $files        = delete $case->{files}    // confess 'files is required';
+        my $expected     = delete $case->{expected} // confess 'expected is required';
+        my $as_finely_as = delete $case->{as_finely_as};
 
-        $dir->child($_)->touchpath->spew_utf8("1;\n") for @{ $case->{files} };
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $dir = lib_dir_with(@$files);
 
         # The lib dir alone, or named along with as_finely_as
-        my @args = $case->{as_finely_as} ? ( lib_dir => $dir, as_finely_as => $case->{as_finely_as} ) : ($dir);
+        my @args = $as_finely_as ? ( lib_dir => $dir, as_finely_as => $as_finely_as ) : ($dir);
 
-        is( [ namespaces_in_lib_dir(@args) ], $case->{expected}, $case->{name} );
+        is( [ namespaces_in_lib_dir(@args) ], $expected, $name );
     }
 };
 
@@ -357,9 +362,16 @@ subtest lib_dirs_sharing_namespaces => sub {
     plan @cases + 2;
 
     for my $case (@cases) {
-        my ( $of, @among ) = map { lib_dir_with(@$_) } $case->{of}, @{ $case->{among} };
+        my $name        = delete $case->{name}     // confess 'name is required';
+        my $of_files    = delete $case->{of}       // confess 'of is required';
+        my $among_files = delete $case->{among}    // confess 'among is required';
+        my $expected    = delete $case->{expected} // confess 'expected is required';
 
-        is( [ lib_dirs_sharing_namespaces( of => $of, among => \@among ) ], [ @among[ @{ $case->{expected} } ] ], $case->{name} );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my ( $of, @among ) = map { lib_dir_with(@$_) } $of_files, @$among_files;
+
+        is( [ lib_dirs_sharing_namespaces( of => $of, among => \@among ) ], [ @among[@$expected] ], $name );
     }
 
     like( dies { lib_dirs_sharing_namespaces( among => [] ) }, qr/\AMissing parameter: of /, 'of is required' );
@@ -376,7 +388,9 @@ sub lib_dir_with {
 
     my $dir = temp_dir('lib');
 
-    $dir->child($_)->touchpath->spew_utf8("1;\n") for @files;
+    for my $file (@files) {
+        $dir->child($file)->touchpath->spew_utf8("1;\n");
+    }
 
     return $dir;
 }

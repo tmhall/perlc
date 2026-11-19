@@ -5,6 +5,7 @@ use warnings;
 
 use Test2::V0;
 
+use Carp qw(confess);
 use Config;
 use File::Spec;
 use FindBin qw($Bin);
@@ -108,28 +109,37 @@ plan @cases + 3;
 }
 
 for my $case (@cases) {
-    subtest $case->{name} => sub {
+    my $name       = delete $case->{name}       // confess 'name is required';
+    my $dir_files  = delete $case->{dirs}       // confess 'dirs is required';
+    my $expected   = delete $case->{expected}   // confess 'expected is required';
+    my $missing    = delete $case->{missing}    // 0;
+    my $twice      = delete $case->{twice}      // 0;
+    my $cwd_repos  = delete $case->{cwd_repos}  // [];
+    my $ignored    = delete $case->{ignored}    // [];
+    my $unloadable = delete $case->{unloadable} // [];
+
+    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+    subtest $name => sub {
         plan 2;
 
-        my @dirs = map { make_dir($_) } @{ $case->{dirs} };
+        my @dirs = map { make_dir($_) } @$dir_files;
         # Missing dir first, so passed over before the others are looked at
-        my @inc = map {"$_"} (
-            $case->{missing} ? $dirs[0]->child('no-such-dir') : (),
-            @dirs, $case->{twice} ? $dirs[0]->child( 'App', '..' ) : (),
-        );
+        my @inc
+            = map {"$_"} ( $missing ? $dirs[0]->child('no-such-dir') : (), @dirs, $twice ? $dirs[0]->child( 'App', '..' ) : (), );
 
         my $perlc = new_perlc(undef);
 
         my @repos;
         my $warnings = warnings {
             local @INC = @inc;
-            @repos = $perlc->get_inc_repos( cwd_repos => [ @dirs[ @{ $case->{cwd_repos} || [] } ] ] );
+            @repos = $perlc->get_inc_repos( cwd_repos => [ @dirs[@$cwd_repos] ] );
         };
 
-        is( [ map {"$_"} @repos ], [ map {"$dirs[$_]"} @{ $case->{expected} } ], 'the repositories found' );
+        is( [ map {"$_"} @repos ], [ map {"$dirs[$_]"} @$expected ], 'the repositories found' );
         my @unloadable_warnings
-            = map {"Ignoring @{[ $dirs[ $_->[0] ]->child('.perlcrc') ]} in \@INC, as $_->[1].\n"} @{ $case->{unloadable} || [] };
-        my @ignored_warnings = map { ignored_warning( $dirs[ $_->[0] ], $_->[1] ) } @{ $case->{ignored} || [] };
+            = map {"Ignoring @{[ $dirs[ $_->[0] ]->child('.perlcrc') ]} in \@INC, as $_->[1].\n"} @$unloadable;
+        my @ignored_warnings = map { ignored_warning( $dirs[ $_->[0] ], $_->[1] ) } @$ignored;
 
         is( $warnings, [ @unloadable_warnings, @ignored_warnings ], 'a warning for each ignored, saying why' );
     };
@@ -153,12 +163,15 @@ subtest 'the note that @INC holds a copy' => sub {
     my $unrelated = make_dir( { '.perlcrc' => "namespaces:\n  - Other\n", 'Other.pm' => '' } )->realpath;
 
     is( stderr_with_inc( $dir, $copies[0] ),
-        inc_note( 'the cwd', $lib, [ $copies[0] ] ),
+        inc_note( found_from => 'the cwd', lib => $lib, copies => [ $copies[0] ] ),
         'given when @INC holds a copy, and not this one'
       );
-    is( stderr_with_inc( $dir, @copies ), inc_note( 'the cwd', $lib, \@copies ), 'listing each copy, one per line' );
+    is( stderr_with_inc( $dir, @copies ),
+        inc_note( found_from => 'the cwd', lib => $lib, copies => \@copies ),
+        'listing each copy, one per line'
+      );
     is( stderr_with_inc( $dir, $unrelated, $copies[0] ),
-        inc_note( 'the cwd', $lib, [ $copies[0] ] ),
+        inc_note( found_from => 'the cwd', lib => $lib, copies => [ $copies[0] ] ),
         'leaving out a repository saving other namespaces'
       );
     is( stderr_with_inc( $dir, $unrelated ), '', 'not when @INC holds no copy' );
@@ -183,8 +196,10 @@ subtest 'the note that @INC holds a copy, for a repository found from git' => su
 
     is( stderr_with_inc( $repo, $copy ),
         inc_note(
-            "the modules in the git repository at $repo",
-            $lib, [$copy], "Run perlc --repository $lib --config-add to save it.\n"
+            found_from => "the modules in the git repository at $repo",
+            lib        => $lib,
+            copies     => [$copy],
+            to_save    => "Run perlc --repository $lib --config-add to save it.\n",
         ),
         'one notice, saying how it was found and how to save it'
       );
@@ -225,18 +240,28 @@ sub stderr_with_inc {
     return run_perlc_in( $dir, '--config-list' )->{stderr};
 }
 
-# Whole note for repo $lib, found from $found_from: @INC copies $copies aligned
-# under it, then $to_save if any
+# Whole note for repo lib, found from found_from: @INC copies aligned under it,
+# then to_save if given
 sub inc_note {
-    my ( $found_from, $lib, $copies, $to_save ) = @_;
+    my %args = @_;
 
-    return
-          "Using the lib directory found from $found_from, not the copy in \@INC:\n"
+    my $found_from = delete $args{found_from} // confess 'found_from is required';
+    my $lib        = delete $args{lib}        // confess 'lib is required';
+    my $copies     = delete $args{copies}     // confess 'copies is required';
+    my $to_save    = delete $args{to_save}    // '';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $inc_copies = join "\n           ", @$copies;
+
+    my $inc_note
+        = "Using the lib directory found from $found_from, not the copy in \@INC:\n"
         . "    cwd:   $lib\n"
-        . "    \@INC:  "
-        . join( "\n           ", @$copies ) . "\n"
+        . "    \@INC:  $inc_copies\n"
         . "A module missing from the cwd's copy may load from the one in \@INC.\n"
-        . ( $to_save // '' ) . "\n";
+        . "$to_save\n";
+
+    return $inc_note;
 }
 
 # Warning that $dir's .perlcrc is ignored for $difference, saying what to do
@@ -257,7 +282,9 @@ sub make_dir {
 
     my $dir = temp_dir('inc');
 
-    $dir->child($_)->touchpath->spew_utf8( $files->{$_} ) for keys %$files;
+    for my $file ( keys %$files ) {
+        $dir->child($file)->touchpath->spew_utf8( $files->{$file} );
+    }
 
     return $dir;
 }

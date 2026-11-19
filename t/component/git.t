@@ -25,7 +25,7 @@ subtest is_root => sub {
     ok( App::perlc::Git->is_root($repo),                  'the directory with the .git' );
     ok( !App::perlc::Git->is_root( $repo->child('lib') ), 'not a directory within it' );
 
-    my $worktree = make_git_repo( {}, separate_git_dir => 1 );
+    my $worktree = make_git_repo( separate_git_dir => 1 );
     ok( -f $worktree->child('.git'),         'a .git file, as in a worktree or submodule' );
     ok( App::perlc::Git->is_root($worktree), 'is a root' );
 };
@@ -78,6 +78,6 @@ subtest branch => sub {
     git_in( $repo, qw(checkout -q --detach) );
     is( [ $git->branch ], [], 'none when HEAD is detached' );
 
-    my $worktree = make_git_repo( {}, separate_git_dir => 1 );
+    my $worktree = make_git_repo( separate_git_dir => 1 );
     is( App::perlc::Git->new( root => $worktree )->branch, 'main', 'from a .git file' );
 };

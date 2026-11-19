@@ -8,6 +8,7 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use Carp qw(confess);
 use Path::Tiny qw(path);
 
 use PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
@@ -15,28 +16,6 @@ use PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 skip_all 'git is not available' if !has_git();
 
 # Finding the repo by walking up from cwd, without --repository
-
-sub module {
-    my $pkg = shift;
-
-    return "package $pkg;\n1;\n";
-}
-
-# Git root and repos found from $dir, as realpath strings, so a tempdir under a
-# symlink, as on macOS, compares equal
-sub search {
-    my $dir = shift;
-
-    my ( $git_root, @repos ) = new_perlc(undef)->search_cwd($dir);
-
-    return [ map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @repos ];
-}
-
-sub real {
-    my @paths = @_;
-
-    return map { path($_)->realpath->stringify } @paths;
-}
 
 my @cases = (
     {   name  => 'the lib directory holding the modules',
@@ -140,16 +119,23 @@ my @cases = (
 plan @cases + 3;
 
 for my $case (@cases) {
-    subtest $case->{name} => sub {
+    my $name     = delete $case->{name}     // confess 'name is required';
+    my $files    = delete $case->{files}    // confess 'files is required';
+    my $from     = delete $case->{from}     // confess 'from is required';
+    my $expected = delete $case->{expected} // confess 'expected is required';
+
+    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+    subtest $name => sub {
         plan 1;
 
-        my $repo = make_git_repo( $case->{files} );
+        my $repo = make_git_repo($files);
 
-        my ( $git_root, @repos ) = @{ $case->{expected} };
+        my ( $git_root, @repos ) = @$expected;
 
-        is( search( $repo->child( $case->{from} ) ),
+        is( search( $repo->child($from) ),
             [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @repos ) ],
-            "found from $case->{from}",
+            "found from $from",
           );
     };
 }
@@ -159,7 +145,9 @@ subtest 'untracked modules are not counted' => sub {
 
     my $repo = make_git_repo( { 'lib/Foo.pm' => module('Foo') } );
 
-    $repo->child( 'scratch', 'lib', $_ )->touchpath->spew_utf8( module(s/\.pm\z//r) ) for qw(A.pm B.pm C.pm);
+    for my $file (qw(A.pm B.pm C.pm)) {
+        $repo->child( 'scratch', 'lib', $file )->touchpath->spew_utf8( module( $file =~ s/\.pm\z//r ) );
+    }
 
     is( search($repo), [ real( $repo, $repo->child('lib') ) ], 'only the tracked lib directory' );
 };
@@ -167,7 +155,7 @@ subtest 'untracked modules are not counted' => sub {
 subtest 'a .git file, as in a worktree or submodule' => sub {
     plan 2;
 
-    my $repo = make_git_repo( { 'lib/Foo.pm' => module('Foo') }, separate_git_dir => 1 );
+    my $repo = make_git_repo( files => { 'lib/Foo.pm' => module('Foo') }, separate_git_dir => 1 );
 
     ok( -f $repo->child('.git'), 'the .git is a file' );
     is( search( $repo->child('lib') ), [ real( $repo, $repo->child('lib') ) ], 'is the git root' );
@@ -185,3 +173,31 @@ subtest 'a .perlcrc above the git root is not reached' => sub {
 
     is( search($inner), [ real($inner) ], 'stops at the git root with nothing found' );
 };
+
+# Source of a module declaring package $pkg
+sub module {
+    my $pkg = shift;
+
+    return "package $pkg;\n1;\n";
+}
+
+# Git root and repos found from $dir, as realpath strings, so a tempdir under a
+# symlink, as on macOS, compares equal
+sub search {
+    my $dir = shift;
+
+    my ( $git_root, @repos ) = new_perlc(undef)->search_cwd($dir);
+
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @repos;
+
+    return \@found;
+}
+
+# Each of @paths as a realpath string
+sub real {
+    my @paths = @_;
+
+    my @real_paths = map { path($_)->realpath->stringify } @paths;
+
+    return @real_paths;
+}
