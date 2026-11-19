@@ -83,7 +83,7 @@
 ^\.github/
 ^\.perlcriticrc$
 ^\.perltidyrc$
-^githooks/
+^tools/
 ^lib/\.perlcrc$
 
 # Build output

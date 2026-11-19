@@ -1,4 +1,4 @@
-name: test
+name: tests
 
 # Each push to a pull request tests the oldest and latest Perls, and the latest
 # also builds the distribution.  The merge-when-green label adds the Perls in
@@ -8,10 +8,12 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
 
+permissions:
+  contents: read
+
 jobs:
-  test:
+  tests:
     if: github.event.action != 'labeled' || github.event.label.name == 'merge-when-green'
-    name: perl ${{ matrix.perl }}
     runs-on: ubuntu-latest
 
     # A push cancels the tests of the commit before it.  Each leg of a labeled
@@ -19,45 +21,57 @@ jobs:
     # would take a cancelled run on its commit for a failure.  Every group
     # names the leg, or the legs of one run would cancel each other.
     concurrency:
-      group: ${{ github.event.action == 'labeled' && format('test-{0}-{1}', github.run_id, matrix.perl) || format('test-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
+      group: ${{ github.event.action == 'labeled' && format('tests-{0}-{1}', github.run_id, matrix.perl) || format('tests-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
       cancel-in-progress: true
 
     strategy:
-      # Report every version that breaks, not only the first
+      # Every Perl reports, so one failure doesn't hide another
       fail-fast: false
       matrix:
-        # From MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14, up
-        # to the latest release
+        # MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14, and the
+        # latest release, then a spread of the releases in between on the label
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
+    name: perl ${{ matrix.perl }}
     steps:
       - uses: actions/checkout@v4
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
-      # would stop the next step writing it
-      - name: Install perl
-        uses: shogo82148/actions-setup-perl@v1
+      # would stop the Makefile step writing it
+      - uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl }}
 
-      # MakeMaker before 6.64 (Perl 5.14's 6.57) ignores TEST_REQUIRES, so
-      # the test prerequisites would be missing; upgrade it first
+      # MakeMaker before 6.57 (Perl 5.10 and 5.12) doesn't write the MYMETA
+      # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
+      # TEST_REQUIRES; upgrade it first
       - name: Install the prerequisites from Makefile.PL
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .
 
-      - name: Run tests
-        if: matrix.perl != 'latest'
-        run: prove -lr t
+      # Failures show their diagnostics; a passing run writes nothing to
+      # stderr.  stderr is kept outside the checkout, where distcheck would
+      # list it as not in the MANIFEST.
+      - name: Run the tests
+        run: |
+          status=0
+          prove -lr t 2> "$RUNNER_TEMP/stderr.txt" || status=$?
+          cat "$RUNNER_TEMP/stderr.txt" >&2
+          if [ "$status" -ne 0 ]; then
+              exit "$status"
+          fi
+          if [ -s "$RUNNER_TEMP/stderr.txt" ]; then
+              echo "::error::the tests passed but wrote to stderr"
+              exit 1
+          fi
 
       - name: Write the Makefile
         if: matrix.perl == 'latest'
         run: perl Makefile.PL
 
       # distcheck lists the differences between the MANIFEST and the files in
-      # the checkout, but exits 0 even when there are some.  Its output goes
-      # outside the checkout, where it would be listed as not in the MANIFEST.
+      # the checkout, but exits 0 even when there are some
       - name: Check the MANIFEST against the tracked files
         if: matrix.perl == 'latest'
         run: |

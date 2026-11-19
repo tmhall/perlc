@@ -13,13 +13,15 @@ plan 1;
 
 # Reports the test environment, so a failure from an unreachable machine, such
 # as a CPAN Testers smoker, says what it ran on.  Runs first; never fails.
+# Smokers set AUTOMATED_TESTING and show only stderr from a passing run, so
+# the report goes there; elsewhere it shows under prove -v.
 
 my %makefile_args = makefile_args("$Bin/../Makefile.PL");
 
-diag "\nDIAGNOSTICS INFO IN CASE OF FAILURE:\n";
+report("\nDIAGNOSTICS INFO IN CASE OF FAILURE:\n");
 
 my @environment = ( [ 'perl', $] ], [ 'OS', $Config{osname} ], [ 'git', git_version() ] );
-diag report_table( [qw(ENVIRONMENT VERSION)], \@environment );
+report( report_table( [qw(ENVIRONMENT VERSION)], \@environment ) );
 
 for my $phase ( [ CONFIGURE => 'CONFIGURE_REQUIRES' ], [ RUNTIME => 'PREREQ_PM' ], [ TEST => 'TEST_REQUIRES' ] ) {
     my ( $name, $key ) = @{$phase};
@@ -34,7 +36,7 @@ for my $phase ( [ CONFIGURE => 'CONFIGURE_REQUIRES' ], [ RUNTIME => 'PREREQ_PM' 
         next;
     }
 
-    diag report_table( [ "$name PREREQUISITE", 'WANTS', 'HAS' ], \@rows );
+    report( report_table( [ "$name PREREQUISITE", 'WANTS', 'HAS' ], \@rows ) );
 }
 
 pass 'reported the environment';
@@ -79,6 +81,13 @@ sub module_version {
     my $module_version = eval { require $file; $module->VERSION } // 'N/A';
 
     return $module_version;
+}
+
+sub report {
+    my @lines = @_;
+
+    return diag @lines if $ENV{AUTOMATED_TESTING};
+    return note @lines;
 }
 
 # A smoker may have no terminal to measure, and nothing here is wider than 80

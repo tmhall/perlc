@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+#
+# pre-commit hook: refuse a commit whose staged Perl files perltidy would
+# change or perlcritic reports, the same checks .github/workflows/perltidy.yml
+# and .github/workflows/perlcritic.yml run on pull requests.
+#
+# Install once per clone:  git config core.hooksPath .githooks
+# Skip once:               git commit --no-verify
+
+root=$(git rev-parse --show-toplevel) || exit 1
+status=0
+
+# Without the tool, warn and let the commit through; CI still checks
+run_check() {
+    local tool=$1 module=$2 check=$3
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "pre-commit: $tool not found, so it was not run; install $module $("$root/tools/$check" --version)" >&2
+        return
+    fi
+    "$root/tools/$check" --staged || status=1
+}
+
+run_check perltidy Perl::Tidy tidy-check
+run_check perlcritic Perl::Critic critic-check
+
+exit $status
