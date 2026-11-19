@@ -8,8 +8,8 @@
 #                                  (the pre-commit hook)
 #   tools/critic-check --version   the pinned Perl::Critic version
 #
-# Perl files are *.pm, *.pl, *.t and *.PL. Fixtures under t/fixtures/ are
-# sample code for the tests and are not checked.
+# Perl files are *.pm, *.pl, *.t, *.PL and bin/*. Fixtures under
+# t/fixtures/ are sample code for the tests and are not checked.
 #
 # Exit status: 0 no violations, 1 some violation, 2 perlcritic is missing or
 # failed, or the arguments are wrong.
@@ -43,7 +43,7 @@ if [ "$have" != "$PERLCRITIC_VERSION" ]; then
     echo "critic-check: warning: perlcritic is $have, but CI uses $PERLCRITIC_VERSION; results may differ" >&2
 fi
 
-pathspec=('*.pm' '*.pl' '*.t' '*.PL' ':(exclude)t/fixtures/')
+pathspec=('*.pm' '*.pl' '*.t' '*.PL' 'bin/*' ':(exclude)t/fixtures/')
 
 files=()
 while IFS= read -r -d '' file; do
