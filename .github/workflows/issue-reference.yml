@@ -32,7 +32,6 @@ jobs:
           fi
           issue=${BASH_REMATCH[1]}
           status=0
-
           # The issue exists, is open, and is not a pull request; a closed
           # issue is most often a mistyped number, so reopen it, or open a new
           # issue, for follow-up work
@@ -49,7 +48,6 @@ jobs:
               echo "::error::issue #$issue from branch $BRANCH is $state; reopen it, or open a new issue for follow-up work"
               status=1
           fi
-
           # Every commit in the pull request, except merges, names the issue;
           # fixup!, squash! and amend! prefixes are allowed as in the hook
           while IFS= read -r line; do
@@ -64,10 +62,8 @@ jobs:
                   status=1
               fi
           done < <(git log --no-merges --format='%H %s' "$BASE_SHA..$HEAD_SHA")
-
           # Not required, but lets GitHub close the issue on merge
           if ! grep -Eiq "\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\s+#$issue\b" <<<"$PR_BODY"; then
               echo "::warning::the description has no 'Closes #$issue', so the issue stays open after merge"
           fi
-
           exit $status
