@@ -4,10 +4,10 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use Path::Tiny qw(path);
-use Pod::Usage qw(pod2usage);
 use List::Util qw(any);
 use Moose;
+use Path::Tiny qw(path);
+use Pod::Usage qw(pod2usage);
 
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();

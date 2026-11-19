@@ -112,11 +112,12 @@ sub children {
     my @children;
 
     for my $path ( $self->path->children ) {
-        next
-            unless my $basename
+        my $basename
             = $path->is_file && $path->basename =~ /\A(\w+)\.pm\z/x ? $1
             : $path->is_dir  && $path->basename =~ /\A(\w+)\z/x     ? "$1::"
             :                                                         undef;
+
+        next if !$basename;
 
         next if $path->is_dir && $is_open_dir{ $path->realpath };
 

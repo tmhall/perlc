@@ -192,11 +192,11 @@ END_OF_HEADER
 sub purge_old_generated_perlc_scripts {
     my $self = shift;
 
-    # Purge test scripts over 6 hours old
-    if ( my @old_files = $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z}) ) {
-        for my $file ( grep { .25 < -M } @old_files ) {
-            unlink $file or warn "Leaving the old test script $file, as it could not be deleted: $!.\n\n";
-        }
+    # Test scripts over 6 hours old
+    my @old_scripts = grep { .25 < -M } $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z});
+
+    for my $old_script (@old_scripts) {
+        unlink $old_script or warn "Leaving the old test script $old_script, as it could not be deleted: $!.\n\n";
     }
 
     return;
@@ -536,7 +536,9 @@ sub determine_script_suffix {
     $branch =~ s/[^\w.-]/-/g;
 
     # A worktree is often already named after its branch
-    return $dir_name if $branch eq 'main' || $branch eq 'master' || index( $dir_name, $branch ) >= 0;
+    if ( $branch eq 'main' || $branch eq 'master' || index( $dir_name, $branch ) >= 0 ) {
+        return $dir_name;
+    }
 
     return "${dir_name}_$branch";
 }

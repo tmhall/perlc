@@ -3,7 +3,7 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
-use List::Util qw(any);
+use List::Util qw(any sum0);
 use Moose;
 
 use App::perlc::Util qw(lib_root_for_module);
@@ -52,12 +52,15 @@ sub lib_dirs {
 
     my @lib_dirs = sort { $modules_in{$b} <=> $modules_in{$a} || $a cmp $b } keys %modules_in;
 
-    my $total = 0;
-    $total += $_ for values %modules_in;
+    my $total = sum0 values %modules_in;
 
-    @lib_dirs = $lib_dirs[0] if @lib_dirs && $modules_in{ $lib_dirs[0] } * 2 > $total;
+    if ( @lib_dirs && $modules_in{ $lib_dirs[0] } * 2 > $total ) {
+        @lib_dirs = $lib_dirs[0];
+    }
 
-    return map { $self->root->child($_) } @lib_dirs;
+    my @lib_dir_paths = map { $self->root->child($_) } @lib_dirs;
+
+    return @lib_dir_paths;
 }
 
 # .pm files tracked in repo, relative to root; none if git can't list them
