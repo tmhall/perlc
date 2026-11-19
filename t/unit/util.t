@@ -9,6 +9,7 @@ use Test2::V0;
 
 plan 8;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -86,7 +87,13 @@ subtest perl_file_to_pkg => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        is( perl_file_to_pkg( $case->{file} ), $case->{expected_pkg}, "$case->{test_name}: $case->{file}" );
+        my $test_name    = delete $case->{test_name}    // confess 'test_name is required';
+        my $file         = delete $case->{file}         // confess 'file is required';
+        my $expected_pkg = delete $case->{expected_pkg} // confess 'expected_pkg is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        is( perl_file_to_pkg($file), $expected_pkg, "$test_name: $file" );
     }
 };
 
@@ -113,7 +120,13 @@ subtest perl_pkg_to_file => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        is( perl_pkg_to_file( $case->{pkg} ), $case->{expected_file}, "$case->{test_name}: $case->{pkg}" );
+        my $test_name     = delete $case->{test_name}     // confess 'test_name is required';
+        my $pkg           = delete $case->{pkg}           // confess 'pkg is required';
+        my $expected_file = delete $case->{expected_file} // confess 'expected_file is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        is( perl_pkg_to_file($pkg), $expected_file, "$test_name: $pkg" );
     }
 };
 
@@ -199,7 +212,16 @@ subtest lib_root_for_module => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        is( lib_root_for_module( $case->{file}, $case->{content} ), $case->{expected_root}, "$case->{test_name}: $case->{file}" );
+        my $test_name = delete $case->{test_name} // confess 'test_name is required';
+        my $file      = delete $case->{file}      // confess 'file is required';
+        my $content   = delete $case->{content}   // confess 'content is required';
+
+        confess 'expected_root is required' if !exists $case->{expected_root};    # undef: no root
+        my $expected_root = delete $case->{expected_root};
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        is( lib_root_for_module( $file, $content ), $expected_root, "$test_name: $file" );
     }
 };
 

@@ -9,6 +9,7 @@ use Test2::V0;
 
 plan 7;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -116,9 +117,15 @@ subtest exists => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $case->{pkg} );
+        my $test_name       = delete $case->{test_name}       // confess 'test_name is required';
+        my $pkg             = delete $case->{pkg}             // confess 'pkg is required';
+        my $expected_exists = delete $case->{expected_exists} // confess 'expected_exists is required';
 
-        is( $entry->exists ? 1 : 0, $case->{expected_exists}, $case->{test_name} );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $entry = App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => $pkg );
+
+        is( $entry->exists ? 1 : 0, $expected_exists, $test_name );
     }
 };
 
@@ -181,9 +188,16 @@ subtest contains_package => sub {
     plan @cases + 1;
 
     for my $case (@cases) {
-        my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir( @{ $case->{files} } ) );
+        my $test_name                 = delete $case->{test_name} // confess 'test_name is required';
+        my $files                     = delete $case->{files}     // confess 'files is required';
+        my $expected_contains_package = delete $case->{expected_contains_package}
+            // confess 'expected_contains_package is required';
 
-        is( $lib->contains_package ? 1 : 0, $case->{expected_contains_package}, $case->{test_name} );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $lib = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files) );
+
+        is( $lib->contains_package ? 1 : 0, $expected_contains_package, $test_name );
     }
 
     my $lib_dir   = make_lib_dir('Foo.pm');
