@@ -345,8 +345,9 @@ sub search_cwd {
     my ( $cwd_git_root, @cwd_repos );
 
     while (1) {
-        @cwd_repos = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children;
-        last if @cwd_repos;
+        if ( @cwd_repos = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children ) {
+            last;
+        }
 
         if ( App::perlc::Git->is_root($dir) ) {
             $cwd_git_root = $dir;
@@ -354,7 +355,9 @@ sub search_cwd {
             last;
         }
 
-        last if $dir->is_rootdir;
+        if ( $dir->is_rootdir ) {
+            last;
+        }
 
         $dir = $dir->parent;
     }
