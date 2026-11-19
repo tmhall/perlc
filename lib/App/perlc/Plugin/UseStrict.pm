@@ -64,7 +64,9 @@ sub save_preloaded {
         # Skip fakes and @INC hooks: not files on disk
         next if !defined $inc_path || ref $inc_path || !-f $inc_path;
 
-        $self->preloaded->{$file} = 1 if $repository->subsumes( path($inc_path)->realpath );
+        if ( $repository->subsumes( path($inc_path)->realpath ) ) {
+            $self->preloaded->{$file} = 1;
+        }
     }
 
     return;

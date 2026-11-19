@@ -64,10 +64,13 @@ sub lib_root_for_module {
     while ( $content =~ /^[ \t]*package[ \t]+([A-Za-z_]\w*(?:::\w+)*)/mgx ) {
         my $pkg_file = perl_pkg_to_file($1);
 
-        return '.' if $file eq $pkg_file;
+        if ( $file eq $pkg_file ) {
+            return '.';
+        }
 
-        my ($root) = $file =~ m{\A(.+)/\Q$pkg_file\E\z}x;
-        return $root if defined $root;
+        if ( my ($root) = $file =~ m{\A(.+)/\Q$pkg_file\E\z}x ) {
+            return $root;
+        }
     }
 
     return;
@@ -159,7 +162,9 @@ sub lib_dirs_sharing_namespaces {
 sub shell_quote {
     my $string = shift;
 
-    return $string if $string =~ m{\A[\w./:=,+\@%-]+\z};
+    if ( $string =~ m{\A[\w./:=,+\@%-]+\z} ) {
+        return $string;
+    }
 
     $string =~ s/'/'\\''/g;
 
