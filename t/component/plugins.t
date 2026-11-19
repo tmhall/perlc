@@ -12,7 +12,7 @@ plan 6;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(new_perlc make_repo);
+use Local::PerlcTest qw(new_perlc make_repo);
 
 use App::perlc::RelativeFile;
 

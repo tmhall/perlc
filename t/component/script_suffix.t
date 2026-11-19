@@ -12,7 +12,8 @@ use Carp qw(confess);
 use Path::Tiny qw(path);
 
 use App::perlc::CLI;
-use PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
+
+use Local::PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 

@@ -12,7 +12,8 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
-use PerlcTest qw(
+
+use Local::PerlcTest qw(
     has_git
     make_git_repo
     new_perlc

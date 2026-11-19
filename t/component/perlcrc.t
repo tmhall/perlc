@@ -12,7 +12,8 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
-use PerlcTest qw(temp_dir);
+
+use Local::PerlcTest qw(temp_dir);
 
 # Each .perlcrc loaded from its own dir, so several load side by side
 

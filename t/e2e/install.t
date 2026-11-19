@@ -15,7 +15,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Capture::Tiny qw(capture);
 use Path::Tiny qw(path);
 
-use PerlcTest qw(temp_dir);
+use Local::PerlcTest qw(temp_dir);
 
 my $ROOT = path($Bin)->parent(2)->realpath;
 

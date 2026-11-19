@@ -1,4 +1,4 @@
-package PerlcTest;
+package Local::PerlcTest;
 
 use strict;
 use warnings;
@@ -33,7 +33,7 @@ use App::perlc::Perlcrc;
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib", "$Bin/../../lib";
-#     use PerlcTest qw(make_repo run_perlc);
+#     use Local::PerlcTest qw(make_repo run_perlc);
 #
 # Every test file and subtest plans before its first assertion, not
 # done_testing: a plan catches assertions that silently never ran, as after an
@@ -55,7 +55,7 @@ use App::perlc::Perlcrc;
 #         for my $case (@cases) { ... }
 #     };
 
-my $ROOT   = path(__FILE__)->parent(3)->realpath;
+my $ROOT   = path(__FILE__)->parent(4)->realpath;
 my $SCRIPT = $ROOT->child( 'bin', 'perlc' );
 
 # Dir of the test file's temp_dirs, once one made

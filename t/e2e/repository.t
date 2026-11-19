@@ -10,7 +10,7 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use PerlcTest qw(has_git make_git_repo run_perlc_in);
+use Local::PerlcTest qw(has_git make_git_repo run_perlc_in);
 
 skip_all 'git is not available' if !has_git();
 
