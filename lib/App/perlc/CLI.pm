@@ -5,18 +5,18 @@ use warnings;
 
 use Getopt::Long ();
 use List::Util qw(any);
-use Pod::Usage qw(pod2usage);
 use Moose;
-
-# Unknown options pass through to extra_argv: may be config options in the
-# .perlcrc, read only once repo known.  App::perlc process_custom_argv validates.
-with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
+use Pod::Usage qw(pod2usage);
 
 use App::perlc::Meta::Attribute::Trait::Control;
 use App::perlc::Meta::Attribute::Trait::Plugin;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Meta::Attribute::Trait::Synonym;
 use App::perlc::Util qw(shell_quote);
+
+# Unknown options pass through to extra_argv: may be config options in the
+# .perlcrc, read only once repo known.  App::perlc process_custom_argv validates.
+with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
 use namespace::autoclean;
 
@@ -363,7 +363,10 @@ sub remove_cli {
 
         for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
             my $present = $attr->get_value($self);
-            my @values  = ref $present eq 'ARRAY' ? @$present : $self->is_specified($attr) ? $present : ();
+            my @values
+                = ref $present eq 'ARRAY'    ? @$present
+                : $self->is_specified($attr) ? $present
+                :                              ();
 
             if ( !any { $_ eq $remove } @values ) {
                 pod2usage( -msg => "--@{[ $self->option_name($attr) ]} $remove is not saved", -verbose => 0 );
@@ -391,7 +394,9 @@ sub format_savable {
     for my $attr ( $self->specified_savable_attributes ) {
         my $value = $attr->get_value($self);
 
-        $output .= "--@{[ $self->option_name($attr) ]} @{[ shell_quote($_) ]}\n" for ref $value eq 'ARRAY' ? @$value : $value;
+        for my $one_value ( ref $value eq 'ARRAY' ? @$value : $value ) {
+            $output .= "--@{[ $self->option_name($attr) ]} @{[ shell_quote($one_value) ]}\n";
+        }
     }
 
     return $output;
