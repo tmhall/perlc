@@ -441,8 +441,9 @@ sub process_config_add {
     # marking dir as a repo; a config option may get only its description
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
-            my $option = $self->custom_options->get($name);
-            $option->description( $cli->config_description ) if defined $cli->config_description;
+            if ( defined $cli->config_description ) {
+                $self->custom_options->get($name)->description( $cli->config_description );
+            }
         } else {
             # validate_config_options requires a new config option to have a description
             $self->custom_options->set(

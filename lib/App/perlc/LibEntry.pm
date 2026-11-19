@@ -191,7 +191,9 @@ sub find {
         my $namespace           = $namespace_to_walk->{lib_entry};
         my $converted_namespace = $namespace_to_walk->{converted};
 
-        $wanted_sub->($converted_namespace) if $converted_namespace;
+        if ($converted_namespace) {
+            $wanted_sub->($converted_namespace);
+        }
 
         my ( @converted, %entry_of_converted );
 

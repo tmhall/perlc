@@ -284,7 +284,9 @@ sub is_specified {
 
     my $value = $attr->get_value($self);
 
-    return scalar @$value if ref $value eq 'ARRAY';
+    if ( ref $value eq 'ARRAY' ) {
+        return scalar @$value;
+    }
 
     return defined $value && ( !$attr->has_default || $value ne $attr->default($self) );
 }

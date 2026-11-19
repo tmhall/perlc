@@ -437,13 +437,15 @@ sub process_custom_argv {
     };
 
     if ( !$is_valid || @extra_argv ) {
-        my $msg = join '', @warnings;
-        $msg .= "Unknown argument: $_\n" for @extra_argv;
+        my $getopt_warnings   = join '', @warnings;
+        my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
+        my @saved_options     = map {"--$_"} $perlcrc->config_options;
+        my $saved_options     = @saved_options ? join( ', ', @saved_options ) : 'none';
 
-        my @saved = map {"--$_"} $perlcrc->config_options;
-        $msg .= "Saved config options: @{[ @saved ? join( ', ', @saved ) : 'none' ]}\n";
-
-        pod2usage( -msg => $msg, -verbose => 0 );
+        pod2usage(
+            -msg     => $getopt_warnings . $unknown_arguments . "Saved config options: $saved_options\n",
+            -verbose => 0,
+        );
     }
 
     # Defaults first, then each config option as given: command line replaces a
@@ -492,6 +494,7 @@ sub process_plugin {
 
     my $plugin = $self->instance_for_plugin->{$module} ||= do {
         my $file = perl_pkg_to_file($module);
+
         if ( !eval { require $file; 1 } ) {
             my $indented_error = $@ =~ s/\n\z//r =~ s/^/    /gmr;
 
@@ -505,7 +508,9 @@ sub process_plugin {
         $instance;
     };
 
-    $plugin->add_config($config) if defined $config;
+    if ( defined $config ) {
+        $plugin->add_config($config);
+    }
 
     return $plugin;
 }
