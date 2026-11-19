@@ -113,7 +113,7 @@ With --config-option, this deletes from that config option instead.  Given only 
 
     --config-delete --config-option no-soap
 
-=item --config-description <description>
+=item --config-description E<lt>descriptionE<gt>
 
 The description of the --config-option, which is shown by --config-list.  Only given with --config-add, and required when the config option is new.  Given without any other options, this changes only the description.
 
@@ -125,7 +125,7 @@ List the saved defaults for the repository as command line options, then exit wi
 
 With --config-option, only that config option is listed.
 
-=item --config-option <custom command line option to trigger configuration>
+=item --config-option E<lt>custom command line option to trigger configurationE<gt>
 
 Sometimes we want to be able to save a specific configuration to be optionally executed.
 
@@ -142,7 +142,7 @@ The saved options then apply only when the custom option is given, the same as t
 
 The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
-=item --env-override-cmd <script>
+=item --env-override-cmd E<lt>scriptE<gt>
 
 Same as --env-override-json, except that it invokes a command to get the json hash of ENV overrides.  Can be specified multiple times, and a later command wins for the same key.
 
@@ -154,7 +154,7 @@ The command is run when the test script is built and again when it starts, so ru
 
 When the same key is set by both, --env-override-json wins over --env-override-cmd.
 
-=item --env-override-json <json hash>
+=item --env-override-json E<lt>json hashE<gt>
 
 Specific key/value pairs to set in the %ENV hash to result on a configuration change.  Can be specified multiple times, and a later value for the same key wins.
 
@@ -164,7 +164,7 @@ Values must be strings, numbers, or null.  A null value deletes the key from %EN
 
 The overrides are applied in the generated test script before any package is used, so they also apply when running it by hand from --test-script.
 
-=item --fake-missing-cpan <Package::Name>
+=item --fake-missing-cpan E<lt>Package::NameE<gt>
 
 This is a development tool to temporarily ignore the use requirement of a new CPAN Module.
 
@@ -176,7 +176,7 @@ Whenever a faked module is used during compile check, we will output a warning. 
 
 The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated test script before any package is used, so it also applies when running it by hand from --test-script.
 
-=item --ignore -i <file, dir, package or namespace>
+=item --ignore -i E<lt>file, dir, package or namespaceE<gt>
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
 
@@ -190,7 +190,7 @@ Anything containing a "/" or ending in ".pm" is treated as a path, which must be
 
 An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
-=item --isolated-namespace or --defer <Namespace>
+=item --isolated-namespace or --defer E<lt>NamespaceE<gt>
 
 Compile the specified namespace after the others in its directory, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
 
@@ -202,13 +202,13 @@ The namespace and everything beneath it are compile checked after its sibling pa
 
 The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
 
-=item --name <Name for the generated script>
+=item --name E<lt>Name for the generated scriptE<gt>
 
 Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
 
 Defaults to the git checkout's directory and branch name, or a random name outside of git.
 
-=item --plugin <Module=Optional String Configuration>
+=item --plugin E<lt>Module=Optional String ConfigurationE<gt>
 
 Add a Plugin to the compile check script.
 
@@ -226,7 +226,7 @@ Silence the warnings that are output whenever a package faked by --fake-missing-
 
     --fake-missing-cpan Some::New::Module --quiet-fake-missing-cpan
 
-=item --repository, --lib, --dir <directory>
+=item --repository, --lib, --dir E<lt>directoryE<gt>
 
 The lib directory to compile check.
 
