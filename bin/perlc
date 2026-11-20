@@ -192,7 +192,7 @@ Anything containing a "/" or ending in ".pm" is treated as a path, which must be
 
 An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
-=item --isolated-namespace or --defer E<lt>NamespaceE<gt>
+=item --isolated-namespace E<lt>NamespaceE<gt>
 
 Compile the specified namespace after the others in its directory, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
 
