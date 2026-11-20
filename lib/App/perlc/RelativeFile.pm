@@ -106,16 +106,16 @@ sub BUILD {
     my $self = shift;
 
     if ( !$self->exists ) {
-        my $repository_path = App::perlc->instance->repository_path;
+        my $lib_path = App::perlc->instance->lib_path;
 
         if ( $self->has_value ) {
             pod2usage(
-                -msg     => "@{[ $self->option ]} @{[ $self->value ]} does not match anything in $repository_path",
+                -msg     => "@{[ $self->option ]} @{[ $self->value ]} does not match anything in $lib_path",
                 -verbose => 0,
             );
         }
 
-        confess "pkg @{[ $self->pkg ]} (file @{[ $self->file ]}) does not match anything in $repository_path";
+        confess "pkg @{[ $self->pkg ]} (file @{[ $self->file ]}) does not match anything in $lib_path";
     }
 
     return;
@@ -139,7 +139,7 @@ sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confus
 
     return 0 if !$self->is_valid_pkg;
 
-    my $target = App::perlc->instance->repository_path->child( $self->file );
+    my $target = App::perlc->instance->lib_path->child( $self->file );
 
     return $self->is_namespace ? $target->is_dir : $target->is_file;
 }

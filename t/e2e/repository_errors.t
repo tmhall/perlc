@@ -49,7 +49,7 @@ subtest 'several lib directories with a .perlcrc from the cwd' => sub {
         "Found several lib directories with a .perlcrc from the cwd:\n"
             . "    $dir/a\n"
             . "    $dir/b\n"
-            . 'Choose one with --repository.',
+            . 'Choose one with --lib.',
         'lists them, sorted, and what to do'
       );
 };
@@ -72,7 +72,7 @@ subtest 'no lib directory with a majority of the modules in git' => sub {
         "No lib directory holds most of the modules in the git repository at $repo:\n"
             . "    $repo/a/lib\n"
             . "    $repo/b/lib\n"
-            . 'Choose one with --repository, and save it with --config-add.',
+            . 'Choose one with --lib, and save it with --config-add.',
         'lists the lib directories, and what to do'
       );
 };
@@ -88,8 +88,7 @@ subtest 'no lib directory from the modules in git' => sub {
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
     is( message( $result->{stderr} ),
-        "Found no lib directory from the modules in the git repository at $repo.\n"
-            . 'Choose the lib directory with --repository.',
+        "Found no lib directory from the modules in the git repository at $repo.\n" . 'Choose the lib directory with --lib.',
         'says why, and what to do'
       );
 };
@@ -108,7 +107,7 @@ subtest 'several lib directories with a .perlcrc in @INC' => sub {
     my $result = run_perlc_with_inc( File::Spec->rootdir, @repos );
 
     my $heading = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n";
-    my $rest    = join( '', map {"    $_\n"} @repos ) . 'Choose one with --repository.';
+    my $rest    = join( '', map {"    $_\n"} @repos ) . 'Choose one with --lib.';
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
 
@@ -125,7 +124,7 @@ subtest 'no repository from the cwd or @INC' => sub {
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
     is( message( $result->{stderr} ),
-        "Found no repository from the cwd or in \@INC.\nChoose one with --repository.",
+        "Found no repository from the cwd or in \@INC.\nChoose one with --lib.",
         'says why, and what to do'
       );
 };

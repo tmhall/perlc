@@ -200,7 +200,7 @@ subtest 'the note that @INC holds a copy, for a repository found from git' => su
             found_from => "the modules in the git repository at $repo",
             lib        => $lib,
             copies     => [$copy],
-            to_save    => "Run perlc --repository $lib --config-add to save it.\n",
+            to_save    => "Run perlc --lib $lib --config-add to save it.\n",
         ),
         'one notice, saying how it was found and how to save it'
       );
@@ -229,7 +229,7 @@ subtest 'the notice for a repository found from @INC' => sub {
         ["Using the lib directory $repo from \@INC, as the cwd is in no repository.\n\n"],
         'names the lib directory and why'
       );
-    is( $perlc->repository_path, $repo, 'and tests it' );
+    is( $perlc->lib_path, $repo, 'and tests it' );
 };
 
 # Warnings of perlc --config-list run in $dir, with @inc in its @INC
@@ -272,7 +272,7 @@ sub ignored_warning {
     my $ignored_warning
         = "Ignoring @{[ $dir->child('.perlcrc') ]} in \@INC, as $difference.\n"
         . "If it was installed by mistake with other modules, delete it.\n"
-        . "If $dir is a repository, run perlc --repository $dir --config-add to update it.\n\n";
+        . "If $dir is a repository, run perlc --lib $dir --config-add to update it.\n\n";
 
     return $ignored_warning;
 }

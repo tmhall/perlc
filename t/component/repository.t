@@ -15,7 +15,7 @@ use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-# Finding the repo by walking up from cwd, without --repository
+# Finding the repo by walking up from cwd, without --lib
 
 my @cases = (
     {   name  => 'the lib directory holding the modules',

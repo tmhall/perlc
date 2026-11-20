@@ -27,7 +27,7 @@ my $repo = make_repo(
     }
 );
 
-my $repository_path = $repo->absolute;
+my $lib_path = $repo->absolute;
 
 new_perlc($repo);
 
@@ -130,7 +130,7 @@ subtest 'new(value => ?, ...)' => sub {
     # A bad value is the user's: usage error naming the option, from bin/perlc
     my @error_cases = (
         {   argv             => [ '--ignore', 'Nope' ],
-            expected_message => "--ignore Nope does not match anything in $repository_path",
+            expected_message => "--ignore Nope does not match anything in $lib_path",
         },
         {   argv             => [ '--ignore', '/etc/Foo.pm' ],
             expected_message => '--ignore path must be relative to the repository: /etc/Foo.pm',
@@ -153,7 +153,7 @@ subtest 'new(value => ?, ...)' => sub {
 
         confess "Unrecognized keys: @{[ keys %$error_case ]}" if keys %$error_case;
 
-        my $result = run_perlc( '--repository', $repo, @$argv );
+        my $result = run_perlc( '--lib', $repo, @$argv );
 
         is( $result->{exit}, 2, "@$argv: usage exit" );
         like( $result->{stderr}, qr/\A\Q$expected_message\E\nUsage:/x, "@$argv: names the option" );
@@ -203,13 +203,13 @@ subtest 'new(file => ?)' => sub {
     # A bad file is perlc's own: confesses
     my @error_cases = (
         {   args             => [ file => 'Nope.pm' ],
-            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $lib_path",
         },
         {   args             => [ file => 'Foo/Bar' ],
-            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $lib_path",
         },
         {   args             => [ file => '/etc/Foo.pm' ],
-            expected_message => "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $repository_path",
+            expected_message => "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $lib_path",
         },
     );
 
@@ -250,13 +250,13 @@ subtest 'new(pkg => ?)' => sub {
     # A bad pkg is perlc's own: confesses
     my @error_cases = (
         {   args             => [ pkg => 'Nope' ],
-            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $lib_path",
         },
         {   args             => [ pkg => 'Foo::Bar::' ],
-            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $lib_path",
         },
         {   args             => [ pkg => 'Foo-Bar' ],
-            expected_message => "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $repository_path",
+            expected_message => "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $lib_path",
         },
     );
 

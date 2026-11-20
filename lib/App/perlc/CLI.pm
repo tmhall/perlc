@@ -124,6 +124,14 @@ has 'isolated_namespace' => (
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
+has 'lib_dir' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => [qw(Getopt Control)],
+    cmd_flag      => 'lib',
+    documentation => 'The lib directory to compile check.',
+);
+
 has 'name' => (
     is            => 'ro',
     isa           => 'Str',
@@ -149,14 +157,6 @@ has 'quiet_fake_missing_cpan' => (
     plugin_attribute => 'quiet',
     cmd_flag         => 'quiet-fake-missing-cpan',
     documentation    => 'Silence the warnings when a faked CPAN package is used.',
-);
-
-has 'repository' => (
-    is            => 'ro',
-    isa           => 'Str',
-    traits        => [qw(Getopt Control)],
-    cmd_aliases   => [qw(lib dir)],
-    documentation => 'The lib directory to compile check.',
 );
 
 has 'test_script' => (

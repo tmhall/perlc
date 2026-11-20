@@ -40,7 +40,7 @@ perlc
 
 perlc finds the lib directory to check: the nearest directory with a saved
 `.perlcrc`, or else the directory holding most of the modules in the git
-repository. Use `--repository <dir>` to name it.
+repository. Use `--lib <dir>` to name it.
 
 Some common options:
 

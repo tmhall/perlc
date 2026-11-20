@@ -26,7 +26,7 @@ use App::perlc::Util qw(
 
 use namespace::autoclean;
 
-has 'repository' => (
+has 'lib_dir' => (
     is      => 'rw',
     default => undef,
 );
@@ -48,13 +48,13 @@ has 'cli_final' => (
     default => undef,
 );
 
-has 'repository_path' => (
+has 'lib_path' => (
     is      => 'rw',
     default => undef,
 );
 
 # Absolute, so the same dir whatever the cwd, in messages and the test script
-around 'repository_path' => sub {
+around 'lib_path' => sub {
     my ( $orig, $self, @args ) = @_;
 
     @args = map { defined $_ ? path($_)->absolute : $_ } @args;
@@ -70,11 +70,11 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        my $repository_path = $self->repository_path
-            or confess 'App::perlc must determine the repository_path before the .perlcrc is used';
+        my $lib_path = $self->lib_path
+            or confess 'App::perlc must determine the lib_path before the .perlcrc is used';
 
         # Own .perlcrc badly formed: usage error, as before
-        return eval { App::perlc::Perlcrc->new( dir => $repository_path )->load }    #
+        return eval { App::perlc::Perlcrc->new( dir => $lib_path )->load }    #
             // pod2usage( -msg => $@ =~ s/\n\z//r, -verbose => 0 );
     },
 );
@@ -121,10 +121,10 @@ sub build_test_script {
 
     # Stale namespaces: .perlcrc ignored once installed and found from @INC
     if ( my $difference = $self->perlcrc->namespace_difference ) {
-        my $repo_path = $self->repository_path;
+        my $repo_path = $self->lib_path;
 
         warn "The .perlcrc in $repo_path is out of date, as $difference.\n"
-            . "Run perlc --repository $repo_path --config-add to update it.\n\n";
+            . "Run perlc --lib $repo_path --config-add to update it.\n\n";
     }
 
     my $fh = $self->open_test_script;
@@ -145,7 +145,7 @@ use @{[ __PACKAGE__ ]};
 my \$perlc;
 BEGIN {
     \$perlc = @{[ __PACKAGE__ ]}->initialize(
-        repository => @{[ pp( $self->repository_path->realpath->stringify ) ]},
+        lib_dir    => @{[ pp( $self->lib_path->realpath->stringify ) ]},
         argv       => @{[ pp( $self->argv ) ]},
     );
     \$perlc->setup_test_script();
@@ -153,7 +153,7 @@ BEGIN {
 
 END_OF_HEADER
 
-    App::perlc::LibEntry->new( lib_dir => $self->repository_path )->find(
+    App::perlc::LibEntry->new( lib_dir => $self->lib_path )->find(
         convert => sub {
             my ($entry) = @_;
 
@@ -222,7 +222,7 @@ sub process_configuration {
     $self->process_custom_argv;
 
     # Repo in @INC, so custom plugins load
-    lib->import( $self->repository_path->realpath->stringify );
+    lib->import( $self->lib_path->realpath->stringify );
 
     $self->process_plugins();
 
@@ -236,20 +236,20 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
     my $self = shift;
 
     # Given by generated test script, which already determined it
-    if ( my $repository = $self->repository ) {
-        $self->repository_path( path($repository) );
+    if ( my $lib_dir = $self->lib_dir ) {
+        $self->lib_path( path($lib_dir) );
 
         return 1;
     }
 
-    if ( my $repository = $self->cli_initial->repository ) {
-        my $repo_path = path($repository);
+    if ( my $lib_dir = $self->cli_initial->lib_dir ) {
+        my $repo_path = path($lib_dir);
 
         if ( !$repo_path->exists ) {
-            pod2usage( -msg => "The --repository $repo_path does not exist.\n", -verbose => 0 );
+            pod2usage( -msg => "The --lib $repo_path does not exist.\n", -verbose => 0 );
         }
 
-        $self->repository_path($repo_path);
+        $self->lib_path($repo_path);
 
         return 1;
     }
@@ -267,12 +267,10 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
             $error_determining_repo
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_repo_list
-                . 'Choose one with --repository, and save it with --config-add.';
+                . 'Choose one with --lib, and save it with --config-add.';
         } else {
             $error_determining_repo
-                = "Found several lib directories with a .perlcrc from the cwd:\n"
-                . $cwd_repo_list
-                . 'Choose one with --repository.';
+                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_repo_list . 'Choose one with --lib.';
         }
 
     } elsif ( @cwd_repos == 1 ) {
@@ -287,8 +285,8 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $repo_path, among => \@inc_repos );
 
         # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"           : 'the cwd';
-        my $to_save    = $is_unsaved ? "Run perlc --repository $repo_path --config-add to save it.\n" : '';
+        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"    : 'the cwd';
+        my $to_save    = $is_unsaved ? "Run perlc --lib $repo_path --config-add to save it.\n" : '';
 
         if (@copies) {
             my $inc_copies = join "\n           ", @copies;
@@ -302,14 +300,14 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
             warn "Using the lib directory $repo_path, found from $found_from.\n$to_save\n";
         }
 
-        $self->repository_path($repo_path);
+        $self->lib_path($repo_path);
         return 1;
 
     } elsif ($cwd_git_root) {
         # @INC not searched: cwd is in a repo, other than any there
         $error_determining_repo
             = "Found no lib directory from the modules in the git repository at $cwd_git_root.\n"
-            . 'Choose the lib directory with --repository.';
+            . 'Choose the lib directory with --lib.';
 
     } elsif ( @inc_repos > 1 ) {
         my $inc_repo_list = join '', map {"    $_\n"} @inc_repos;
@@ -317,20 +315,20 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         $error_determining_repo
             = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n"
             . $inc_repo_list
-            . 'Choose one with --repository.';
+            . 'Choose one with --lib.';
 
     } elsif ( @inc_repos == 1 ) {
         warn "Using the lib directory $inc_repos[0] from \@INC, as the cwd is in no repository.\n\n";
-        $self->repository_path( $inc_repos[0] );
+        $self->lib_path( $inc_repos[0] );
         return 1;
     }
 
-    # --help overrides an error finding --repository
+    # --help overrides an error finding --lib
     if ( $self->cli_initial->help_flag ) {
         App::perlc::CLI->print_help;
     }
 
-    $error_determining_repo ||= "Found no repository from the cwd or in \@INC.\nChoose one with --repository.";
+    $error_determining_repo ||= "Found no repository from the cwd or in \@INC.\nChoose one with --lib.";
 
     pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
 }
@@ -403,7 +401,7 @@ sub get_inc_repos {
         if ( my $difference = $perlcrc->namespace_difference ) {
             warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
                 . "If it was installed by mistake with other modules, delete it.\n"
-                . "If $inc_path is a repository, run perlc --repository $inc_path --config-add to update it.\n\n";
+                . "If $inc_path is a repository, run perlc --lib $inc_path --config-add to update it.\n\n";
             next;
         }
 
@@ -530,7 +528,7 @@ sub determine_script_suffix {
         return $name;
     }
 
-    my $git_root = $self->repository_path->parent;
+    my $git_root = $self->lib_path->parent;
 
     return if !App::perlc::Git->is_root($git_root);
 
@@ -716,7 +714,7 @@ App::perlc - Compile check a whole Perl repository in one pass
 
 =head1 SYNOPSIS
 
-    perlc --repository /path/to/repo
+    perlc --lib /path/to/repo/lib
 
 =head1 DESCRIPTION
 

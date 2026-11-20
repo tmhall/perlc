@@ -30,7 +30,7 @@ subtest 'each spelling prints the help' => sub {
         subtest $flag => sub {
             plan 3;
 
-            my $result = run_perlc( '--repository', $repo, $flag );
+            my $result = run_perlc( '--lib', $repo, $flag );
             is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
             like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,         'prints our usage, not MooseX::Getopt\'s' );
             like( $result->{stdout}, qr/--ignore -i <value>\.\.\.\s+Ignore/, 'summarises the options' );
@@ -42,7 +42,7 @@ subtest 'lists the config options saved in the .perlcrc' => sub {
     plan 3;
 
     my $repo   = make_repo( \%files );
-    my $result = run_perlc( '--repository', $repo, '--help' );
+    my $result = run_perlc( '--lib', $repo, '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/^Config options saved in \Q$repo\E\/\.perlcrc:$/m, 'under a heading naming the .perlcrc' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m,            'with its description' );
@@ -52,7 +52,7 @@ subtest 'wins over an unknown option' => sub {
     plan 3;
 
     my $repo   = make_repo( \%files );
-    my $result = run_perlc( '--repository', $repo, '--no-such-option', '--help' );
+    my $result = run_perlc( '--lib', $repo, '--no-such-option', '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/\AUsage: perlc \[options\]/, 'prints the usage' );
     unlike( $result->{stderr}, qr/Unknown argument/, 'without rejecting the unknown option' );

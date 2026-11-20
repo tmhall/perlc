@@ -46,7 +46,7 @@ Lazily loading modules saves memory and startup time, but it also means a servic
 
 Compile checking each package on its own finds them, but loads much of the code base all over again for every package.  perlc instead builds a single startup file that uses every module in the repository, and runs C<perl -wc> on it, so the repository is checked in one pass.
 
-From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --repository to name it.
+From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.
 
 Options can be saved to the repository's .perlcrc, either as defaults or behind a custom option of your own.  See --config-add and --config-option.
 
@@ -99,7 +99,7 @@ Every --config-add also records the namespaces of the repository in the .perlcrc
 
 Given without any options to save, this only creates the .perlcrc if it does not exist yet, which marks the directory as a repository so that perlc can find it from outside, such as relative to @INC.
 
-    --repository site_perl/ --config-add
+    --lib site_perl/ --config-add
 
 The configuration is saved in yaml format in the .perlcrc file in the repository directory, with each value of an option that can be given multiple times on its own line.
 
@@ -226,7 +226,7 @@ Silence the warnings that are output whenever a package faked by --fake-missing-
 
     --fake-missing-cpan Some::New::Module --quiet-fake-missing-cpan
 
-=item --repository, --lib, --dir E<lt>directoryE<gt>
+=item --lib E<lt>directoryE<gt>
 
 The lib directory to compile check.
 
@@ -272,7 +272,7 @@ The repository compiled, or an option such as --config-add, --config-list, --tes
 
 =item C<2>
 
-The command line or the saved configuration is invalid, such as an unknown option, or a --repository that does not exist.  The reason is printed, followed by the usage.
+The command line or the saved configuration is invalid, such as an unknown option, or a --lib that does not exist.  The reason is printed, followed by the usage.
 
 =item Any other non-zero status
 

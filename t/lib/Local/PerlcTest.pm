@@ -199,7 +199,7 @@ sub run_perlc {
     };
 }
 
-# run_perlc with cwd $dir, as when run within a repo without --repository
+# run_perlc with cwd $dir, as when run within a repo without --lib
 sub run_perlc_in {
     my ( $dir, @args ) = @_;
 
@@ -261,7 +261,7 @@ sub new_perlc {
     reset_singletons();
 
     my $perlc = App::perlc->initialize( argv => \@argv );
-    $perlc->repository_path($repo);
+    $perlc->lib_path($repo);
 
     return $perlc;
 }

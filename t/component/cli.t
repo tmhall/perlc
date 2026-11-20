@@ -16,12 +16,12 @@ use App::perlc::CLI;
 subtest 'parses options and aliases' => sub {
     plan 6;
 
-    my $cli = cli( qw(--ignore Foo:: -i Bar.pm --defer QA:: --name branch --test-script -w --dir), '/repo' );
+    my $cli = cli( qw(--ignore Foo:: -i Bar.pm --defer QA:: --name branch --test-script -w --lib), '/repo' );
 
     is( $cli->ignore,             [qw(Foo:: Bar.pm)], '--ignore and -i' );
     is( $cli->isolated_namespace, ['QA::'],           '--defer' );
     is( $cli->name,               'branch',           '--name' );
-    is( $cli->repository,         '/repo',            '--dir' );
+    is( $cli->lib_dir,            '/repo',            '--lib' );
     ok( $cli->test_script,           '--test-script' );
     ok( $cli->warn_with_stack_trace, '-w' );
 };

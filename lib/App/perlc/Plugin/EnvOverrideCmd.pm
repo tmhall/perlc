@@ -31,7 +31,7 @@ sub json_for_config {
 
     my $cwd = Path::Tiny->cwd;
 
-    chdir App::perlc->instance->repository_path
+    chdir App::perlc->instance->lib_path
         or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the repository: $!", -verbose => 0 );
 
     # Always the shell: qx{} skips it for commands without metacharacters

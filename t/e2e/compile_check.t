@@ -36,7 +36,7 @@ subtest 'clean repository passes' => sub {
     plan 2;
 
     my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--repository', $repo );
+    my $result = run_perlc( '--lib', $repo );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
     like( $result->{stderr}, qr/syntax OK/, 'perl -c reports syntax OK' );
@@ -46,7 +46,7 @@ subtest 'strict error fails' => sub {
     plan 3;
 
     my $repo   = make_repo( { %clean, 'Broken.pm' => $broken } );
-    my $result = run_perlc( '--repository', $repo );
+    my $result = run_perlc( '--lib', $repo );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/Global symbol "\$undeclared" requires explicit package name/, 'reports the error' );
@@ -57,7 +57,7 @@ subtest '--ignore skips the broken package' => sub {
     plan 1;
 
     my $repo   = make_repo( { %clean, 'Broken.pm' => $broken } );
-    my $result = run_perlc( '--repository', $repo, '--ignore', 'Broken' );
+    my $result = run_perlc( '--lib', $repo, '--ignore', 'Broken' );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
@@ -66,7 +66,7 @@ subtest '--ignore must match something' => sub {
     plan 2;
 
     my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--repository', $repo, '--ignore', 'Nope::' );
+    my $result = run_perlc( '--lib', $repo, '--ignore', 'Nope::' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/--ignore Nope:: does not match anything/, 'explains why' );
@@ -81,7 +81,7 @@ subtest '--ignore rejects paths outside the repository' => sub {
     my $repo = make_repo( \%clean );
 
     for my $value (@values) {
-        my $result = run_perlc( '--repository', $repo, '--ignore', $value );
+        my $result = run_perlc( '--lib', $repo, '--ignore', $value );
 
         isnt( $result->{exit}, 0, "$value: non-zero exit" );
         like( $result->{stderr}, qr/path must be relative to the repository/, "$value: explains why" );
@@ -92,7 +92,7 @@ subtest '--test-script builds the script without running it' => sub {
     plan 4;
 
     my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--repository', $repo, '--test-script', '--name', "e2e_$$" );
+    my $result = run_perlc( '--lib', $repo, '--test-script', '--name', "e2e_$$" );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 
@@ -121,7 +121,7 @@ subtest 'symlinked dirs are compile checked, stopping at a loop' => sub {
     symlink $outside, $repo->child('Linked')      or die "Unable to link Linked: $!";
     symlink '..',     $repo->child( 'Foo', 'Up' ) or die "Unable to link Foo/Up: $!";
 
-    my $result = run_perlc( '--repository', $repo, '--test-script' );
+    my $result = run_perlc( '--lib', $repo, '--test-script' );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 
@@ -144,12 +144,12 @@ subtest '--isolated-namespace' => sub {
     );
 
     my $repo   = make_repo( \%files );
-    my $result = run_perlc( '--repository', $repo, '--isolated-namespace', 'QA::' );
+    my $result = run_perlc( '--lib', $repo, '--isolated-namespace', 'QA::' );
 
     is( $result->{exit}, 0, 'passes when nothing else uses it' ) or diag $result->{stderr};
 
     $repo   = make_repo( { %files, 'App.pm' => "package App;\nuse strict;\nuse warnings;\nuse QA::Helper;\n1;\n" } );
-    $result = run_perlc( '--repository', $repo, '--isolated-namespace', 'QA::' );
+    $result = run_perlc( '--lib', $repo, '--isolated-namespace', 'QA::' );
 
     isnt( $result->{exit}, 0, 'fails when used by other code' );
     like( $result->{stderr}, qr/--isolated-namespace QA:: was already loaded by other code: QA\/Helper\.pm/, 'explains why' );
@@ -161,19 +161,19 @@ subtest '--fake-missing-cpan' => sub {
     my $repo
         = make_repo( { 'NeedsCpan.pm' => "package NeedsCpan;\nuse strict;\nuse warnings;\nuse Not::Installed::Yet;\n1;\n" } );
 
-    my $result = run_perlc( '--repository', $repo );
+    my $result = run_perlc( '--lib', $repo );
     isnt( $result->{exit}, 0, 'fails without it' );
     like( $result->{stderr}, qr{Can't locate Not/Installed/Yet\.pm}, 'missing module' );
 
-    $result = run_perlc( '--repository', $repo, '--fake-missing-cpan', 'Not::Installed::Yet' );
+    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'Not::Installed::Yet' );
     is( $result->{exit}, 0, 'passes with it' ) or diag $result->{stderr};
     like( $result->{stderr}, qr/Ignoring use of Not::Installed::Yet/, 'warns of the fake' );
 
-    $result = run_perlc( '--repository', $repo, '--fake-missing-cpan', 'Not::Installed::Yet', '--quiet-fake-missing-cpan' );
+    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'Not::Installed::Yet', '--quiet-fake-missing-cpan' );
     is( $result->{exit}, 0, 'passes quietly' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/Ignoring use/, 'without the warning' );
 
-    $result = run_perlc( '--repository', $repo, '--fake-missing-cpan', 'NeedsCpan::Thing' );
+    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'NeedsCpan::Thing' );
     isnt( $result->{exit}, 0, 'may not fake a package of the repository' );
     like( $result->{stderr}, qr/is within the namespace of the repository/, 'explains why' );
 };
@@ -194,13 +194,13 @@ END_OF_PM
 
     local $ENV{PERLC_TEST_ENV} = undef;
 
-    my $result = run_perlc( '--repository', $repo );
+    my $result = run_perlc( '--lib', $repo );
     isnt( $result->{exit}, 0, 'fails without it' );
 
-    $result = run_perlc( '--repository', $repo, '--env-override-json', '{"PERLC_TEST_ENV":"on"}' );
+    $result = run_perlc( '--lib', $repo, '--env-override-json', '{"PERLC_TEST_ENV":"on"}' );
     is( $result->{exit}, 0, 'passes with it' ) or diag $result->{stderr};
 
-    $result = run_perlc( '--repository', $repo, '--env-override-json', '["not","a","hash"]' );
+    $result = run_perlc( '--lib', $repo, '--env-override-json', '["not","a","hash"]' );
     isnt( $result->{exit}, 0, 'rejects json that is not a hash' );
     like( $result->{stderr}, qr/must be a json hash/, 'explains why' );
 };
@@ -209,30 +209,26 @@ subtest 'unknown options are an error' => sub {
     plan 2;
 
     my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--repository', $repo, '--no-such-option' );
+    my $result = run_perlc( '--lib', $repo, '--no-such-option' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/Unknown option: no-such-option/, 'names it' );
 };
 
-subtest '--repository must exist' => sub {
+subtest '--lib must exist' => sub {
     plan 2;
 
-    my $result = run_perlc( '--repository', '/no/such/perlc/repo' );
+    my $result = run_perlc( '--lib', '/no/such/perlc/repo' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like(
-        $result->{stderr},
-        qr{\AThe --repository /no/such/perlc/repo does not exist\.\n\nUsage:},
-        'explains why, before the usage'
-    );
+    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/repo does not exist\.\n\nUsage:}, 'explains why, before the usage' );
 };
 
 subtest '--plugin must load' => sub {
     plan 2;
 
     my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--repository', $repo, '--plugin', 'No::Such::Plugin' );
+    my $result = run_perlc( '--lib', $repo, '--plugin', 'No::Such::Plugin' );
 
     my $heading = "Could not load --plugin No::Such::Plugin:\n";
 
@@ -244,13 +240,13 @@ subtest '--plugin must load' => sub {
     );
 };
 
-subtest '--repository needs no .perlcrc' => sub {
+subtest '--lib needs no .perlcrc' => sub {
     plan 1;
 
     my $repo = make_repo( \%clean );
     $repo->child('.perlcrc')->remove;
 
-    my $result = run_perlc( '--repository', $repo );
+    my $result = run_perlc( '--lib', $repo );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
@@ -260,7 +256,7 @@ subtest '--repository needs no .perlcrc' => sub {
 subtest 'compile checks its own lib' => sub {
     plan 1;
 
-    my $result = run_perlc( '--repository', path($Bin)->parent(2)->child('lib') );
+    my $result = run_perlc( '--lib', path($Bin)->parent(2)->child('lib') );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
