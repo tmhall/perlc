@@ -16,14 +16,23 @@ use App::perlc::CLI;
 subtest 'parses options and aliases' => sub {
     plan 6;
 
-    my $cli = cli( qw(--ignore Foo:: -i Bar.pm --isolated-namespace QA:: --name branch --test-script -w --lib), '/lib' );
+    my $cli = cli(
+        qw(
+            --ignore Foo:: -i Bar.pm
+            --isolated-namespace QA::
+            --name branch
+            --lib /lib
+            --test-script
+            --warn-with-stack-trace
+        )
+    );
 
     is( $cli->ignore,             [qw(Foo:: Bar.pm)], '--ignore and -i' );
     is( $cli->isolated_namespace, ['QA::'],           '--isolated-namespace' );
     is( $cli->name,               'branch',           '--name' );
     is( $cli->lib_dir,            '/lib',             '--lib' );
     ok( $cli->test_script,           '--test-script' );
-    ok( $cli->warn_with_stack_trace, '-w' );
+    ok( $cli->warn_with_stack_trace, '--warn-with-stack-trace' );
 };
 
 subtest 'unknown options pass through to extra_argv' => sub {
