@@ -120,7 +120,6 @@ has 'isolated_namespace' => (
     traits        => [qw(Getopt Plugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
-    cmd_aliases   => [qw(defer)],
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
