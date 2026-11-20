@@ -12,24 +12,24 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Local::PerlcTest qw(
+    make_lib_dir
     new_perlc
-    make_repo
     run_perlc
 );
 
 use App::perlc::RelativeFile;
 
-# Repo: Foo.pm, Foo/Bar.pm, Foo/Baz/Qux.pm; so namespaces Foo:: and Foo::Baz::
-my $repo = make_repo(
+# Lib dir: Foo.pm, Foo/Bar.pm, Foo/Baz/Qux.pm; so namespaces Foo:: and Foo::Baz::
+my $lib_dir = make_lib_dir(
     {   'Foo.pm'         => "package Foo;\n1;\n",
         'Foo/Bar.pm'     => "package Foo::Bar;\n1;\n",
         'Foo/Baz/Qux.pm' => "package Foo::Baz::Qux;\n1;\n",
     }
 );
 
-my $repository_path = $repo->absolute;
+my $lib_path = $lib_dir->absolute;
 
-new_perlc($repo);
+new_perlc($lib_dir);
 
 subtest 'new([invalid args])' => sub {
     my @cases = (
@@ -130,13 +130,24 @@ subtest 'new(value => ?, ...)' => sub {
     # A bad value is the user's: usage error naming the option, from bin/perlc
     my @error_cases = (
         {   argv             => [ '--ignore', 'Nope' ],
-            expected_message => "--ignore Nope does not match anything in $repository_path",
+            expected_message => "--ignore Nope does not match anything in $lib_path",
+        },
+
+        # A package where only its namespace's dir exists: says how to name that
+        {   argv             => [ '--ignore', 'Foo::Baz' ],
+            expected_message => "--ignore Foo::Baz does not match anything in $lib_path\n"
+                . 'For the namespace, use Foo::Baz:: or Foo/Baz/',
+        },
+
+        # A path to a .pm names a file, so no hint
+        {   argv             => [ '--ignore', 'Foo/Baz.pm' ],
+            expected_message => "--ignore Foo/Baz.pm does not match anything in $lib_path",
         },
         {   argv             => [ '--ignore', '/etc/Foo.pm' ],
-            expected_message => '--ignore path must be relative to the repository: /etc/Foo.pm',
+            expected_message => '--ignore path must be relative to the lib directory: /etc/Foo.pm',
         },
         {   argv             => [ '--ignore', '../Foo.pm' ],
-            expected_message => '--ignore path must be relative to the repository: ../Foo.pm',
+            expected_message => '--ignore path must be relative to the lib directory: ../Foo.pm',
         },
         {   argv             => [ '--isolated-namespace', 'Foo.pm' ],
             expected_message => '--isolated-namespace Foo.pm must be a namespace or directory, not a file',
@@ -153,7 +164,7 @@ subtest 'new(value => ?, ...)' => sub {
 
         confess "Unrecognized keys: @{[ keys %$error_case ]}" if keys %$error_case;
 
-        my $result = run_perlc( '--repository', $repo, @$argv );
+        my $result = run_perlc( '--lib', $lib_dir, @$argv );
 
         is( $result->{exit}, 2, "@$argv: usage exit" );
         like( $result->{stderr}, qr/\A\Q$expected_message\E\nUsage:/x, "@$argv: names the option" );
@@ -203,13 +214,13 @@ subtest 'new(file => ?)' => sub {
     # A bad file is perlc's own: confesses
     my @error_cases = (
         {   args             => [ file => 'Nope.pm' ],
-            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $lib_path",
         },
         {   args             => [ file => 'Foo/Bar' ],
-            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $lib_path",
         },
         {   args             => [ file => '/etc/Foo.pm' ],
-            expected_message => "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $repository_path",
+            expected_message => "pkg ::etc::Foo (file /etc/Foo.pm) does not match anything in $lib_path",
         },
     );
 
@@ -250,13 +261,13 @@ subtest 'new(pkg => ?)' => sub {
     # A bad pkg is perlc's own: confesses
     my @error_cases = (
         {   args             => [ pkg => 'Nope' ],
-            expected_message => "pkg Nope (file Nope.pm) does not match anything in $repository_path",
+            expected_message => "pkg Nope (file Nope.pm) does not match anything in $lib_path",
         },
         {   args             => [ pkg => 'Foo::Bar::' ],
-            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $repository_path",
+            expected_message => "pkg Foo::Bar:: (file Foo/Bar) does not match anything in $lib_path",
         },
         {   args             => [ pkg => 'Foo-Bar' ],
-            expected_message => "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $repository_path",
+            expected_message => "pkg Foo-Bar (file Foo-Bar.pm) does not match anything in $lib_path",
         },
     );
 

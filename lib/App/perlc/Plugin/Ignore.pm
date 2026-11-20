@@ -11,7 +11,7 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Each config a file, dir, package or namespace in repo to leave out of test
+# Each config a file, dir, package or namespace in lib dir to leave out of test
 # script.  Ignoring a dir or namespace ignores everything beneath it.
 
 # File of each ignored App::perlc::RelativeFile, as a set

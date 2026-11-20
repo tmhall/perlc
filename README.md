@@ -40,7 +40,7 @@ perlc
 
 perlc finds the lib directory to check: the nearest directory with a saved
 `.perlcrc`, or else the directory holding most of the modules in the git
-repository. Use `--repository <dir>` to name it.
+repository. Use `--lib <dir>` to name it.
 
 Some common options:
 
@@ -58,7 +58,7 @@ perlc --fake-missing-cpan New::Cpan::Module
 perlc --verbose --warn-with-stack-trace
 ```
 
-Options can be saved to the repository's `.perlcrc`, either as defaults or
+Options can be saved to the lib directory's `.perlcrc`, either as defaults or
 behind a custom option of your own:
 
 ```bash

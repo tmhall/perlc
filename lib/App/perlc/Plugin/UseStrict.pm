@@ -23,7 +23,7 @@ has 'has_strict' => (
     default => sub { {} },
 );
 
-# %INC keys of repo modules loaded before on_setup: called strict::import before
+# %INC keys of lib dir modules loaded before on_setup: called strict::import before
 # it was wrapped, so can't be checked
 has 'preloaded' => (
     is      => 'ro',
@@ -56,7 +56,7 @@ sub on_setup {
 sub save_preloaded {
     my $self = shift;
 
-    my $repository = App::perlc->instance->repository_path->realpath;
+    my $lib_path = App::perlc->instance->lib_path->realpath;
 
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};
@@ -64,7 +64,7 @@ sub save_preloaded {
         # Skip fakes and @INC hooks: not files on disk
         next if !defined $inc_path || ref $inc_path || !-f $inc_path;
 
-        if ( $repository->subsumes( path($inc_path)->realpath ) ) {
+        if ( $lib_path->subsumes( path($inc_path)->realpath ) ) {
             $self->preloaded->{$file} = 1;
         }
     }

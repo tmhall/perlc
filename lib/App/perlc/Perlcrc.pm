@@ -17,7 +17,7 @@ use App::perlc::Util qw(namespaces_in_lib_dir);
 
 use namespace::autoclean;
 
-# Repo dir's .perlcrc: marks dir as a repo, holds defaults saved with
+# Lib dir's .perlcrc: marks dir for perlc to find, holds defaults saved with
 # --config-add.  Defaults: a CLI object with only Savable options given, saved
 # as yaml, each array element on its own line, so git history shows when each
 # was added.
@@ -54,8 +54,8 @@ my $BASENAME = '.perlcrc';
 # file, so the only comment kept.
 sub HEADER {
     return <<'END';
-# The perlc configuration for this repository, which also marks this
-# directory as a repository for perlc to find.  Comments added here are
+# The perlc configuration for this lib directory, which also marks it
+# as one for perlc to find from outside.  Comments added here are
 # not kept.  See perldoc perlc.
 END
 }
@@ -68,10 +68,10 @@ has 'dir' => (
 );
 
 # Saved fields, set together on load.  Objects built lazily: a Perlcrc made
-# only for its path, as when searching for repos, never builds them, and load
+# only for its path, as when searching for lib dirs, never builds them, and load
 # sets them before they are built
 
-# Repo-wide defaults
+# Lib dir's defaults
 has 'default_cli' => (
     is      => 'ro',
     isa     => 'App::perlc::CLI',
@@ -292,7 +292,7 @@ sub option_name {
     return $name;
 }
 
-# Defaults the config options act on: the --config-option's if given, else repo-wide
+# Defaults the config options act on: the --config-option's if given, else lib dir's
 sub target_cli {
     my $self = shift;
 
@@ -301,7 +301,7 @@ sub target_cli {
     return defined $name ? $self->config_option_cli($name) : $self->default_cli;
 }
 
-# Saved config listed as command line options: repo-wide defaults first, then
+# Saved config listed as command line options: lib dir's defaults first, then
 # each config option as custom option and description, its defaults indented
 sub format_config {
     my $self = shift;
@@ -438,7 +438,7 @@ sub process_config_add {
     my $name = $self->option_name;
 
     # No savable options required: bare --config-add creates the .perlcrc,
-    # marking dir as a repo; a config option may get only its description
+    # marking dir for perlc to find; a config option may get only its description
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
             if ( defined $cli->config_description ) {

@@ -15,7 +15,7 @@ use App::perlc::Meta::Attribute::Trait::Synonym;
 use App::perlc::Util qw(shell_quote);
 
 # Unknown options pass through to extra_argv: may be config options in the
-# .perlcrc, read only once repo known.  App::perlc process_custom_argv validates.
+# .perlcrc, read only once lib dir known.  App::perlc process_custom_argv validates.
 with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
 use namespace::autoclean;
@@ -35,7 +35,7 @@ has 'config_add' => (
     traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-add',
     cmd_synonyms  => [qw(config-save)],
-    documentation => 'Save the given options as defaults in the .perlcrc of the repository.',
+    documentation => 'Save the given options as defaults in the .perlcrc of the lib directory.',
 );
 
 has 'config_delete' => (
@@ -45,7 +45,7 @@ has 'config_delete' => (
     traits        => [qw(Getopt Synonym Control)],
     cmd_flag      => 'config-delete',
     cmd_synonyms  => [qw(config-remove config-subtract)],
-    documentation => 'Delete the given options from the defaults in the .perlcrc of the repository.',
+    documentation => 'Delete the given options from the defaults in the .perlcrc of the lib directory.',
 );
 
 has 'config_description' => (
@@ -62,7 +62,7 @@ has 'config_list' => (
     default       => 0,
     traits        => [qw(Getopt Control)],
     cmd_flag      => 'config-list',
-    documentation => 'List the defaults in the .perlcrc of the repository.',
+    documentation => 'List the defaults in the .perlcrc of the lib directory.',
 );
 
 has 'config_option' => (
@@ -124,6 +124,14 @@ has 'isolated_namespace' => (
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
+has 'lib_dir' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => [qw(Getopt Control)],
+    cmd_flag      => 'lib',
+    documentation => 'The lib directory to compile check.',
+);
+
 has 'name' => (
     is            => 'ro',
     isa           => 'Str',
@@ -149,14 +157,6 @@ has 'quiet_fake_missing_cpan' => (
     plugin_attribute => 'quiet',
     cmd_flag         => 'quiet-fake-missing-cpan',
     documentation    => 'Silence the warnings when a faked CPAN package is used.',
-);
-
-has 'repository' => (
-    is            => 'ro',
-    isa           => 'Str',
-    traits        => [qw(Getopt Control)],
-    cmd_aliases   => [qw(lib dir)],
-    documentation => 'The lib directory to compile check.',
 );
 
 has 'test_script' => (
@@ -197,7 +197,7 @@ has 'man' => (
     documentation => 'Print the full documentation.',
 );
 
-# --help deferred until repo known, so its .perlcrc config options list with the
+# --help deferred until lib dir known, so its .perlcrc config options list with the
 # rest.  MooseX::Getopt prints usage and exits on parsing the help flag, so taken
 # out of argv here, given to constructor, acted on by App::perlc process_configuration.
 #
@@ -436,7 +436,7 @@ sub FROM_HASH {
 
 # Short option summary for --help, from their docs; full descriptions left to
 # --man.  .perlcrc config options follow when its App::perlc::Perlcrc is given
-# (repo known).
+# (lib dir known).
 sub print_help {
     my ( $class, $perlcrc ) = @_;
 

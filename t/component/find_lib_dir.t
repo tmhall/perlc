@@ -15,7 +15,7 @@ use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-# Finding the repo by walking up from cwd, without --repository
+# Finding the lib dir by walking up from cwd, without --lib
 
 my @cases = (
     {   name  => 'the lib directory holding the modules',
@@ -131,10 +131,10 @@ for my $case (@cases) {
 
         my $repo = make_git_repo($files);
 
-        my ( $git_root, @repos ) = @$expected;
+        my ( $git_root, @lib_dirs ) = @$expected;
 
         is( search( $repo->child($from) ),
-            [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @repos ) ],
+            [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @lib_dirs ) ],
             "found from $from",
           );
     };
@@ -181,14 +181,14 @@ sub module {
     return "package $pkg;\n1;\n";
 }
 
-# Git root and repos found from $dir, as realpath strings, so a tempdir under a
+# Git root and lib dirs found from $dir, as realpath strings, so a tempdir under a
 # symlink, as on macOS, compares equal
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @repos ) = new_perlc(undef)->search_cwd($dir);
+    my ( $git_root, @lib_dirs ) = new_perlc(undef)->search_cwd($dir);
 
-    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @repos;
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
 
     return \@found;
 }
