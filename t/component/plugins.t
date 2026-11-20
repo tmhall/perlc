@@ -12,11 +12,11 @@ plan 6;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use Local::PerlcTest qw(new_perlc make_repo);
+use Local::PerlcTest qw(make_lib_dir new_perlc);
 
 use App::perlc::RelativeFile;
 
-my $repo = make_repo(
+my $lib_dir = make_lib_dir(
     {   'A.pm'          => "package A;\n1;\n",
         'B.pm'          => "package B;\n1;\n",
         'QA/Helper.pm'  => "package QA::Helper;\n1;\n",
@@ -29,7 +29,7 @@ my $repo = make_repo(
 subtest 'no plugins: natural sort' => sub {
     plan 1;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
 
     is( ordered( $perlc, top_level() ), [qw(A B Legacy:: QA:: Z2 Z10)], 'Z2 before Z10' );
 };
@@ -37,7 +37,7 @@ subtest 'no plugins: natural sort' => sub {
 subtest Ignore => sub {
     plan 1;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
 
     for my $ignored (qw(B Legacy::)) {
         $perlc->process_plugin( 'App::perlc::Plugin::Ignore', $ignored );
@@ -49,7 +49,7 @@ subtest Ignore => sub {
 subtest IsolatedNamespace => sub {
     plan 3;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA' );
 
     is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace sorts last' );
@@ -71,7 +71,7 @@ subtest IsolatedNamespace => sub {
 subtest 'Ignore and IsolatedNamespace together' => sub {
     plan 1;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA::' );
     $perlc->process_plugin( 'App::perlc::Plugin::Ignore',            'A' );
 
@@ -81,7 +81,7 @@ subtest 'Ignore and IsolatedNamespace together' => sub {
 subtest 'on_sort without sort_priority' => sub {
     plan 1;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
 
     push @{ $perlc->plugins }, mock_plugin();
 
@@ -91,7 +91,7 @@ subtest 'on_sort without sort_priority' => sub {
 subtest 'process_plugin reuses the instance' => sub {
     plan 3;
 
-    my $perlc = new_perlc($repo);
+    my $perlc = new_perlc($lib_dir);
 
     my $first = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'A' );
     my $again = $perlc->process_plugin( 'App::perlc::Plugin::Ignore', 'B' );
@@ -101,7 +101,7 @@ subtest 'process_plugin reuses the instance' => sub {
     is( scalar @{ $perlc->plugins }, 1,         'added once' );
 };
 
-# Repo's top-level entries, as LibEntry->find gives them to on_filter
+# Lib dir's top-level entries, as LibEntry->find gives them to on_filter
 sub top_level {
     my @top_level = map { App::perlc::RelativeFile->new( file => $_ ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
 

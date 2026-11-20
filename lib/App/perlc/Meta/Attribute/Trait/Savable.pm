@@ -7,7 +7,7 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# CLI option savable as a repo default with --config-add: traits => ['Savable'].
+# CLI option savable as a lib dir default with --config-add: traits => ['Savable'].
 # Only options changing the compile check's behavior: not --lib (implied
 # by the .perlcrc's location), nor display-only ones like --verbose.  CLI
 # merge_cli and remove_cli apply only these to the savable defaults.

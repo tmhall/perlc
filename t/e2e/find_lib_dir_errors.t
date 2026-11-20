@@ -20,7 +20,7 @@ use Local::PerlcTest qw(
     temp_dir
 );
 
-# Running perlc where it can't choose the repo.  Each error says why, lists any
+# Running perlc where it can't choose the lib dir.  Each error says why, lists any
 # candidates and says what to do, before the usage.  perlc looks in @INC before
 # the cwd, so every error changes when @INC holds a .perlcrc.
 
@@ -93,21 +93,21 @@ subtest 'no lib directory from the modules in git' => sub {
       );
 };
 
-# Root dir is in no repo
+# Root dir is in no git repo
 subtest 'several lib directories with a .perlcrc in @INC' => sub {
     plan 2;
 
-    my @repos = map { temp_dir('inc')->realpath } 1 .. 2;
+    my @lib_dirs = map { temp_dir('inc')->realpath } 1 .. 2;
 
-    for my $repo (@repos) {
-        $repo->child('Foo.pm')->spew_utf8( module('Foo') );
-        $repo->child('.perlcrc')->spew_utf8("namespaces:\n  - Foo\n");
+    for my $lib_dir (@lib_dirs) {
+        $lib_dir->child('Foo.pm')->spew_utf8( module('Foo') );
+        $lib_dir->child('.perlcrc')->spew_utf8("namespaces:\n  - Foo\n");
     }
 
-    my $result = run_perlc_with_inc( File::Spec->rootdir, @repos );
+    my $result = run_perlc_with_inc( File::Spec->rootdir, @lib_dirs );
 
-    my $heading = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n";
-    my $rest    = join( '', map {"    $_\n"} @repos ) . 'Choose one with --lib.';
+    my $heading = "Found several lib directories with a .perlcrc in \@INC, as none was found from the cwd:\n";
+    my $rest    = join( '', map {"    $_\n"} @lib_dirs ) . 'Choose one with --lib.';
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
 
@@ -115,7 +115,7 @@ subtest 'several lib directories with a .perlcrc in @INC' => sub {
     like( message( $result->{stderr} ), qr/\A\Q$heading\E (?:\ {4}.+\n)? \Q$rest\E\z/x, 'lists them, and what to do' );
 };
 
-subtest 'no repository from the cwd or @INC' => sub {
+subtest 'no lib directory from the cwd or @INC' => sub {
     skip_all q{perlc's own lib is in @INC when run from a checkout} if $HAS_OWN_LIB_IN_INC;
 
     plan 2;
@@ -124,7 +124,7 @@ subtest 'no repository from the cwd or @INC' => sub {
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
     is( message( $result->{stderr} ),
-        "Found no repository from the cwd or in \@INC.\nChoose one with --lib.",
+        "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib.",
         'says why, and what to do'
       );
 };

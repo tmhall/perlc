@@ -22,76 +22,75 @@ use Local::PerlcTest qw(
     temp_dir
 );
 
-# Finding the repo from @INC: a .perlcrc used only if well formed and saving the
+# Finding the lib dir from @INC: a .perlcrc used only if well formed and saving the
 # namespaces observed in its dir.  Each case: dirs as in @INC, given as their
-# files; those ignored as unloadable, or for how their namespaces differ.  @INC
-# localized to them, after a dir that does not exist if missing.
+# files.  @INC localized to them, after a dir that does not exist if missing.
 
 my $SAVES_APP_PERLC = "namespaces:\n  - App::perlc\n";
 
 my @cases = (
-    {   name     => 'a .perlcrc saving the namespaces observed is used',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
-        expected => [0],
-        ignored  => [],
+    {   name                    => 'a .perlcrc saving the namespaces observed is used',
+        dirs                    => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
+        expected_indexes        => [0],
+        ignored_reason_by_index => {},
     },
-    {   name     => 'a directory without a .perlcrc is passed over',
-        dirs     => [ { 'App/perlc.pm' => '' } ],
-        expected => [],
-        ignored  => [],
+    {   name                    => 'a directory without a .perlcrc is passed over',
+        dirs                    => [ { 'App/perlc.pm' => '' } ],
+        expected_indexes        => [],
+        ignored_reason_by_index => {},
     },
-    {   name     => 'a .perlcrc saving no namespaces is ignored',
-        dirs     => [ { '.perlcrc' => '', 'App/perlc.pm' => '' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it saves no namespaces' ] ],
+    {   name                    => 'a .perlcrc saving no namespaces is ignored',
+        dirs                    => [ { '.perlcrc' => '', 'App/perlc.pm' => '' } ],
+        expected_indexes        => [],
+        ignored_reason_by_index => { 0 => 'it saves no namespaces' },
     },
-    {   name       => 'a badly formed .perlcrc is ignored',
-        dirs       => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
-        expected   => [],
-        unloadable => [ [ 0, 'it has unknown fields: surprise' ] ],
+    {   name                       => 'a badly formed .perlcrc is ignored',
+        dirs                       => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
+        expected_indexes           => [],
+        unloadable_reason_by_index => { 0 => 'it has unknown fields: surprise' },
     },
-    {   name     => 'a .perlcrc in a shared directory is ignored',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'Moose.pm' => '', 'Try/Tiny.pm' => '' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it is for App::perlc, but the directory also holds Moose and Try::Tiny' ] ],
+    {   name             => 'a .perlcrc in a shared directory is ignored',
+        dirs             => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'Moose.pm' => '', 'Try/Tiny.pm' => '' } ],
+        expected_indexes => [],
+        ignored_reason_by_index => { 0 => 'it is for App::perlc, but the directory also holds Moose and Try::Tiny' },
     },
-    {   name     => 'a .perlcrc in a shared directory is ignored for the others in its namespace, not its own',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'App/Ack.pm' => '', 'Moose.pm' => '' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it is for App::perlc, but the directory also holds App::Ack and Moose' ] ],
+    {   name             => 'a .perlcrc in a shared directory is ignored for the others in its namespace, not its own',
+        dirs             => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'App/Ack.pm' => '', 'Moose.pm' => '' } ],
+        expected_indexes => [],
+        ignored_reason_by_index => { 0 => 'it is for App::perlc, but the directory also holds App::Ack and Moose' },
     },
-    {   name     => 'a .perlcrc beside many namespaces names only the first few',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', map { ( "$_.pm" => '' ) } 'A' .. 'G' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it is for App::perlc, but the directory also holds A, B, C, D, E and 2 more' ] ],
+    {   name             => 'a .perlcrc beside many namespaces names only the first few',
+        dirs             => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', map { ( "$_.pm" => '' ) } 'A' .. 'G' } ],
+        expected_indexes => [],
+        ignored_reason_by_index => { 0 => 'it is for App::perlc, but the directory also holds A, B, C, D, E and 2 more' },
     },
-    {   name     => 'a .perlcrc saving a namespace no longer there is ignored',
-        dirs     => [ { '.perlcrc' => "${SAVES_APP_PERLC}  - Old::Gone\n", 'App/perlc.pm' => '' } ],
-        expected => [],
-        ignored  => [ [ 0, 'it is for App::perlc and Old::Gone, but the directory does not hold Old::Gone' ] ],
+    {   name                    => 'a .perlcrc saving a namespace no longer there is ignored',
+        dirs                    => [ { '.perlcrc' => "${SAVES_APP_PERLC}  - Old::Gone\n", 'App/perlc.pm' => '' } ],
+        expected_indexes        => [],
+        ignored_reason_by_index => { 0 => 'it is for App::perlc and Old::Gone, but the directory does not hold Old::Gone' },
     },
-    {   name     => 'only the .perlcrc saving the namespaces observed is used',
-        dirs     => [ { '.perlcrc' => '', 'Other.pm' => '' }, { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
-        expected => [1],
-        ignored  => [ [ 0, 'it saves no namespaces' ] ],
+    {   name             => 'only the .perlcrc saving the namespaces observed is used',
+        dirs             => [ { '.perlcrc' => '', 'Other.pm' => '' }, { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
+        expected_indexes => [1],
+        ignored_reason_by_index => { 0 => 'it saves no namespaces' },
     },
-    {   name     => 'a directory in @INC that does not exist is passed over',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
-        missing  => 1,
-        expected => [0],
-        ignored  => [],
+    {   name                    => 'a directory in @INC that does not exist is passed over',
+        dirs                    => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
+        missing                 => 1,
+        expected_indexes        => [0],
+        ignored_reason_by_index => {},
     },
-    {   name     => 'a directory in @INC twice is found once',
-        dirs     => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
-        twice    => 1,
-        expected => [0],
-        ignored  => [],
+    {   name                    => 'a directory in @INC twice is found once',
+        dirs                    => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } ],
+        twice                   => 1,
+        expected_indexes        => [0],
+        ignored_reason_by_index => {},
     },
-    {   name      => 'a repository found from the cwd is left out, and not checked',
-        dirs      => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
-        cwd_repos => [0],
-        expected  => [],
-        ignored   => [],
+    {   name                    => 'a lib directory found from the cwd is left out, and not checked',
+        dirs                    => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
+        cwd_lib_dir_indexes     => [0],
+        expected_indexes        => [],
+        ignored_reason_by_index => {},
     },
 );
 
@@ -106,18 +105,18 @@ plan @cases + 3;
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
-    new_perlc(undef)->get_inc_repos( cwd_repos => [$dir] );
+    new_perlc(undef)->get_inc_lib_dirs( cwd_lib_dirs => [$dir] );
 }
 
 for my $case (@cases) {
-    my $name       = delete $case->{name}       // confess 'name is required';
-    my $dir_files  = delete $case->{dirs}       // confess 'dirs is required';
-    my $expected   = delete $case->{expected}   // confess 'expected is required';
-    my $missing    = delete $case->{missing}    // 0;
-    my $twice      = delete $case->{twice}      // 0;
-    my $cwd_repos  = delete $case->{cwd_repos}  // [];
-    my $ignored    = delete $case->{ignored}    // [];
-    my $unloadable = delete $case->{unloadable} // [];
+    my $name                       = delete $case->{name}                       // confess 'name is required';
+    my $dir_files                  = delete $case->{dirs}                       // confess 'dirs is required';
+    my $expected_indexes           = delete $case->{expected_indexes}           // confess 'expected_indexes is required';
+    my $missing                    = delete $case->{missing}                    // 0;
+    my $twice                      = delete $case->{twice}                      // 0;
+    my $cwd_lib_dir_indexes        = delete $case->{cwd_lib_dir_indexes}        // [];
+    my $ignored_reason_by_index    = delete $case->{ignored_reason_by_index}    // {};
+    my $unloadable_reason_by_index = delete $case->{unloadable_reason_by_index} // {};
 
     confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
@@ -131,23 +130,25 @@ for my $case (@cases) {
 
         my $perlc = new_perlc(undef);
 
-        my @repos;
+        my @lib_dirs;
         my $warnings = warnings {
             local @INC = @inc;
-            @repos = $perlc->get_inc_repos( cwd_repos => [ @dirs[@$cwd_repos] ] );
+            @lib_dirs = $perlc->get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
         };
 
-        is( [ map {"$_"} @repos ], [ map {"$dirs[$_]"} @$expected ], 'the repositories found' );
+        is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
         my @unloadable_warnings
-            = map {"Ignoring @{[ $dirs[ $_->[0] ]->child('.perlcrc') ]} in \@INC, as $_->[1].\n"} @$unloadable;
-        my @ignored_warnings = map { ignored_warning( $dirs[ $_->[0] ], $_->[1] ) } @$ignored;
+            = map {"Ignoring @{[ $dirs[$_]->child('.perlcrc') ]} in \@INC, as $unloadable_reason_by_index->{$_}.\n"}
+            sort { $a <=> $b } keys %$unloadable_reason_by_index;
+        my @ignored_warnings = map { ignored_warning( $dirs[$_], $ignored_reason_by_index->{$_} ) }
+            sort { $a <=> $b } keys %$ignored_reason_by_index;
 
         is( $warnings, [ @unloadable_warnings, @ignored_warnings ], 'a warning for each ignored, saying why' );
     };
 }
 
-# Repo found from cwd gets a note when @INC holds a copy (same namespace), not
-# this one.  perlc runs in its own process, so other repos go in its @INC via PERL5LIB.
+# Lib dir found from cwd gets a note when @INC holds a copy (same namespace), not
+# this one.  perlc runs in its own process, so other lib dirs go in its @INC via PERL5LIB.
 subtest 'the note that @INC holds a copy' => sub {
     if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
         skip_all $skip_reason;
@@ -173,15 +174,15 @@ subtest 'the note that @INC holds a copy' => sub {
       );
     is( stderr_with_inc( $dir, $unrelated, $copies[0] ),
         inc_note( found_from => 'the cwd', lib => $lib, copies => [ $copies[0] ] ),
-        'leaving out a repository saving other namespaces'
+        'leaving out a lib directory saving other namespaces'
       );
     is( stderr_with_inc( $dir, $unrelated ), '', 'not when @INC holds no copy' );
     is( stderr_with_inc( $dir, $copies[0], $lib ),
-        '', 'not when @INC holds this one, and it is not warned about as an @INC repository either' );
+        '', 'not when @INC holds this one, and it is not warned about as an @INC lib directory either' );
 };
 
 # Found from git's modules: the note says so, and how to save it, not a separate notice
-subtest 'the note that @INC holds a copy, for a repository found from git' => sub {
+subtest 'the note that @INC holds a copy, for a lib directory found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
     if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
@@ -206,11 +207,11 @@ subtest 'the note that @INC holds a copy, for a repository found from git' => su
       );
 };
 
-# From a cwd in no repo (the root dir), perlc tests the one repo in @INC, and says so
-subtest 'the notice for a repository found from @INC' => sub {
+# From a cwd in no git repo (the root dir), perlc tests the one lib dir in @INC, and says so
+subtest 'the notice for a lib directory found from @INC' => sub {
     plan 2;
 
-    my $repo = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
+    my $lib_dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     my $perlc = new_perlc(undef);
     $perlc->cli_initial( App::perlc::CLI->new_with_options( argv => [] ) );
@@ -219,17 +220,17 @@ subtest 'the notice for a repository found from @INC' => sub {
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
 
     my $warnings = warnings {
-        local @INC = ("$repo");
-        $perlc->determine_repository;
+        local @INC = ("$lib_dir");
+        $perlc->find_lib_dir;
     };
 
     chdir $cwd or die "chdir $cwd: $!";
 
     is( $warnings,
-        ["Using the lib directory $repo from \@INC, as the cwd is in no repository.\n\n"],
+        ["Using the lib directory $lib_dir from \@INC, as none was found from the cwd.\n\n"],
         'names the lib directory and why'
       );
-    is( $perlc->lib_path, $repo, 'and tests it' );
+    is( $perlc->lib_path, $lib_dir, 'and tests it' );
 };
 
 # Warnings of perlc --config-list run in $dir, with @inc in its @INC
@@ -241,7 +242,7 @@ sub stderr_with_inc {
     return run_perlc_in( $dir, '--config-list' )->{stderr};
 }
 
-# Whole note for repo lib, found from found_from: @INC copies aligned under it,
+# Whole note for the lib dir in lib, found from found_from: @INC copies aligned under it,
 # then to_save if given
 sub inc_note {
     my %args = @_;
@@ -272,7 +273,7 @@ sub ignored_warning {
     my $ignored_warning
         = "Ignoring @{[ $dir->child('.perlcrc') ]} in \@INC, as $difference.\n"
         . "If it was installed by mistake with other modules, delete it.\n"
-        . "If $dir is a repository, run perlc --lib $dir --config-add to update it.\n\n";
+        . "If perlc should check $dir, run perlc --lib $dir --config-add to update it.\n\n";
 
     return $ignored_warning;
 }

@@ -15,7 +15,7 @@ extends 'App::perlc::Plugin::EnvOverrideJson';
 use namespace::autoclean;
 
 # As EnvOverrideJson, but each config a shell command printing the json hash.
-# Runs from repo dir, so a relative script path works from any cwd; runs when
+# Runs from lib dir, so a relative script path works from any cwd; runs when
 # test script built and again when it starts.
 
 sub option {
@@ -32,7 +32,7 @@ sub json_for_config {
     my $cwd = Path::Tiny->cwd;
 
     chdir App::perlc->instance->lib_path
-        or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the repository: $!", -verbose => 0 );
+        or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
 
     # Always the shell: qx{} skips it for commands without metacharacters
     my $json = do {

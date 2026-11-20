@@ -34,7 +34,7 @@ around 'add_config' => sub {
         pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
     }
 
-    # Only packages outside the repo may be faked, including any within one of
+    # Only packages outside the lib dir may be faked, including any within one of
     # its top-level namespaces
     my $lib_path    = App::perlc->instance->lib_path;
     my ($top_level) = split /::/, $pkg;
@@ -44,7 +44,7 @@ around 'add_config' => sub {
         || $lib_path->child("$top_level.pm")->is_file )
     {
         pod2usage(
-            -msg     => "--fake-missing-cpan $pkg is within the namespace of the repository, only CPAN modules may be faked",
+            -msg     => "--fake-missing-cpan $pkg is within a namespace of the lib directory, only CPAN modules may be faked",
             -verbose => 0,
         );
     }

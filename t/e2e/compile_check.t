@@ -15,12 +15,12 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Path::Tiny qw(path);
 
 use Local::PerlcTest qw(
-    make_repo
+    make_lib_dir
     run_perlc
     temp_dir
 );
 
-# Each test builds its own small repo, so deliberately broken modules are never
+# Each test builds its own small lib dir, so deliberately broken modules are never
 # committed, where perltidy and perlcritic checks would reject them.
 
 my %clean = (
@@ -32,11 +32,11 @@ my %clean = (
 
 my $broken = "package Broken;\nuse strict;\nuse warnings;\nsub oops { \$undeclared = 1 }\n1;\n";
 
-subtest 'clean repository passes' => sub {
+subtest 'clean lib directory passes' => sub {
     plan 2;
 
-    my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--lib', $repo );
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
     like( $result->{stderr}, qr/syntax OK/, 'perl -c reports syntax OK' );
@@ -45,8 +45,8 @@ subtest 'clean repository passes' => sub {
 subtest 'strict error fails' => sub {
     plan 3;
 
-    my $repo   = make_repo( { %clean, 'Broken.pm' => $broken } );
-    my $result = run_perlc( '--lib', $repo );
+    my $lib_dir = make_lib_dir( { %clean, 'Broken.pm' => $broken } );
+    my $result  = run_perlc( '--lib', $lib_dir );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/Global symbol "\$undeclared" requires explicit package name/, 'reports the error' );
@@ -56,8 +56,8 @@ subtest 'strict error fails' => sub {
 subtest '--ignore skips the broken package' => sub {
     plan 1;
 
-    my $repo   = make_repo( { %clean, 'Broken.pm' => $broken } );
-    my $result = run_perlc( '--lib', $repo, '--ignore', 'Broken' );
+    my $lib_dir = make_lib_dir( { %clean, 'Broken.pm' => $broken } );
+    my $result  = run_perlc( '--lib', $lib_dir, '--ignore', 'Broken' );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
@@ -65,34 +65,34 @@ subtest '--ignore skips the broken package' => sub {
 subtest '--ignore must match something' => sub {
     plan 2;
 
-    my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--lib', $repo, '--ignore', 'Nope::' );
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--ignore', 'Nope::' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/--ignore Nope:: does not match anything/, 'explains why' );
 };
 
-subtest '--ignore rejects paths outside the repository' => sub {
+subtest '--ignore rejects paths outside the lib directory' => sub {
     my @values = ( '../Foo.pm', '/etc/Foo.pm' );
 
     # Two assertions per value
     plan 2 * @values;
 
-    my $repo = make_repo( \%clean );
+    my $lib_dir = make_lib_dir( \%clean );
 
     for my $value (@values) {
-        my $result = run_perlc( '--lib', $repo, '--ignore', $value );
+        my $result = run_perlc( '--lib', $lib_dir, '--ignore', $value );
 
         isnt( $result->{exit}, 0, "$value: non-zero exit" );
-        like( $result->{stderr}, qr/path must be relative to the repository/, "$value: explains why" );
+        like( $result->{stderr}, qr/path must be relative to the lib directory/, "$value: explains why" );
     }
 };
 
 subtest '--test-script builds the script without running it' => sub {
     plan 4;
 
-    my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--lib', $repo, '--test-script', '--name', "e2e_$$" );
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--test-script', '--name', "e2e_$$" );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 
@@ -117,11 +117,11 @@ subtest 'symlinked dirs are compile checked, stopping at a loop' => sub {
     my $outside = temp_dir('outside');
     $outside->child('Bar.pm')->spew_utf8("package Linked::Bar;\nuse strict;\nuse warnings;\n1;\n");
 
-    my $repo = make_repo( \%clean );
-    symlink $outside, $repo->child('Linked')      or die "Unable to link Linked: $!";
-    symlink '..',     $repo->child( 'Foo', 'Up' ) or die "Unable to link Foo/Up: $!";
+    my $lib_dir = make_lib_dir( \%clean );
+    symlink $outside, $lib_dir->child('Linked')      or die "Unable to link Linked: $!";
+    symlink '..',     $lib_dir->child( 'Foo', 'Up' ) or die "Unable to link Foo/Up: $!";
 
-    my $result = run_perlc( '--lib', $repo, '--test-script' );
+    my $result = run_perlc( '--lib', $lib_dir, '--test-script' );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 
@@ -143,13 +143,13 @@ subtest '--isolated-namespace' => sub {
         'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
     );
 
-    my $repo   = make_repo( \%files );
-    my $result = run_perlc( '--lib', $repo, '--isolated-namespace', 'QA::' );
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::' );
 
     is( $result->{exit}, 0, 'passes when nothing else uses it' ) or diag $result->{stderr};
 
-    $repo   = make_repo( { %files, 'App.pm' => "package App;\nuse strict;\nuse warnings;\nuse QA::Helper;\n1;\n" } );
-    $result = run_perlc( '--lib', $repo, '--isolated-namespace', 'QA::' );
+    $lib_dir = make_lib_dir( { %files, 'App.pm' => "package App;\nuse strict;\nuse warnings;\nuse QA::Helper;\n1;\n" } );
+    $result  = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::' );
 
     isnt( $result->{exit}, 0, 'fails when used by other code' );
     like( $result->{stderr}, qr/--isolated-namespace QA:: was already loaded by other code: QA\/Helper\.pm/, 'explains why' );
@@ -158,30 +158,30 @@ subtest '--isolated-namespace' => sub {
 subtest '--fake-missing-cpan' => sub {
     plan 8;
 
-    my $repo
-        = make_repo( { 'NeedsCpan.pm' => "package NeedsCpan;\nuse strict;\nuse warnings;\nuse Not::Installed::Yet;\n1;\n" } );
+    my $lib_dir
+        = make_lib_dir( { 'NeedsCpan.pm' => "package NeedsCpan;\nuse strict;\nuse warnings;\nuse Not::Installed::Yet;\n1;\n" } );
 
-    my $result = run_perlc( '--lib', $repo );
+    my $result = run_perlc( '--lib', $lib_dir );
     isnt( $result->{exit}, 0, 'fails without it' );
     like( $result->{stderr}, qr{Can't locate Not/Installed/Yet\.pm}, 'missing module' );
 
-    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'Not::Installed::Yet' );
+    $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'Not::Installed::Yet' );
     is( $result->{exit}, 0, 'passes with it' ) or diag $result->{stderr};
     like( $result->{stderr}, qr/Ignoring use of Not::Installed::Yet/, 'warns of the fake' );
 
-    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'Not::Installed::Yet', '--quiet-fake-missing-cpan' );
+    $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'Not::Installed::Yet', '--quiet-fake-missing-cpan' );
     is( $result->{exit}, 0, 'passes quietly' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/Ignoring use/, 'without the warning' );
 
-    $result = run_perlc( '--lib', $repo, '--fake-missing-cpan', 'NeedsCpan::Thing' );
-    isnt( $result->{exit}, 0, 'may not fake a package of the repository' );
-    like( $result->{stderr}, qr/is within the namespace of the repository/, 'explains why' );
+    $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'NeedsCpan::Thing' );
+    isnt( $result->{exit}, 0, 'may not fake a package of the lib directory' );
+    like( $result->{stderr}, qr/is within a namespace of the lib directory/, 'explains why' );
 };
 
 subtest '--env-override-json applies before any package is used' => sub {
     plan 4;
 
-    my $repo = make_repo(
+    my $lib_dir = make_lib_dir(
         {   'NeedsEnv.pm' => <<'END_OF_PM',
 package NeedsEnv;
 use strict;
@@ -194,13 +194,13 @@ END_OF_PM
 
     local $ENV{PERLC_TEST_ENV} = undef;
 
-    my $result = run_perlc( '--lib', $repo );
+    my $result = run_perlc( '--lib', $lib_dir );
     isnt( $result->{exit}, 0, 'fails without it' );
 
-    $result = run_perlc( '--lib', $repo, '--env-override-json', '{"PERLC_TEST_ENV":"on"}' );
+    $result = run_perlc( '--lib', $lib_dir, '--env-override-json', '{"PERLC_TEST_ENV":"on"}' );
     is( $result->{exit}, 0, 'passes with it' ) or diag $result->{stderr};
 
-    $result = run_perlc( '--lib', $repo, '--env-override-json', '["not","a","hash"]' );
+    $result = run_perlc( '--lib', $lib_dir, '--env-override-json', '["not","a","hash"]' );
     isnt( $result->{exit}, 0, 'rejects json that is not a hash' );
     like( $result->{stderr}, qr/must be a json hash/, 'explains why' );
 };
@@ -208,8 +208,8 @@ END_OF_PM
 subtest 'unknown options are an error' => sub {
     plan 2;
 
-    my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--lib', $repo, '--no-such-option' );
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--no-such-option' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/Unknown option: no-such-option/, 'names it' );
@@ -218,17 +218,17 @@ subtest 'unknown options are an error' => sub {
 subtest '--lib must exist' => sub {
     plan 2;
 
-    my $result = run_perlc( '--lib', '/no/such/perlc/repo' );
+    my $result = run_perlc( '--lib', '/no/such/perlc/lib' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/repo does not exist\.\n\nUsage:}, 'explains why, before the usage' );
+    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/lib does not exist\.\n\nUsage:}, 'explains why, before the usage' );
 };
 
 subtest '--plugin must load' => sub {
     plan 2;
 
-    my $repo   = make_repo( \%clean );
-    my $result = run_perlc( '--lib', $repo, '--plugin', 'No::Such::Plugin' );
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--plugin', 'No::Such::Plugin' );
 
     my $heading = "Could not load --plugin No::Such::Plugin:\n";
 
@@ -243,10 +243,10 @@ subtest '--plugin must load' => sub {
 subtest '--lib needs no .perlcrc' => sub {
     plan 1;
 
-    my $repo = make_repo( \%clean );
-    $repo->child('.perlcrc')->remove;
+    my $lib_dir = make_lib_dir( \%clean );
+    $lib_dir->child('.perlcrc')->remove;
 
-    my $result = run_perlc( '--lib', $repo );
+    my $result = run_perlc( '--lib', $lib_dir );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };

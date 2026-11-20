@@ -58,7 +58,7 @@ perlc --fake-missing-cpan New::Cpan::Module
 perlc --verbose --warn-with-stack-trace
 ```
 
-Options can be saved to the repository's `.perlcrc`, either as defaults or
+Options can be saved to the lib directory's `.perlcrc`, either as defaults or
 behind a custom option of your own:
 
 ```bash

@@ -23,7 +23,7 @@ has 'has_strict' => (
     default => sub { {} },
 );
 
-# %INC keys of repo modules loaded before on_setup: called strict::import before
+# %INC keys of lib dir modules loaded before on_setup: called strict::import before
 # it was wrapped, so can't be checked
 has 'preloaded' => (
     is      => 'ro',

@@ -62,7 +62,7 @@ around 'lib_path' => sub {
     return $self->$orig(@args);
 };
 
-# Repo's .perlcrc, loaded on first use
+# Lib dir's .perlcrc, loaded on first use
 has 'perlcrc' => (
     is      => 'ro',
     isa     => 'App::perlc::Perlcrc',
@@ -121,10 +121,10 @@ sub build_test_script {
 
     # Stale namespaces: .perlcrc ignored once installed and found from @INC
     if ( my $difference = $self->perlcrc->namespace_difference ) {
-        my $repo_path = $self->lib_path;
+        my $lib_path = $self->lib_path;
 
-        warn "The .perlcrc in $repo_path is out of date, as $difference.\n"
-            . "Run perlc --lib $repo_path --config-add to update it.\n\n";
+        warn "The .perlcrc in $lib_path is out of date, as $difference.\n"
+            . "Run perlc --lib $lib_path --config-add to update it.\n\n";
     }
 
     my $fh = $self->open_test_script;
@@ -208,7 +208,7 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    $self->determine_repository;
+    $self->find_lib_dir;
 
     my $perlcrc = $self->perlcrc;
 
@@ -221,7 +221,7 @@ sub process_configuration {
 
     $self->process_custom_argv;
 
-    # Repo in @INC, so custom plugins load
+    # Lib dir in @INC, so custom plugins load
     lib->import( $self->lib_path->realpath->stringify );
 
     $self->process_plugins();
@@ -232,7 +232,7 @@ sub process_configuration {
     return;
 }
 
-sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch per way the lib directory is found
+sub find_lib_dir {    ## no critic (ProhibitExcessComplexity) one branch per way the lib directory is found
     my $self = shift;
 
     # Given by generated test script, which already determined it
@@ -243,83 +243,83 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
     }
 
     if ( my $lib_dir = $self->cli_initial->lib_dir ) {
-        my $repo_path = path($lib_dir);
+        my $lib_path = path($lib_dir);
 
-        if ( !$repo_path->exists ) {
-            pod2usage( -msg => "The --lib $repo_path does not exist.\n", -verbose => 0 );
+        if ( !$lib_path->exists ) {
+            pod2usage( -msg => "The --lib $lib_path does not exist.\n", -verbose => 0 );
         }
 
-        $self->lib_path($repo_path);
+        $self->lib_path($lib_path);
 
         return 1;
     }
 
-    my ( $cwd_git_root, @cwd_repos ) = $self->search_cwd;
-    my @inc_repos = $self->get_inc_repos( cwd_repos => \@cwd_repos );
+    my ( $cwd_git_root, @cwd_lib_dirs ) = $self->search_cwd;
+    my @inc_lib_dirs = $self->get_inc_lib_dirs( cwd_lib_dirs => \@cwd_lib_dirs );
 
-    my $error_determining_repo;
+    my $error_finding_lib_dir;
 
-    # One branch per way repo is found, in order of preference
-    if ( @cwd_repos > 1 ) {    ## no critic (ProhibitCascadingIfElse)
-        my $cwd_repo_list = join '', map {"    $_\n"} @cwd_repos;
+    # One branch per way lib dir is found, in order of preference
+    if ( @cwd_lib_dirs > 1 ) {    ## no critic (ProhibitCascadingIfElse)
+        my $cwd_lib_dir_list = join '', map {"    $_\n"} @cwd_lib_dirs;
 
         if ($cwd_git_root) {
-            $error_determining_repo
+            $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
-                . $cwd_repo_list
+                . $cwd_lib_dir_list
                 . 'Choose one with --lib, and save it with --config-add.';
         } else {
-            $error_determining_repo
-                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_repo_list . 'Choose one with --lib.';
+            $error_finding_lib_dir
+                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib.';
         }
 
-    } elsif ( @cwd_repos == 1 ) {
-        my $repo_path = $cwd_repos[0];
+    } elsif ( @cwd_lib_dirs == 1 ) {
+        my $lib_path = $cwd_lib_dirs[0];
 
         # Found from git's modules, not yet saved in .perlcrc
-        my $perlcrc    = App::perlc::Perlcrc->new( dir => $repo_path );
+        my $perlcrc    = App::perlc::Perlcrc->new( dir => $lib_path );
         my $is_unsaved = $cwd_git_root && !$perlcrc->path->exists && !$self->cli_initial->config_add;
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
-        my $is_in_inc = any { -d && path($_)->realpath eq $repo_path->realpath } grep { !ref } @INC;
-        my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $repo_path, among => \@inc_repos );
+        my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
+        my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $lib_path, among => \@inc_lib_dirs );
 
         # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"    : 'the cwd';
-        my $to_save    = $is_unsaved ? "Run perlc --lib $repo_path --config-add to save it.\n" : '';
+        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"   : 'the cwd';
+        my $to_save    = $is_unsaved ? "Run perlc --lib $lib_path --config-add to save it.\n" : '';
 
         if (@copies) {
             my $inc_copies = join "\n           ", @copies;
 
             warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
-                . "    cwd:   $repo_path\n"
+                . "    cwd:   $lib_path\n"
                 . "    \@INC:  $inc_copies\n"
                 . "A module missing from the cwd's copy may load from the one in \@INC.\n"
                 . "$to_save\n";
         } elsif ($is_unsaved) {
-            warn "Using the lib directory $repo_path, found from $found_from.\n$to_save\n";
+            warn "Using the lib directory $lib_path, found from $found_from.\n$to_save\n";
         }
 
-        $self->lib_path($repo_path);
+        $self->lib_path($lib_path);
         return 1;
 
     } elsif ($cwd_git_root) {
-        # @INC not searched: cwd is in a repo, other than any there
-        $error_determining_repo
+        # @INC not searched: cwd is in a git repo, other than any there
+        $error_finding_lib_dir
             = "Found no lib directory from the modules in the git repository at $cwd_git_root.\n"
             . 'Choose the lib directory with --lib.';
 
-    } elsif ( @inc_repos > 1 ) {
-        my $inc_repo_list = join '', map {"    $_\n"} @inc_repos;
+    } elsif ( @inc_lib_dirs > 1 ) {
+        my $inc_lib_dir_list = join '', map {"    $_\n"} @inc_lib_dirs;
 
-        $error_determining_repo
-            = "Found several lib directories with a .perlcrc in \@INC, as the cwd is in no repository:\n"
-            . $inc_repo_list
+        $error_finding_lib_dir
+            = "Found several lib directories with a .perlcrc in \@INC, as none was found from the cwd:\n"
+            . $inc_lib_dir_list
             . 'Choose one with --lib.';
 
-    } elsif ( @inc_repos == 1 ) {
-        warn "Using the lib directory $inc_repos[0] from \@INC, as the cwd is in no repository.\n\n";
-        $self->lib_path( $inc_repos[0] );
+    } elsif ( @inc_lib_dirs == 1 ) {
+        warn "Using the lib directory $inc_lib_dirs[0] from \@INC, as none was found from the cwd.\n\n";
+        $self->lib_path( $inc_lib_dirs[0] );
         return 1;
     }
 
@@ -328,28 +328,28 @@ sub determine_repository {    ## no critic (ProhibitExcessComplexity) one branch
         App::perlc::CLI->print_help;
     }
 
-    $error_determining_repo ||= "Found no repository from the cwd or in \@INC.\nChoose one with --lib.";
+    $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib.";
 
-    pod2usage( -msg => "$error_determining_repo\n", -verbose => 0 );
+    pod2usage( -msg => "$error_finding_lib_dir\n", -verbose => 0 );
 }
 
-# Walk up from $dir (default cwd): repos are subdirs with .perlcrc, sorted; else at
-# a .git, never passed, lib dirs from its modules.  Returns git root or undef, then repos.
+# Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
+# a .git, never passed, lib dirs from its modules.  Returns git root or undef, then lib dirs.
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
     $dir = path( $dir // Path::Tiny->cwd )->absolute;
 
-    my ( $cwd_git_root, @cwd_repos );
+    my ( $cwd_git_root, @cwd_lib_dirs );
 
     while (1) {
-        if ( @cwd_repos = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children ) {
+        if ( @cwd_lib_dirs = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children ) {
             last;
         }
 
         if ( App::perlc::Git->is_root($dir) ) {
             $cwd_git_root = $dir;
-            @cwd_repos    = App::perlc::Git->new( root => $dir )->lib_dirs;
+            @cwd_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
             last;
         }
 
@@ -360,22 +360,22 @@ sub search_cwd {
         $dir = $dir->parent;
     }
 
-    return ( $cwd_git_root, @cwd_repos );
+    return ( $cwd_git_root, @cwd_lib_dirs );
 }
 
 # @INC dirs with a well-formed .perlcrc saving the namespaces there; others ignored
-# with warning, as one in site_perl by mistake.  Each once; cwd_repos left out.
-sub get_inc_repos {
+# with warning, as one in site_perl by mistake.  Each once; cwd_lib_dirs left out.
+sub get_inc_lib_dirs {
     my ( $self, %args ) = @_;
 
-    my $cwd_repos = delete $args{cwd_repos} // [];
+    my $cwd_lib_dirs = delete $args{cwd_lib_dirs} // [];
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    # Seen: cwd repos, then each dir, as @INC may hold one twice
-    my %is_seen = map { $_->realpath => 1 } @$cwd_repos;
+    # Seen: cwd lib dirs, then each dir, as @INC may hold one twice
+    my %is_seen = map { $_->realpath => 1 } @$cwd_lib_dirs;
 
-    my @inc_repos;
+    my @inc_lib_dirs;
 
     for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
         next if !$inc_path->is_dir;                  # @INC may list missing dirs
@@ -401,14 +401,14 @@ sub get_inc_repos {
         if ( my $difference = $perlcrc->namespace_difference ) {
             warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
                 . "If it was installed by mistake with other modules, delete it.\n"
-                . "If $inc_path is a repository, run perlc --lib $inc_path --config-add to update it.\n\n";
+                . "If perlc should check $inc_path, run perlc --lib $inc_path --config-add to update it.\n\n";
             next;
         }
 
-        push @inc_repos, $inc_path;
+        push @inc_lib_dirs, $inc_path;
     }
 
-    return @inc_repos;
+    return @inc_lib_dirs;
 }
 
 sub process_custom_argv {

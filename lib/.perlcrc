@@ -1,5 +1,5 @@
-# The perlc configuration for this repository, which also marks this
-# directory as a repository for perlc to find.  Comments added here are
+# The perlc configuration for this lib directory, which also marks it
+# as one for perlc to find from outside.  Comments added here are
 # not kept.  See perldoc perlc.
 ---
 namespaces:

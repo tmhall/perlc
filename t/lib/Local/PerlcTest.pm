@@ -8,7 +8,7 @@ BEGIN {
         git_in
         has_git
         make_git_repo
-        make_repo
+        make_lib_dir
         new_perlc
         reset_singletons
         run_perlc
@@ -33,7 +33,7 @@ use App::perlc::Perlcrc;
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib", "$Bin/../../lib";
-#     use Local::PerlcTest qw(make_repo run_perlc);
+#     use Local::PerlcTest qw(make_lib_dir run_perlc);
 #
 # Every test file and subtest plans before its first assertion, not
 # done_testing: a plan catches assertions that silently never ran, as after an
@@ -104,22 +104,22 @@ sub temp_dir {
     return $dir;
 }
 
-# Repo in a new temp_dir.  $files maps each repo-relative path to its content;
-# the .perlcrc marking it a repo is empty unless given.
+# Lib dir in a new temp_dir.  $files maps each path in it to its content; the
+# .perlcrc marking it for perlc to find is empty unless given.
 #
-#     my $repo = make_repo( { 'Foo.pm' => "package Foo;\n1;\n" } );
-sub make_repo {
+#     my $lib_dir = make_lib_dir( { 'Foo.pm' => "package Foo;\n1;\n" } );
+sub make_lib_dir {
     my ($files) = @_;
 
-    my $repo = temp_dir('repo');
+    my $lib_dir = temp_dir('lib');
 
     my %files = ( '.perlcrc' => '', %{ $files || {} } );
 
     for my $file ( sort keys %files ) {
-        $repo->child($file)->touchpath->spew_utf8( $files{$file} );
+        $lib_dir->child($file)->touchpath->spew_utf8( $files{$file} );
     }
 
-    return $repo;
+    return $lib_dir;
 }
 
 # True if git can run, as make_git_repo needs
@@ -199,7 +199,7 @@ sub run_perlc {
     };
 }
 
-# run_perlc with cwd $dir, as when run within a repo without --lib
+# run_perlc with cwd $dir, as when run within a git repo without --lib
 sub run_perlc_in {
     my ( $dir, @args ) = @_;
 
@@ -254,14 +254,14 @@ sub loaded_classes {
     return @loaded_classes;
 }
 
-# Fresh App::perlc for repo $repo, tested in process, @argv its command line
+# Fresh App::perlc for lib dir $lib_dir, tested in process, @argv its command line
 sub new_perlc {
-    my ( $repo, @argv ) = @_;
+    my ( $lib_dir, @argv ) = @_;
 
     reset_singletons();
 
     my $perlc = App::perlc->initialize( argv => \@argv );
-    $perlc->lib_path($repo);
+    $perlc->lib_path($lib_dir);
 
     return $perlc;
 }

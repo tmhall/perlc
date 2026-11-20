@@ -11,7 +11,7 @@ with 'App::perlc::Plugin';
 
 use namespace::autoclean;
 
-# Each config a namespace in repo the rest mustn't use, such as a QA dir only
+# Each config a namespace in lib dir the rest mustn't use, such as a QA dir only
 # for QA scripts, or one microservice's code.  Checked after others in its dir;
 # anything in it already loaded by other code is an error.
 
