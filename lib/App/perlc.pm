@@ -26,11 +26,6 @@ use App::perlc::Util qw(
 
 use namespace::autoclean;
 
-has 'lib_dir' => (
-    is      => 'rw',
-    default => undef,
-);
-
 has 'argv' => (
     is      => 'ro',
     default => undef,
@@ -92,12 +87,6 @@ has 'test_script_fh' => (
     default => undef,
 );
 
-has 'test_script_lines' => (
-    is      => 'ro',
-    lazy    => 1,
-    default => sub { [ $_[0]->test_script_path->lines() ] },
-);
-
 # Kept on Runtime, so the checked process reads it without App::perlc
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
@@ -125,6 +114,15 @@ sub build_test_script {
             . "Run perlc --lib $lib_path --config-add to update it.\n\n";
     }
 
+    # Only those the checked process calls, as stored, so it runs without App::perlc
+    my @runtime_plugins = grep {
+        my $plugin = $_;
+        any { $plugin->can($_) } App::perlc::Runtime::RUNTIME_HOOKS();
+    } @{ $self->plugins };
+
+    # Lined up beneath plugins =>
+    my $runtime_plugins_dump = pp( \@runtime_plugins ) =~ s/\n/\n        /gr;
+
     my $fh = $self->open_test_script;
 
     $fh->print(<<"END_OF_HEADER");
@@ -134,19 +132,18 @@ sub build_test_script {
 
 use strict;
 use warnings;
-use autodie;
 
 use lib @{[ pp( $self->perlc_lib_dir ) ]};
 
-use @{[ __PACKAGE__ ]};
+use App::perlc::Runtime;
 
 my \$perlc;
 BEGIN {
-    \$perlc = @{[ __PACKAGE__ ]}->initialize(
-        lib_dir    => @{[ pp( $self->lib_path->realpath->stringify ) ]},
-        argv       => @{[ pp( $self->argv ) ]},
+    \$perlc = App::perlc::Runtime->new(
+        lib_dir => @{[ pp( $self->lib_path->realpath->stringify ) ]},
+        plugins => $runtime_plugins_dump,
     );
-    \$perlc->setup_test_script();
+    \$perlc->on_setup();
 }
 
 END_OF_HEADER
@@ -230,15 +227,8 @@ sub process_configuration {
     return;
 }
 
-sub find_lib_dir {    ## no critic (ProhibitExcessComplexity) one branch per way the lib directory is found
+sub find_lib_dir {
     my $self = shift;
-
-    # Given by generated test script, which already determined it
-    if ( my $lib_dir = $self->lib_dir ) {
-        $self->lib_path( path($lib_dir) );
-
-        return 1;
-    }
 
     if ( my $lib_dir = $self->cli_initial->lib_dir ) {
         my $lib_path = path($lib_dir);
@@ -586,27 +576,6 @@ sub perlc_lib_dir {
     return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
 }
 
-sub setup_test_script {
-    my $self = shift;
-
-    $self->process_configuration();
-
-    $self->on_setup();
-
-    return;
-}
-
-# Call hook on each plugin implementing it
-sub dispatch_hook {
-    my ( $self, $hook, @args ) = @_;
-
-    for my $plugin ( grep { $_->can($hook) } @{ $self->plugins } ) {
-        $plugin->$hook(@args);
-    }
-
-    return;
-}
-
 # A dir's App::perlc::RelativeFile entries through each plugin's on_filter, in
 # order added, each getting those the last kept.  Returns entries to use.
 sub on_filter {
@@ -648,61 +617,6 @@ sub on_sort {
     }
 
     return natural_sort_cmp( $relative_file_a->file, $relative_file_b->file );
-}
-
-# Package used at calling line of test script
-sub relative_file_at_line {
-    my $self = shift;
-
-    my ( undef, undef, $linenum ) = caller(1);
-
-    my $line = $self->test_script_lines->[ $linenum - 1 ];
-
-    my ($pkgname) = $line =~ / use (\S+)/
-        or die "Can't find pkg at line $linenum: $line\n";
-
-    return App::perlc::RelativeFile->new( pkg => $pkgname );
-}
-
-sub on_setup {
-    my $self = shift;
-
-    $self->dispatch_hook('on_setup');
-
-    return;
-}
-
-sub on_namespace_start {
-    my ( $self, $namespace ) = @_;
-
-    my $relative_file = App::perlc::RelativeFile->new( pkg => $namespace );
-
-    $self->dispatch_hook( 'on_namespace_start', $relative_file );
-
-    return;
-}
-
-# Package found here: relative_file_at_line must be called from test script
-sub on_preprocess_use {
-    my $self = shift;
-
-    my $relative_file = $self->relative_file_at_line();
-
-    $self->dispatch_hook( 'on_preprocess_use', $relative_file );
-
-    return;
-}
-
-sub on_postprocess_use {
-    my $self = shift;
-
-    my $relative_file = $self->relative_file_at_line();
-
-    die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
-
-    $self->dispatch_hook( 'on_postprocess_use', $relative_file );
-
-    return;
 }
 
 1;

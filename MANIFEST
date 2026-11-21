@@ -31,6 +31,7 @@ t/00-report.t
 t/01-compile.t
 t/02-pod.t
 t/code_audit/local_namespace.t
+t/code_audit/runtime_without_moose.t
 t/code_audit/temp_dirs.t
 t/component/cli.t
 t/component/find_lib_dir.t
