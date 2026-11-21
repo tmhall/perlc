@@ -263,7 +263,7 @@ sub getopt_names {
     my @names;
 
     for my $attr ( grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') } $class->meta->get_all_attributes ) {
-        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+        my @flags = ( $class->option_name($attr), @{ $attr->cmd_aliases // [] } );
 
         push @names, @flags;
 
@@ -459,7 +459,7 @@ sub print_help {
         my $flags = do {
             my @flags = (    #
                 $self->option_name($attr),
-                @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] }
+                @{ $attr->cmd_aliases // [] }
             );
 
             join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
