@@ -342,11 +342,14 @@ sub validate_config_command {
         my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
 
         # Name given as the option: config add --no-soap
-        my ($dashed_name) = !defined $name ? map {/\A--?([a-zA-Z0-9][\w-]*)\z/x} @extra_argv : ();
-        my $name_hint
-            = defined $dashed_name
-            ? "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n"
-            : '';
+        my $name_hint = '';
+
+        if ( !defined $name ) {
+            if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*)\z/x} @extra_argv ) {
+                $name_hint
+                    = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
+            }
+        }
 
         pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
     }
