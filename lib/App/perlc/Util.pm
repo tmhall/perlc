@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        cmd_output
         lazy_pod2usage
         lib_root_for_module
         natural_sort_cmp
@@ -19,14 +20,59 @@ BEGIN {
 # where any module here could hide their missing use
 use Exporter qw(import);    # first, so a module loaded below can import from this one
 
-# pod2usage, loading Pod::Usage only when called.  Validation runs at build,
-# never in compile check, so Pod::Usage never loads there.
-sub lazy_pod2usage {
-    my @pod2usage_args = @_;
+# Lazy subs: each loads its module only when called, as Util loads nothing
+# else, then goto, so it acts as a direct call, its caller's line and all.
 
+sub lazy_confess {
+    require Carp;
+
+    goto &Carp::confess;
+}
+
+# Validation runs at build, never in compile check, so Pod::Usage never loads there
+sub lazy_pod2usage {
     require Pod::Usage;
 
-    return Pod::Usage::pod2usage(@pod2usage_args);
+    goto &Pod::Usage::pod2usage;
+}
+
+# STDOUT of shell command cmd, run from working_dir, so a relative script path
+# works from any cwd.  STDERR passes through.  Dies if it fails, message
+# lowercase, for caller to prefix its option.
+sub cmd_output {
+    my %args = @_;
+
+    my $cmd         = delete $args{cmd}         // lazy_confess('cmd is required');
+    my $working_dir = delete $args{working_dir} // lazy_confess('working_dir is required');
+
+    lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
+
+    require Cwd;    # only when called, as Util loads nothing else
+
+    my $cwd = Cwd::getcwd();
+
+    chdir $working_dir
+        or die "unable to chdir to $working_dir: $!\n";
+
+    # Always the shell: qx{} skips it for commands without metacharacters
+    my $output = do {
+        open my $fh, '-|', '/bin/sh', '-c', $cmd
+            or die "$cmd could not be run: $!\n";
+        my $fh_output = do { local $/ = undef; <$fh> };
+        close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
+        $fh_output;
+    };
+    my $status = $?;
+
+    chdir $cwd;
+
+    if ($status) {
+        my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";
+
+        die "$cmd $reason\n";
+    }
+
+    return $output;
 }
 
 sub natural_sort_cmp {

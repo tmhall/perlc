@@ -17,6 +17,7 @@ lib/App/perlc/Plugin/EnvOverrideJson.pm
 lib/App/perlc/Plugin/FakeMissingCpan.pm
 lib/App/perlc/Plugin/Ignore.pm
 lib/App/perlc/Plugin/IsolatedNamespace.pm
+lib/App/perlc/Plugin/SetupEval.pm
 lib/App/perlc/Plugin/UseStrict.pm
 lib/App/perlc/Plugin/Verbose.pm
 lib/App/perlc/Plugin/WarnWithStackTrace.pm
@@ -47,6 +48,7 @@ t/e2e/find_lib_dir.t
 t/e2e/find_lib_dir_errors.t
 t/e2e/help.t
 t/e2e/install.t
+t/e2e/setup_eval.t
 t/lib/Local/CodeAudit.pm
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t

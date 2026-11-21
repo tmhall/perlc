@@ -257,6 +257,7 @@ subtest 'the checked process loads no Moose or Path::Tiny' => sub {
                 '--fake-missing-cpan'  => 'Not::Installed::Yet',
                 '--env-override-json'  => '{"PERLC_TEST_ENV":"on"}',
                 '--env-override-cmd'   => q{echo '{"PERLC_TEST_ENV":"on"}'},
+                '--setup-eval-cmd'     => q{echo '$ENV{PERLC_TEST_ENV} = "on";'},
                 '--isolated-namespace' => 'QA::',
             ],
         },

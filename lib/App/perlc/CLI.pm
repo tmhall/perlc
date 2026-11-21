@@ -158,6 +158,16 @@ has 'quiet_fake_missing_cpan' => (
     documentation    => 'Silence the warnings when a faked CPAN package is used.',
 );
 
+has 'setup_eval_cmd' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => [qw(Getopt Plugin Savable)],
+    plugin_module => 'App::perlc::Plugin::SetupEval',
+    cmd_flag      => 'setup-eval-cmd',
+    documentation => 'A command that prints Perl code to eval as the test script starts, before any package is used.',
+);
+
 has 'test_script' => (
     is            => 'ro',
     isa           => 'Bool',
