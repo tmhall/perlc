@@ -20,11 +20,9 @@ subtest 'lib_path before set_lib_path' => sub {
     my $error     = dies { App::perlc::Runtime->lib_path };
     my ($message) = split /\n/, $error // '';
 
-    like(
-        $message,
-        qr/\AApp::perlc::Runtime[ ]lib_path[ ]is[ ]read[ ]before[ ]the[ ]build[ ]sets[ ]it[ ]at[ ]/x,
-        'confesses',
-    );
+    my $expected_message = 'App::perlc::Runtime lib_path is read before the build sets it';
+
+    like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, 'confesses' );
 };
 
 subtest 'set_lib_path' => sub {
