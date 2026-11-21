@@ -3,6 +3,7 @@ package App::perlc::CLI;
 use strict;
 use warnings;
 
+use Carp qw(confess);
 use Getopt::Long ();
 use List::Util qw(any);
 use Moose;
@@ -300,9 +301,18 @@ sub specified_savable_attributes {
     return grep { $self->is_specified($_) } $self->savable_attributes;
 }
 
-# True for perlc config $action
+# perlc config's actions
+sub CONFIG_ACTIONS {
+    return qw(add delete list);
+}
+
+# True for perlc config $action, which must be one of CONFIG_ACTIONS
 sub is_config_action {
     my ( $self, $action ) = @_;
+
+    if ( !any { $action eq $_ } CONFIG_ACTIONS() ) {
+        confess "Unknown config action: $action";
+    }
 
     return defined $self->config_action && $self->config_action eq $action;
 }

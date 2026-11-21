@@ -333,7 +333,7 @@ sub validate_config_command {
     my $action = $cli->config_action;
     my $name   = $self->option_name;
 
-    if ( defined $action && !any { $action eq $_ } qw(add delete list) ) {
+    if ( defined $action && !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
         pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
     }
 
