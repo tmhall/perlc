@@ -5,6 +5,8 @@ use warnings;
 
 use JSON::PP qw(decode_json);
 
+use App::perlc::Util qw(lazy_pod2usage);
+
 use parent 'App::perlc::Plugin';
 
 # Validate each json hash as added, so a bad option fails before test script
@@ -25,14 +27,12 @@ sub overrides_for_config {
     my $overrides = eval { decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
-        require Pod::Usage;
-        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $config must @{[ $self->json_hash_requirement ]}", -verbose => 0 );
+        lazy_pod2usage( -msg => "@{[ $self->option ]} $config must @{[ $self->json_hash_requirement ]}", -verbose => 0 );
     }
 
     for my $key ( sort keys %$overrides ) {
         if ( ref $overrides->{$key} ) {
-            require Pod::Usage;
-            Pod::Usage::pod2usage(
+            lazy_pod2usage(
                 -msg     => "@{[ $self->option ]} $key must be a string, number, or null",
                 -verbose => 0,
             );

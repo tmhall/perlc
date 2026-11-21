@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        lazy_pod2usage
         lib_root_for_module
         natural_sort_cmp
         perl_file_to_pkg
@@ -14,7 +15,19 @@ BEGIN {
     );
 }
 
+# No dependencies, test enforces: loads in compile check of others' repos,
+# where any module here could hide their missing use
 use Exporter qw(import);    # first, so a module loaded below can import from this one
+
+# pod2usage, loading Pod::Usage only when called.  Validation runs at build,
+# never in compile check, so Pod::Usage never loads there.
+sub lazy_pod2usage {
+    my @pod2usage_args = @_;
+
+    require Pod::Usage;
+
+    return Pod::Usage::pod2usage(@pod2usage_args);
+}
 
 sub natural_sort_cmp {
     my ( $string_a, $string_b ) = @_;

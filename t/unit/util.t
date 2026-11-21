@@ -5,9 +5,12 @@ use warnings;
 
 use Test2::V0;
 
-plan 8;
+plan 9;
 
-use Capture::Tiny qw(capture_stdout);
+use Capture::Tiny qw(
+    capture
+    capture_stdout
+);
 use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -20,6 +23,8 @@ use App::perlc::Util qw(
     perl_quote
     shell_quote
 );
+
+use Local::PerlcTest qw(temp_dir);
 
 subtest natural_sort_cmp => sub {
     plan 6;
@@ -280,13 +285,41 @@ subtest shell_quote => sub {
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
 };
 
-# Generated test script loads it, so it must not bring in perlc's Moose
-subtest 'loads without Moose' => sub {
+# Exits, so runs in a script of its own, with the POD it prints from
+subtest lazy_pod2usage => sub {
+    plan 3;
+
+    my $script = temp_dir()->child('script.pl');
+    $script->spew(<<'END_OF_SCRIPT');
+use App::perlc::Util qw(lazy_pod2usage);
+lazy_pod2usage( -msg => 'bad option', -verbose => 0 );
+
+__END__
+
+=head1 SYNOPSIS
+
+script.pl [options]
+
+=cut
+END_OF_SCRIPT
+
+    my ( undef, $stderr, $exit ) = capture {
+        system $^X, "-I$Bin/../../lib", $script;
+        $? >> 8;
+    };
+
+    like( $stderr, qr/^bad[ ]option$/mx,           'prints the message' );
+    like( $stderr, qr/script[.]pl[ ]\[options\]/x, "and the script's usage" );
+    is( $exit, 2, 'exits 2' );
+};
+
+# Loads in checked process, so nothing but Exporter and pragmas
+subtest 'loads only Exporter' => sub {
     plan 1;
 
     my $loaded_files = capture_stdout {
         system $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e', 'print map {"$_\n"} sort keys %INC';
     };
 
-    unlike( $loaded_files, qr/^Moose[.]pm$/m, 'Moose is not loaded' );
+    is( [ split /\n/, $loaded_files ], [qw(App/perlc/Util.pm Exporter.pm strict.pm warnings.pm)], 'loads nothing else' );
 };
