@@ -3,15 +3,16 @@ package App::perlc::CLI;
 use strict;
 use warnings;
 
+use Carp qw(confess);
 use Getopt::Long ();
 use List::Util qw(any);
 use Moose;
 use Pod::Usage qw(pod2usage);
 
-use App::perlc::Meta::Attribute::Trait::Control;
+use App::perlc::Meta::Attribute::Trait::ConfigOnly;
+use App::perlc::Meta::Attribute::Trait::Global;
 use App::perlc::Meta::Attribute::Trait::Plugin;
 use App::perlc::Meta::Attribute::Trait::Savable;
-use App::perlc::Meta::Attribute::Trait::Synonym;
 use App::perlc::Util qw(shell_quote);
 
 # Unknown options pass through to extra_argv: may be config options in the
@@ -28,49 +29,27 @@ has 'is_savable' => (
     traits  => ['NoGetopt'],
 );
 
-has 'config_add' => (
-    is            => 'ro',
-    isa           => 'Bool',
-    default       => 0,
-    traits        => [qw(Getopt Synonym Control)],
-    cmd_flag      => 'config-add',
-    cmd_synonyms  => [qw(config-save)],
-    documentation => 'Save the given options as defaults in the .perlcrc of the lib directory.',
+# perlc config's action: add, delete or list, as given, validated by
+# App::perlc::Perlcrc.  Undef when running the compile check
+has 'config_action' => (
+    is     => 'ro',
+    isa    => 'Maybe[Str]',
+    traits => ['NoGetopt'],
 );
 
-has 'config_delete' => (
-    is            => 'ro',
-    isa           => 'Bool',
-    default       => 0,
-    traits        => [qw(Getopt Synonym Control)],
-    cmd_flag      => 'config-delete',
-    cmd_synonyms  => [qw(config-remove config-subtract)],
-    documentation => 'Delete the given options from the defaults in the .perlcrc of the lib directory.',
-);
-
-has 'config_description' => (
-    is            => 'ro',
-    isa           => 'Str',
-    traits        => [qw(Getopt Control)],
-    cmd_flag      => 'config-description',
-    documentation => 'The description of the --config-option, for --config-list.',
-);
-
-has 'config_list' => (
-    is            => 'ro',
-    isa           => 'Bool',
-    default       => 0,
-    traits        => [qw(Getopt Control)],
-    cmd_flag      => 'config-list',
-    documentation => 'List the defaults in the .perlcrc of the lib directory.',
-);
-
+# Custom option perlc config acts on, the word after its action; undef for the
+# lib dir's defaults
 has 'config_option' => (
+    is     => 'ro',
+    isa    => 'Maybe[Str]',
+    traits => ['NoGetopt'],
+);
+
+has 'description' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Control)],
-    cmd_flag      => 'config-option',
-    documentation => 'Act on the config saved for this custom option, which applies it when given.',
+    traits        => [qw(Getopt ConfigOnly)],
+    documentation => 'The description of the custom option, shown by perlc config list and --help.',
 );
 
 has 'env_override_json' => (
@@ -116,7 +95,7 @@ has 'isolated_namespace' => (
 has 'lib_dir' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Global)],
     cmd_flag      => 'lib',
     documentation => 'The lib directory to compile check.',
 );
@@ -210,8 +189,11 @@ has 'man' => (
 # out of argv here, given to constructor, acted on by App::perlc process_configuration.
 #
 # Exact spellings only: an abbreviation such as --us could be another option's.
-# A value spelled like the flag (--config-description --help) is taken as it, as
-# this pass knows no other options; --config-description=--help is not.
+# A value spelled like the flag (--description --help) is taken as it, as this
+# pass knows no other options; --description=--help is not.
+#
+# Then perlc config's words, before the options: action (list when none), then
+# custom option name.  Taken as given; App::perlc::Perlcrc validates, after --help.
 around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
@@ -223,7 +205,19 @@ around new_with_options => sub {
 
     Getopt::Long::Parser->new( config => [qw(pass_through no_auto_abbrev)] )->getoptionsfromarray( \@argv, $spec => \$help );
 
-    return $class->$orig( %params, argv => \@argv, ( $help ? ( help_flag => 1 ) : () ) );
+    my %config_words;
+
+    if ( @argv && $argv[0] eq 'config' ) {
+        shift @argv;
+
+        $config_words{config_action} = @argv && $argv[0] !~ /\A-/ ? shift @argv : 'list';
+
+        if ( @argv && $argv[0] !~ /\A-/ ) {
+            $config_words{config_option} = shift @argv;
+        }
+    }
+
+    return $class->$orig( %params, %config_words, argv => \@argv, ( $help ? ( help_flag => 1 ) : () ) );
 };
 
 # Calling script's full POD for --man, before acting on any other option
@@ -242,7 +236,7 @@ sub plugin_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('App::perlc::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
+        grep { $_->does('Plugin') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -252,7 +246,7 @@ sub savable_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
+        grep { $_->does('Savable') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -270,14 +264,15 @@ sub getopt_names {
 
     my @names;
 
-    for my $attr ( grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') } $class->meta->get_all_attributes ) {
-        my @flags = ( $class->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
+    for my $attr ( grep { $_->does('Getopt') } $class->meta->get_all_attributes ) {
+        my @flags = ( $class->option_name($attr), @{ $attr->cmd_aliases // [] } );
 
         push @names, @flags;
 
-        my $type = $attr->type_constraint;
-        if ( $type && $type->is_a_type_of('Bool') ) {
-            push @names, map { ( "no$_", "no-$_" ) } @flags;
+        if ( my $type = $attr->type_constraint ) {
+            if ( $type->is_a_type_of('Bool') ) {
+                push @names, map { ( "no$_", "no-$_" ) } @flags;
+            }
         }
     }
 
@@ -306,13 +301,33 @@ sub specified_savable_attributes {
     return grep { $self->is_specified($_) } $self->savable_attributes;
 }
 
-# Error on given options that can't be saved, but Control options when allowed
+# perlc config's actions
+sub CONFIG_ACTIONS {
+    return qw(add delete list);
+}
+
+# True for perlc config $action, which must be one of CONFIG_ACTIONS
+sub is_config_action {
+    my ( $self, $action ) = @_;
+
+    if ( !any { $action eq $_ } CONFIG_ACTIONS() ) {
+        confess "Unknown config action: $action";
+    }
+
+    return defined $self->config_action && $self->config_action eq $action;
+}
+
+# Error on given options that can't be saved.  With allow_config_options, also
+# those perlc config takes besides: Global and ConfigOnly
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @unsavable = grep { !$_->does('App::perlc::Meta::Attribute::Trait::Savable') }
-        grep { !$args{allow_control} || !$_->does('App::perlc::Meta::Attribute::Trait::Control') }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
+    my @allowed_traits = ( 'Savable', $args{allow_config_options} ? qw(Global ConfigOnly) : () );
+
+    my @unsavable = grep {
+        my $attr = $_;
+        !any { $attr->does($_) } @allowed_traits;
+    } grep { $_->does('Getopt') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
         pod2usage(
@@ -325,19 +340,19 @@ sub _validate_only_savable {
 }
 
 # Options given to $other, for merge_cli and remove_cli to apply to $self.  $self
-# savable: $other given only savable options, Control skipped, only savable
-# applied.  Else every option given to $other applied.
+# savable: $other given only savable options, Global and ConfigOnly skipped,
+# only savable applied.  Else every option given to $other applied.
 sub _operand_attributes {
     my ( $self, $other ) = @_;
 
     if ( $self->is_savable ) {
-        $other->_validate_only_savable( allow_control => 1 );
+        $other->_validate_only_savable( allow_config_options => 1 );
 
         return $other->specified_savable_attributes;
     }
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) } $other->meta->get_all_attributes;
+        grep { $_->does('Getopt') && $other->is_specified($_) } $other->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -442,51 +457,99 @@ sub FROM_HASH {
     return $class->new( %$hash, is_savable => 1 );
 }
 
-# Short option summary for --help, from their docs; full descriptions left to
-# --man.  .perlcrc config options follow when its App::perlc::Perlcrc is given
-# (lib dir known).
+# Short summary for --help, from the options' docs; full descriptions left to
+# --man.  perlc config gets its own.  .perlcrc config options follow when its
+# App::perlc::Perlcrc is given (lib dir known).
 sub print_help {
-    my ( $class, $perlcrc ) = @_;
+    my ( $self, $perlcrc ) = @_;
 
-    my @rows;
-
-    for my $attr (
-        sort { $a->insertion_order <=> $b->insertion_order }
+    my @documented_attributes = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $_->has_documentation } $class->meta->get_all_attributes
-        )
-    {
-        my %synonym = map { $_ => 1 } @{ $attr->can('cmd_synonyms') && $attr->cmd_synonyms || [] };
+        grep { $_->does('Getopt') && $_->has_documentation } $self->meta->get_all_attributes;
 
-        my @flags
-            = ( $class->option_name($attr), grep { !$synonym{$_} } @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
-        my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
+    # Each option's flags, with any value it takes, and its doc
+    my %row_for;
 
-        my $type = $attr->type_constraint;
-        if ( $type && !$type->is_a_type_of('Bool') ) {
-            $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+    for my $attr (@documented_attributes) {
+        my $flags = do {
+            my @flags = (    #
+                $self->option_name($attr),
+                @{ $attr->cmd_aliases // [] }
+            );
+
+            join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
+        };
+
+        if ( my $type = $attr->type_constraint ) {
+            if ( !$type->is_a_type_of('Bool') ) {
+                $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+            }
         }
 
-        push @rows, [ $flags, $attr->documentation ];
+        $row_for{ $attr->name } = [ $flags, $attr->documentation ];
     }
 
-    push @rows, [ '--help -?', 'Print this summary of the options.' ];
-
-    my @option_rows = $perlcrc ? map { [ "--$_", $perlcrc->config_option_description($_) ] } $perlcrc->config_options : ();
-
-    my ($width) = sort { $b <=> $a } map { length $_->[0] } @rows, @option_rows;
+    my $help_row = [ '--help -?', 'Print this summary of the options.' ];
 
     ( my $script = $0 ) =~ s{.*/}{};
 
-    print "Usage: $script [options]\n\n";
-    printf "    %-*s  %s\n", $width, @$_ for @rows;
+    my ( $usage, @sections, $footer );
 
-    if (@option_rows) {
-        print "\nConfig options saved in @{[ $perlcrc->path ]}:\n\n";
-        printf "    %-*s  %s\n", $width, @$_ for @option_rows;
+    if ( defined $self->config_action ) {
+        my @global_and_config_only_attributes = grep { $_->does('Global') || $_->does('ConfigOnly') } @documented_attributes;
+        my @savable_attributes                = grep { $_->does('Savable') } @documented_attributes;
+
+        $usage
+            = "Usage: $script config add [<name>] [--description <text>] [options to save]\n"
+            . "       $script config delete [<name>] [options to delete]\n"
+            . "       $script config list [<name>]\n\n"
+            . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
+            . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
+            . "--description.  Deleting a <name> without options deletes all of it, and\n"
+            . "$script config alone lists everything saved.\n";
+
+        @sections = (
+            {   heading => 'Options:',
+                rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_attributes ), $help_row ],
+            },
+            {   heading => 'Options that can be saved:',
+                rows    => [ map { $row_for{ $_->name } } @savable_attributes ],
+            },
+        );
+
+        $footer = "Run with --man for the full documentation.\n";
+
+    } else {
+        my @run_attributes = grep { !$_->does('ConfigOnly') } @documented_attributes;
+
+        $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
+
+        @sections = (
+            {   heading => 'Options:',
+                rows    => [ ( map { $row_for{ $_->name } } @run_attributes ), $help_row ],
+            },
+        );
+
+        $footer = "Run $script config --help for saving options in the .perlcrc,\n" . "or --man for the full documentation.\n";
     }
 
-    print "\nRun with --man for the full documentation.\n";
+    if ( $perlcrc && ( my @names = $perlcrc->config_options ) ) {
+        push @sections, {    #
+            heading => "Config options saved in @{[ $perlcrc->path ]}:",
+            rows    => [ map { [ "--$_", $perlcrc->config_option_description($_) ] } @names ],
+        };
+    }
+
+    my ($width) = sort { $b <=> $a } map { length $_->[0] } map { @{ $_->{rows} } } @sections;
+
+    print $usage;
+
+    for my $section (@sections) {
+        print "\n$section->{heading}\n\n";
+        printf "    %-*s  %s\n", $width, @$_ for @{ $section->{rows} };
+    }
+
+    print "\n$footer";
 
     exit 0;
 }

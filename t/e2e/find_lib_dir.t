@@ -32,10 +32,10 @@ subtest 'the lib directory is found from the modules' => sub {
     is( $result->{exit}, 0, 'the compile check passes' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/Foo::Bar/,                                         'the lib directory is compile checked' );
     like( $result->{stderr}, qr/found from the modules in the git repository at /, 'says how it was found' );
-    like( $result->{stderr}, qr/--config-add to save it/,                          'and how to save it' );
+    like( $result->{stderr}, qr/perlc config add --lib \S+ to save it/,            'and how to save it' );
 
-    $result = run_perlc_in( $repo, '--config-add' );
-    is( $result->{exit}, 0, '--config-add exits 0' ) or diag $result->{stderr};
+    $result = run_perlc_in( $repo, qw(config add) );
+    is( $result->{exit}, 0, 'perlc config add exits 0' ) or diag $result->{stderr};
     ok( $repo->child( 'lib', '.perlcrc' )->exists, 'saves the .perlcrc in the lib directory' );
     unlike( $result->{stderr}, qr/found from the modules/, 'without the notice, as it is being saved' );
 

@@ -11,7 +11,7 @@ use App::perlc::Perlcrc::ConfigOption;
 
 use namespace::autoclean;
 
-# Config options saved in .perlcrc with --config-add --config-option, each an
+# Config options saved in .perlcrc with perlc config add <name>, each an
 # App::perlc::Perlcrc::ConfigOption keyed by custom option name, which applies it:
 #
 #     no-soap:
@@ -61,6 +61,11 @@ sub name_error {
 
     if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->getopt_names ) {
         return "conflicts with the existing --$builtin";
+    }
+
+    # perlc --config would read as perlc config
+    if ( lc $name eq 'config' ) {
+        return 'conflicts with the perlc config subcommand';
     }
 
     return;

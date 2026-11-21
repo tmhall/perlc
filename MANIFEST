@@ -4,10 +4,10 @@ lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
-lib/App/perlc/Meta/Attribute/Trait/Control.pm
+lib/App/perlc/Meta/Attribute/Trait/ConfigOnly.pm
+lib/App/perlc/Meta/Attribute/Trait/Global.pm
 lib/App/perlc/Meta/Attribute/Trait/Plugin.pm
 lib/App/perlc/Meta/Attribute/Trait/Savable.pm
-lib/App/perlc/Meta/Attribute/Trait/Synonym.pm
 lib/App/perlc/Perlcrc.pm
 lib/App/perlc/Perlcrc/ConfigOption.pm
 lib/App/perlc/Perlcrc/CustomOptions.pm

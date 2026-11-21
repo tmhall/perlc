@@ -9,7 +9,7 @@ use App::perlc::CLI;
 
 use namespace::autoclean;
 
-# Config option saved in .perlcrc with --config-add --config-option; defaults
+# Config option saved in .perlcrc with perlc config add <name>; defaults
 # merged only when its custom option is given.  Saved under its name, the
 # custom option, so App::perlc::Perlcrc::CustomOptions holds the name, not this:
 #
@@ -18,7 +18,7 @@ use namespace::autoclean;
 #       ignore:
 #         - Soap::
 
-# Listed with custom option by --help and --config-list
+# Listed with custom option by --help and perlc config list
 has 'description' => (
     is       => 'rw',
     isa      => 'Str',

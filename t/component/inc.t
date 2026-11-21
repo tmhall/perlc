@@ -201,7 +201,7 @@ subtest 'the note that @INC holds a copy, for a lib directory found from git' =>
             found_from => "the modules in the git repository at $repo",
             lib        => $lib,
             copies     => [$copy],
-            to_save    => "Run perlc --lib $lib --config-add to save it.\n",
+            to_save    => "Run perlc config add --lib $lib to save it.\n",
         ),
         'one notice, saying how it was found and how to save it'
       );
@@ -233,13 +233,13 @@ subtest 'the notice for a lib directory found from @INC' => sub {
     is( $perlc->lib_path->stringify, "$lib_dir", 'and tests it' );
 };
 
-# Warnings of perlc --config-list run in $dir, with @inc in its @INC
+# Warnings of perlc config list run in $dir, with @inc in its @INC
 sub stderr_with_inc {
     my ( $dir, @inc ) = @_;
 
     local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
 
-    return run_perlc_in( $dir, '--config-list' )->{stderr};
+    return run_perlc_in( $dir, qw(config list) )->{stderr};
 }
 
 # Whole note for the lib dir in lib, found from found_from: @INC copies aligned under it,
@@ -273,7 +273,7 @@ sub ignored_warning {
     my $ignored_warning
         = "Ignoring @{[ $dir->child('.perlcrc') ]} in \@INC, as $difference.\n"
         . "If it was installed by mistake with other modules, delete it.\n"
-        . "If perlc should check $dir, run perlc --lib $dir --config-add to update it.\n\n";
+        . "If perlc should check $dir, run perlc config add --lib $dir to update it.\n\n";
 
     return $ignored_warning;
 }
