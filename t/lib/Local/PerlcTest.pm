@@ -240,8 +240,10 @@ sub skip_reason_for_perlcrc_in_inc {
 # Clear App::perlc (holding its Perlcrc) and every plugin singleton, so nothing
 # carries over between tests in one process
 sub reset_singletons {
-    for my $class ( 'App::perlc', grep {/\AApp::perlc::Plugin::\w+\z/x} loaded_classes() ) {
-        $class->_clear_instance if $class->can('_clear_instance');
+    App::perlc->_clear_instance;    ## no critic (ProtectPrivateSubs) MooseX::Singleton gives no public reset
+
+    for my $plugin_class ( grep {/\AApp::perlc::Plugin::\w+\z/x} loaded_classes() ) {
+        $plugin_class->clear_instance;
     }
 
     return;

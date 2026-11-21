@@ -4,11 +4,8 @@ use strict;
 use warnings;
 
 use Carp ();
-use MooseX::Singleton;
 
-with 'App::perlc::Plugin';
-
-use namespace::autoclean;
+use parent 'App::perlc::Plugin';
 
 # Stack trace on each warning, to track down its source
 sub on_preprocess_use {

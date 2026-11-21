@@ -4,31 +4,41 @@ use strict;
 use warnings;
 
 use Data::Dump qw(pp);
-use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 use App::perlc::Util qw(perl_pkg_to_file);
 
-with 'App::perlc::Plugin';
-
-use namespace::autoclean;
+use parent 'App::perlc::Plugin';
 
 # Each config a CPAN package to fake, so a new dependency not yet installed
 # doesn't break the compile check.  Fake ignores import and method calls,
 # constructs empty objects, warns on each use.
 
+sub new {
+    my $class = shift;
+
+    my $plugin = $class->SUPER::new;
+    $plugin->{quiet} = 0;
+
+    return $plugin;
+}
+
 # Silence warnings when a faked package used
-has 'quiet' => (
-    is      => 'rw',
-    isa     => 'Bool',
-    default => 0,
-);
+sub quiet {
+    my ( $self, @quiet ) = @_;
+
+    if (@quiet) {
+        ( $self->{quiet} ) = @quiet;
+    }
+
+    return $self->{quiet};
+}
 
 # Validate each package as added, so a bad option fails before test script built
-around 'add_config' => sub {
-    my ( $orig, $self, $pkg ) = @_;
+sub add_config {
+    my ( $self, $pkg ) = @_;
 
     if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
         pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
@@ -49,8 +59,8 @@ around 'add_config' => sub {
         );
     }
 
-    return $self->$orig($pkg);
-};
+    return $self->SUPER::add_config($pkg);
+}
 
 # Define fakes before any package used
 sub on_setup {
