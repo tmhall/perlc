@@ -129,11 +129,11 @@ sub relative_file_at_line {
 
     my $script_lines = $self->{script_lines} //= do {
         open my $fh, '<', $script_file
-            or die "Can't read $script_file: $!\n";
+            or die "Can't read $script_file: $!";
 
         my @lines = <$fh>;
         close $fh
-            or die "Can't close $script_file: $!\n";
+            or die "Can't close $script_file: $!";
 
         \@lines;
     };
