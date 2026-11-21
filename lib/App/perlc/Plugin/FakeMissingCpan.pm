@@ -6,8 +6,7 @@ use warnings;
 use Data::Dump qw(pp);
 use Pod::Usage qw(pod2usage);
 
-# Circular: App::perlc also uses this package; only needed at runtime
-use App::perlc ();
+use App::perlc::Runtime;
 use App::perlc::Util qw(perl_pkg_to_file);
 
 use parent 'App::perlc::Plugin';
@@ -46,7 +45,7 @@ sub add_config {
 
     # Only packages outside the lib dir may be faked, including any within one of
     # its top-level namespaces
-    my $lib_path    = App::perlc->instance->lib_path;
+    my $lib_path    = App::perlc::Runtime->lib_path;
     my ($top_level) = split /::/, $pkg;
 
     if (   $lib_path->child( perl_pkg_to_file($pkg) )->exists

@@ -5,8 +5,9 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
+use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -47,6 +48,9 @@ subtest 'new([invalid args])' => sub {
         },
         {   args             => [ file => 'Foo.pm', pkg => 'Foo' ],
             expected_message => 'only one of value, file and pkg may be given, got: file, pkg',
+        },
+        {   args             => [ pkg => 'Foo', namespace => 1 ],
+            expected_message => 'Unrecognized parameters: namespace',
         },
     );
 
@@ -282,6 +286,17 @@ subtest 'is_valid_pkg' => sub {
 
     ok( App::perlc::RelativeFile->new( pkg => 'Foo::Bar' )->is_valid_pkg, 'package' );
     ok( App::perlc::RelativeFile->new( pkg => 'Foo::' )->is_valid_pkg,    'namespace' );
+};
+
+# Generated test script loads it, so it must not bring in perlc's Moose
+subtest 'loads without Moose' => sub {
+    plan 1;
+
+    my $loaded_files = capture_stdout {
+        system $^X, "-I$Bin/../../lib", '-MApp::perlc::RelativeFile', '-e', 'print map {"$_\n"} sort keys %INC';
+    };
+
+    unlike( $loaded_files, qr/^Moose[.]pm$/m, 'Moose is not loaded' );
 };
 
 # One test: RelativeFile from args has the expected values, and exists

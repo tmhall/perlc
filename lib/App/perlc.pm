@@ -18,6 +18,7 @@ use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
+use App::perlc::Runtime;
 use App::perlc::Util qw(
     natural_sort_cmp
     perl_pkg_to_file
@@ -47,20 +48,6 @@ has 'cli_final' => (
     default => undef,
 );
 
-has 'lib_path' => (
-    is      => 'rw',
-    default => undef,
-);
-
-# Absolute, so the same dir whatever the cwd, in messages and the test script
-around 'lib_path' => sub {
-    my ( $orig, $self, @args ) = @_;
-
-    @args = map { defined $_ ? path($_)->absolute : $_ } @args;
-
-    return $self->$orig(@args);
-};
-
 # Lib dir's .perlcrc, loaded on first use
 has 'perlcrc' => (
     is      => 'ro',
@@ -69,8 +56,7 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        my $lib_path = $self->lib_path
-            or confess 'App::perlc must determine the lib_path before the .perlcrc is used';
+        my $lib_path = $self->lib_path;
 
         # Own .perlcrc badly formed: usage error, as before
         return eval { App::perlc::Perlcrc->new( dir => $lib_path )->load }    #
@@ -111,6 +97,19 @@ has 'test_script_lines' => (
     lazy    => 1,
     default => sub { [ $_[0]->test_script_path->lines() ] },
 );
+
+# Kept on Runtime, so the checked process reads it without App::perlc
+sub lib_path {
+    my ( $self, @given_lib_path ) = @_;
+
+    if (@given_lib_path) {
+        App::perlc::Runtime->set_lib_path(@given_lib_path);
+
+        return;
+    }
+
+    return App::perlc::Runtime->lib_path;
+}
 
 sub build_test_script {
     my $self = shift;

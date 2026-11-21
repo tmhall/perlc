@@ -5,8 +5,7 @@ use warnings;
 
 use Path::Tiny qw(path);
 
-# Circular: App::perlc also uses this package; only needed at runtime
-use App::perlc ();
+use App::perlc::Runtime;
 
 use parent 'App::perlc::Plugin';
 
@@ -53,7 +52,7 @@ sub on_setup {
 sub save_preloaded {
     my $self = shift;
 
-    my $lib_path = App::perlc->instance->lib_path->realpath;
+    my $lib_path = App::perlc::Runtime->lib_path->realpath;
 
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};
