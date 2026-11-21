@@ -235,7 +235,7 @@ sub plugin_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('App::perlc::Meta::Attribute::Trait::Plugin') } $self->meta->get_all_attributes;
+        grep { $_->does('Plugin') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -245,7 +245,7 @@ sub savable_attributes {
     my $self = shift;
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } $self->meta->get_all_attributes;
+        grep { $_->does('Savable') } $self->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -263,7 +263,7 @@ sub getopt_names {
 
     my @names;
 
-    for my $attr ( grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') } $class->meta->get_all_attributes ) {
+    for my $attr ( grep { $_->does('Getopt') } $class->meta->get_all_attributes ) {
         my @flags = ( $class->option_name($attr), @{ $attr->cmd_aliases // [] } );
 
         push @names, @flags;
@@ -312,13 +312,12 @@ sub is_config_action {
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @allowed_roles = map {"App::perlc::Meta::Attribute::Trait::$_"}    #
-        'Savable', ( $args{allow_config_options} ? qw(Global ConfigOnly) : () );
+    my @allowed_traits = ( 'Savable', $args{allow_config_options} ? qw(Global ConfigOnly) : () );
 
     my @unsavable = grep {
         my $attr = $_;
-        !any { $attr->does($_) } @allowed_roles;
-    } grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
+        !any { $attr->does($_) } @allowed_traits;
+    } grep { $_->does('Getopt') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
         pod2usage(
@@ -343,7 +342,7 @@ sub _operand_attributes {
     }
 
     my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $other->is_specified($_) } $other->meta->get_all_attributes;
+        grep { $_->does('Getopt') && $other->is_specified($_) } $other->meta->get_all_attributes;
 
     return @attributes;
 }
@@ -456,7 +455,7 @@ sub print_help {
 
     my @documented_attributes = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $_->has_documentation } $self->meta->get_all_attributes;
+        grep { $_->does('Getopt') && $_->has_documentation } $self->meta->get_all_attributes;
 
     # Each option's flags, with any value it takes, and its doc
     my %row_for;
@@ -487,11 +486,8 @@ sub print_help {
     my ( $usage, @sections, $footer );
 
     if ( defined $self->config_action ) {
-        my @global_and_config_only_attributes = grep {
-                   $_->does('App::perlc::Meta::Attribute::Trait::Global')
-                || $_->does('App::perlc::Meta::Attribute::Trait::ConfigOnly')
-        } @documented_attributes;
-        my @savable_attributes = grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } @documented_attributes;
+        my @global_and_config_only_attributes = grep { $_->does('Global') || $_->does('ConfigOnly') } @documented_attributes;
+        my @savable_attributes                = grep { $_->does('Savable') } @documented_attributes;
 
         $usage
             = "Usage: $script config add [<name>] [--description <text>] [options to save]\n"
@@ -514,7 +510,7 @@ sub print_help {
         $footer = "Run with --man for the full documentation.\n";
 
     } else {
-        my @run_attributes = grep { !$_->does('App::perlc::Meta::Attribute::Trait::ConfigOnly') } @documented_attributes;
+        my @run_attributes = grep { !$_->does('ConfigOnly') } @documented_attributes;
 
         $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
 
