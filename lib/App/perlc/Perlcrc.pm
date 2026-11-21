@@ -283,15 +283,6 @@ sub option_name {
     return $self->cli_initial->config_option;
 }
 
-# Defaults perlc config acts on: the custom option's if named, else lib dir's
-sub target_cli {
-    my $self = shift;
-
-    my $name = $self->option_name;
-
-    return defined $name ? $self->config_option_cli($name) : $self->default_cli;
-}
-
 # Saved config listed as command line options: lib dir's defaults first, then
 # each config option as custom option and description, its defaults indented
 sub format_config {
@@ -314,15 +305,6 @@ sub format_option {
     $output .= $self->config_option_cli($name)->format_savable =~ s/^(?=.)/    /mgr;
 
     return $output;
-}
-
-# Listing printed after a config action, of only what it acted on
-sub format_target {
-    my $self = shift;
-
-    my $name = $self->option_name;
-
-    return defined $name ? $self->format_option($name) : $self->default_cli->format_savable;
 }
 
 # perlc config's words, and --description, which only config add <name> takes
@@ -409,9 +391,16 @@ sub process_config_list_and_delete {
             exit 0;
         }
 
-        $self->target_cli->remove_cli($cli);
-        $self->save;
-        print $self->format_target;
+        if ( defined $name ) {
+            $self->config_option_cli($name)->remove_cli($cli);
+            $self->save;
+            print $self->format_option($name);
+        } else {
+            $self->default_cli->remove_cli($cli);
+            $self->save;
+            print $self->default_cli->format_savable;
+        }
+
         exit 0;
     }
 
@@ -427,22 +416,29 @@ sub process_config_add {
 
     return if !$cli->is_config_action('add');
 
-    # Custom option: created, or given only a new description
+    # Saved even without options: bare config add creates the .perlcrc,
+    # marking dir for perlc to find
+    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
+
     if ( defined( my $name = $self->option_name ) ) {
+        # Custom option: created, or given only a new description
         if ( !$self->custom_options->is_saved($name) ) {
             # validate_config_command requires a new config option to have a description
             $self->custom_options->set( $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->description ) );
         } elsif ( defined $cli->description ) {
             $self->custom_options->get($name)->description( $cli->description );
         }
+
+        $self->config_option_cli($name)->merge_cli($cli);
+        $self->save;
+        print $self->format_option($name);
+
+    } else {
+        $self->default_cli->merge_cli($cli);
+        $self->save;
+        print $self->default_cli->format_savable;
     }
 
-    # Saved even without options: bare config add creates the .perlcrc,
-    # marking dir for perlc to find
-    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
-    $self->target_cli->merge_cli($cli);
-    $self->save;
-    print $self->format_target;
     exit 0;
 }
 
