@@ -27,6 +27,9 @@ my @cases = (
             'App::perlc::Plugin::EnvOverrideJson',
         ],
     },
+    {   module          => 'Pod::Usage',
+        allowed_plugins => [],
+    },
 );
 
 plan 1 + @cases;
