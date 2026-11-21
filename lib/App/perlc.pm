@@ -114,7 +114,7 @@ sub build_test_script {
         my $lib_path = $self->lib_path;
 
         warn "The .perlcrc in $lib_path is out of date, as $difference.\n"
-            . "Run perlc --lib $lib_path --config-add to update it.\n\n";
+            . "Run perlc config add --lib $lib_path to update it.\n\n";
     }
 
     # Only those the checked process calls, as stored, so it runs without App::perlc
@@ -212,7 +212,7 @@ sub process_configuration {
 
     # First, so --help shows even beside an invalid option
     if ( $cli_initial->help_flag ) {
-        App::perlc::CLI->print_help($perlcrc);
+        $cli_initial->print_help($perlcrc);
     }
 
     $perlcrc->process_config_list_and_delete;
@@ -258,7 +258,7 @@ sub find_lib_dir {
             $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_lib_dir_list
-                . 'Choose one with --lib, and save it with --config-add.';
+                . 'Choose one with --lib, and save it with perlc config add.';
         } else {
             $error_finding_lib_dir
                 = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib.';
@@ -269,7 +269,7 @@ sub find_lib_dir {
 
         # Found from git's modules, not yet saved in .perlcrc
         my $perlcrc    = App::perlc::Perlcrc->new( dir => $lib_path );
-        my $is_unsaved = $cwd_git_root && !$perlcrc->path->exists && !$self->cli_initial->config_add;
+        my $is_unsaved = $cwd_git_root && !$perlcrc->path->exists && !$self->cli_initial->is_config_action('add');
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
@@ -279,8 +279,8 @@ sub find_lib_dir {
             : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => \@inc_lib_dirs );
 
         # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"   : 'the cwd';
-        my $to_save    = $is_unsaved ? "Run perlc --lib $lib_path --config-add to save it.\n" : '';
+        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
+        my $to_save    = $is_unsaved ? "Run perlc config add --lib $lib_path to save it.\n" : '';
 
         if (@copies) {
             my $inc_copies = join "\n           ", @copies;
@@ -319,7 +319,7 @@ sub find_lib_dir {
 
     # --help overrides an error finding --lib
     if ( $self->cli_initial->help_flag ) {
-        App::perlc::CLI->print_help;
+        $self->cli_initial->print_help;
     }
 
     $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib.";
@@ -395,7 +395,7 @@ sub get_inc_lib_dirs {
         if ( my $difference = $perlcrc->namespace_difference ) {
             warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
                 . "If it was installed by mistake with other modules, delete it.\n"
-                . "If perlc should check $inc_path, run perlc --lib $inc_path --config-add to update it.\n\n";
+                . "If perlc should check $inc_path, run perlc config add --lib $inc_path to update it.\n\n";
             next;
         }
 
@@ -431,11 +431,12 @@ sub process_custom_argv {
     if ( !$is_valid || @extra_argv ) {
         my $getopt_warnings   = join '', @warnings;
         my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
-        my @saved_options     = map {"--$_"} $perlcrc->config_options;
-        my $saved_options     = @saved_options ? join( ', ', @saved_options ) : 'none';
+        my $config_hint   = ( any { $_ eq 'config' } @extra_argv ) ? "The config subcommand comes first: perlc config ...\n" : '';
+        my @saved_options = map {"--$_"} $perlcrc->config_options;
+        my $saved_options = @saved_options ? join( ', ', @saved_options ) : 'none';
 
         pod2usage(
-            -msg     => $getopt_warnings . $unknown_arguments . "Saved config options: $saved_options\n",
+            -msg     => $getopt_warnings . $unknown_arguments . $config_hint . "Saved config options: $saved_options\n",
             -verbose => 0,
         );
     }

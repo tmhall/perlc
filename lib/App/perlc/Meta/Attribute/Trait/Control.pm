@@ -7,10 +7,10 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# CLI option controlling how the check runs (which lib dir, which config action),
-# not what is checked.  traits => ['Control'].  May be given with savable
-# options, as with --config-add, but CLI merge_cli and remove_cli never merge it
-# into or remove it from the savable defaults.
+# CLI option controlling how perlc runs (which lib dir, a custom option's
+# --description), not what is checked.  traits => ['Control'].  May be given
+# with savable options, as to perlc config add, but CLI merge_cli and
+# remove_cli never merge it into or remove it from the savable defaults.
 Moose::Util::meta_attribute_alias('Control');
 
 1;

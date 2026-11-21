@@ -38,7 +38,10 @@ perlc - Compile check a whole Perl repository in one go
 
 =head1 SYNOPSIS
 
-perlc [options]
+    perlc [options]
+    perlc config add [<name>] [--description <text>] [options to save]
+    perlc config delete [<name>] [options to delete]
+    perlc config list [<name>]
 
 =head1 DESCRIPTION
 
@@ -48,7 +51,7 @@ Compile checking each package on its own finds them, but loads much of the code 
 
 From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.
 
-Options can be saved to the lib directory's .perlcrc, either as defaults or behind a custom option of your own.  See --config-add and --config-option.
+Options can be saved to the lib directory's .perlcrc, either as defaults or behind a custom option of your own, with perlc config.  See L</SAVED CONFIGURATION>.
 
 =head1 EXAMPLES
 
@@ -74,73 +77,14 @@ Show each package as it loads, and add a stack trace to warnings:
 
 Save an option as a default, and another behind a custom option:
 
-    perlc --config-add --ignore QA/
-    perlc --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
+    perlc config add --ignore QA/
+    perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
     perlc --no-soap
-    perlc --config-list
+    perlc config list
 
 =head1 OPTIONS
 
 =over 4
-
-=item --config-add
-
-Save the given options as defaults for the lib directory, then exit without running the compile check.  The saved defaults are applied every time the lib directory is compile checked.
-
-    --config-add --ignore QA/ --ignore Legacy::
-
-For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
-
-When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --name on the command line wins over a saved one.
-
-The options are validated before they are saved, such as an --ignore needing to match something.
-
-Every --config-add also records the namespaces of the lib directory in the .perlcrc, so that perlc can tell when a .perlcrc is in the wrong directory, such as one installed into site_perl by mistake.  They are kept up to date by --config-add and are not meant to be edited; when the compile check warns that the .perlcrc is out of date, run --config-add.
-
-Given without any options to save, this only creates the .perlcrc if it does not exist yet, which marks the directory so that perlc can find it from outside, such as relative to @INC.
-
-    --lib site_perl/ --config-add
-
-The configuration is saved in yaml format in the .perlcrc file in the lib directory, with each value of an option that can be given multiple times on its own line.
-
-=item --config-delete
-
-Delete only the given options from the saved defaults, then exit without running the compile check.  Each value must already be saved.
-
-    --config-delete --ignore Legacy::
-
-With --config-option, this deletes from that config option instead.  Given only the --config-option, the whole config option is deleted.
-
-    --config-delete --config-option no-soap
-
-=item --config-description E<lt>descriptionE<gt>
-
-The description of the --config-option, which is shown by --config-list.  Only given with --config-add, and required when the config option is new.  Given without any other options, this changes only the description.
-
-    --config-add --config-option no-soap --config-description 'Skip the Soap modules, which are slow and rarely change'
-
-=item --config-list
-
-List the saved defaults for the lib directory as command line options, then exit without running the compile check.  Each config option follows, with its description and its own options indented beneath it.
-
-With --config-option, only that config option is listed.
-
-=item --config-option E<lt>custom command line option to trigger configurationE<gt>
-
-Sometimes we want to be able to save a specific configuration to be optionally executed.
-
-Some examples of that are sections of the code base to be ignored during compile checking if they are not changed often and take a long time to verify.  Another would be some optional ENV overrides to be able to reconfigure the repo to, for example, point to a testing database.
-
-With --config-add, --config-delete, or --config-list, this acts on the options saved for the custom option rather than on the defaults for the lib directory.
-
-    --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
-    --config-add --config-option testdb --config-description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
-
-The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
-
-    perlc --no-soap --testdb
-
-The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
 =item --env-override-json E<lt>json hashE<gt>
 
@@ -272,9 +216,78 @@ A short summary of the options.  Use --man for their full descriptions.
 
 When the lib directory is known, the config options saved in its .perlcrc are listed after the others, with their descriptions.
 
+With perlc config, the summary is of the config subcommands and the options they take.
+
 =item --man
 
 The full documentation.
+
+=back
+
+=head1 SAVED CONFIGURATION
+
+    perlc config add [<name>] [--description <text>] [options to save]
+    perlc config delete [<name>] [options to delete]
+    perlc config list [<name>]
+
+Options can be saved to the lib directory's .perlcrc, either as defaults, which apply every time the lib directory is compile checked, or behind a custom option of your own, which applies only when it is given.  Each config subcommand exits without running the compile check.
+
+The subcommand comes first.  A custom option's name, when given, comes right after the action and without its leading dashes.  Everything else, such as --lib and the options to save, may follow in any order.
+
+The configuration is saved in yaml format in the .perlcrc file in the lib directory, with each value of an option that can be given multiple times on its own line.
+
+=over 4
+
+=item perlc config add [E<lt>nameE<gt>]
+
+Save the given options as defaults for the lib directory.
+
+    perlc config add --ignore QA/ --ignore Legacy::
+
+For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
+
+When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --name on the command line wins over a saved one.
+
+The options are validated before they are saved, such as an --ignore needing to match something.
+
+Every perlc config add also records the namespaces of the lib directory in the .perlcrc, so that perlc can tell when a .perlcrc is in the wrong directory, such as one installed into site_perl by mistake.  They are kept up to date by perlc config add and are not meant to be edited; when the compile check warns that the .perlcrc is out of date, run perlc config add.
+
+Given without any options to save, this only creates the .perlcrc if it does not exist yet, which marks the directory so that perlc can find it from outside, such as relative to @INC.
+
+    perlc config add --lib site_perl/
+
+Given a name, the options are saved behind that custom option instead of as defaults.  A new custom option also needs a --description.  Custom options suit settings that are only wanted some of the time, such as skipping a part of the code base that rarely changes and is slow to check, or pointing the environment at a test database.
+
+    perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
+    perlc config add testdb --description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
+
+The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
+
+    perlc --no-soap --testdb
+
+The name may only contain letters, numbers, underscores, and dashes.  It cannot be config, an existing option, or an abbreviation of one, such as verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
+
+=item perlc config delete [E<lt>nameE<gt>]
+
+Delete only the given options from the saved defaults.  Each value must already be saved.
+
+    perlc config delete --ignore Legacy::
+
+Given a name, this deletes from that custom option instead.  Given only the name, the whole custom option is deleted.
+
+    perlc config delete no-soap
+
+=item perlc config list [E<lt>nameE<gt>]
+
+List the saved defaults for the lib directory as command line options.  Each custom option follows, with its description and its own options indented beneath it.  perlc config alone does the same.
+
+Given a name, only that custom option is listed.
+
+=item --description E<lt>descriptionE<gt>
+
+The description of the custom option, which is shown by perlc config list and --help.  Only given to perlc config add with a name, and required when the custom option is new.  Given without any other options, this changes only the description.
+
+    perlc config add no-soap --description 'Skip the Soap modules, which are slow and rarely change'
 
 =back
 
@@ -284,7 +297,7 @@ The full documentation.
 
 =item C<0>
 
-The lib directory compiled, or an option such as --config-add, --config-list, --test-script, --help or --man did what it was asked without running the compile check.
+The lib directory compiled, or perlc config, --test-script, --help or --man did what it was asked without running the compile check.
 
 =item C<2>
 

@@ -7,8 +7,9 @@ use warnings;
 
 use Test2::V0;
 
-plan 8;
+plan 10;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -16,7 +17,7 @@ use Local::PerlcTest qw(make_lib_dir run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
 
-# Namespaces of %files, which --config-add saves
+# Namespaces of %files, which perlc config add saves
 my $NAMESPACES = "namespaces:\n  - Foo\n  - Legacy::Old\n  - Soap::Slow\n";
 
 my %files = (
@@ -30,39 +31,39 @@ subtest 'defaults' => sub {
 
     my $lib_dir = make_lib_dir( \%files );
 
-    my $result = run_perlc( '--lib', $lib_dir, '--config-add', '--ignore', 'Legacy::' );
-    is( $result->{exit},   0,                     "--config-add exits 0" ) or diag $result->{stderr};
+    my $result = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Legacy::' );
+    is( $result->{exit},   0,                     'perlc config add exits 0' ) or diag $result->{stderr};
     is( $result->{stdout}, "--ignore Legacy::\n", 'prints what was saved' );
     like( $lib_dir->child('.perlcrc')->slurp_utf8, qr/ignore:\n\s+- 'Legacy::'/, 'saved as yaml, one value per line' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-add', '--ignore', 'Legacy::', '--ignore', 'Soap::' );
+    $result = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Legacy::', '--ignore', 'Soap::' );
     is( $result->{stdout}, "--ignore Legacy::\n--ignore Soap::\n", 'merges without repeating' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-list' );
-    is( $result->{exit},   0,                                      '--config-list exits 0' );
+    $result = run_perlc( qw(config list), '--lib', $lib_dir );
+    is( $result->{exit},   0,                                      'perlc config list exits 0' );
     is( $result->{stdout}, "--ignore Legacy::\n--ignore Soap::\n", 'lists the defaults' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-delete', '--ignore', 'Soap::' );
-    is( $result->{exit},   0,                     '--config-delete exits 0' ) or diag $result->{stderr};
+    $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Soap::' );
+    is( $result->{exit},   0,                     'perlc config delete exits 0' ) or diag $result->{stderr};
     is( $result->{stdout}, "--ignore Legacy::\n", 'only the given value is deleted' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-delete', '--ignore', 'Soap::' );
+    $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Soap::' );
     isnt( $result->{exit}, 0, 'deleting a value that is not saved is an error' );
     like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-delete', '--ignore', 'Legacy::' );
+    $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Legacy::' );
     is( $result->{exit}, 0, 'deleting the last value exits 0' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
         "$HEADER---\n$NAMESPACES", 'and leaves only the header and namespaces in the .perlcrc' );
 };
 
-subtest 'bare --config-add creates the .perlcrc' => sub {
+subtest 'bare perlc config add creates the .perlcrc' => sub {
     plan 6;
 
     my $lib_dir = temp_dir('no_perlcrc');
     $lib_dir->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
 
-    my $result = run_perlc( '--lib', $lib_dir, '--config-add' );
+    my $result = run_perlc( qw(config add), '--lib', $lib_dir );
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
     ok( App::perlc::Perlcrc->new( dir => $lib_dir )->path->exists, 'the directory is now marked for perlc to find' );
@@ -71,7 +72,7 @@ subtest 'bare --config-add creates the .perlcrc' => sub {
         'with only the header and namespaces in the .perlcrc'
       );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-list' );
+    $result = run_perlc( qw(config list), '--lib', $lib_dir );
     is( $result->{exit},   0,  'the .perlcrc loads' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'with nothing saved' );
 };
@@ -80,7 +81,7 @@ subtest 'unsavable options are rejected' => sub {
     plan 2;
 
     my $lib_dir = make_lib_dir( \%files );
-    my $result  = run_perlc( '--lib', $lib_dir, '--config-add', '--ignore', 'Foo', '--verbose' );
+    my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Foo', '--verbose' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/--verbose cannot be saved/, 'explains why' );
@@ -90,7 +91,7 @@ subtest 'invalid options are not saved' => sub {
     plan 2;
 
     my $lib_dir = make_lib_dir( \%files );
-    my $result  = run_perlc( '--lib', $lib_dir, '--config-add', '--ignore', 'Nope::' );
+    my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Nope::' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     is( $lib_dir->child('.perlcrc')->slurp_utf8, '', '.perlcrc is unchanged' );
@@ -101,18 +102,15 @@ subtest 'custom config options' => sub {
 
     my $lib_dir = make_lib_dir( \%files );
 
-    my $result = run_perlc( '--lib', $lib_dir, '--config-add', '--config-option', 'no-soap', '--ignore', 'Soap::' );
+    my $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore', 'Soap::' );
     isnt( $result->{exit}, 0, 'a new config option requires a description' );
-    like( $result->{stderr}, qr/--config-option no-soap is new, so requires a --config-description/, 'explains why' );
+    like( $result->{stderr}, qr/The custom option no-soap is new, so needs a --description\./, 'explains why' );
 
-    $result = run_perlc(
-        '--lib',   $lib_dir,               '--config-add',          '--config-option',
-        'no-soap', '--config-description', 'Skip the Soap modules', '--ignore',
-        'Soap::',
-    );
+    $result
+        = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip the Soap modules', '--ignore', 'Soap::' );
     is( $result->{exit}, 0, 'saved with a description' ) or diag $result->{stderr};
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-list' );
+    $result = run_perlc( qw(config list), '--lib', $lib_dir );
     is( $result->{stdout}, "--no-soap  # Skip the Soap modules\n    --ignore Soap::\n", 'listed with its options indented' );
 
     $result = run_perlc( '--lib', $lib_dir, '--no-soap', '--test-script', '--name', "config_$$" );
@@ -132,13 +130,110 @@ subtest 'a config option with only a description' => sub {
     plan 2;
 
     my $lib_dir = make_lib_dir( \%files );
-    my $result  = run_perlc( '--lib', $lib_dir, '--config-add', '--config-option', 'testdb', '--config-description',
-        'Point to the test db' );
+    my $result  = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
         $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n" . $NAMESPACES,
         'saves no empty defaults'
       );
+};
+
+subtest 'a custom option named after the action' => sub {
+    plan 8;
+
+    my $lib_dir = make_lib_dir( \%files );
+
+    run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip the Soap modules', '--ignore', 'Soap::' );
+    run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore',      'Legacy::' );
+    run_perlc( qw(config add testdb),  '--lib', $lib_dir, '--description', 'Point to the test db' );
+
+    my $result = run_perlc( qw(config list no-soap), '--lib', $lib_dir );
+    is( $result->{exit}, 0, 'perlc config list <name> exits 0' ) or diag $result->{stderr};
+    is( $result->{stdout},
+        "--no-soap  # Skip the Soap modules\n    --ignore Soap::\n    --ignore Legacy::\n",
+        'lists only that custom option'
+      );
+
+    $result = run_perlc( qw(config delete no-soap), '--lib', $lib_dir, '--ignore', 'Legacy::' );
+    is( $result->{exit},   0, 'perlc config delete <name> with options exits 0' ) or diag $result->{stderr};
+    is( $result->{stdout}, "--no-soap  # Skip the Soap modules\n    --ignore Soap::\n", 'deletes only the given value' );
+
+    $result = run_perlc( qw(config delete no-soap), '--lib', $lib_dir );
+    is( $result->{exit},   0, 'perlc config delete <name> alone exits 0' ) or diag $result->{stderr};
+    is( $result->{stdout}, "--testdb  # Point to the test db\n", 'deletes the whole custom option' );
+
+    $result = run_perlc( 'config', '--lib', $lib_dir );
+    is( $result->{exit},   0,                                    'perlc config alone exits 0' ) or diag $result->{stderr};
+    is( $result->{stdout}, "--testdb  # Point to the test db\n", 'and lists everything saved' );
+};
+
+subtest 'mistakes in a config subcommand are explained' => sub {
+    my @cases = (
+        {   test_name        => 'an unknown action',
+            args             => [qw(config frob)],
+            expected_message => 'Unknown config action: frob.  It may be add, delete or list.',
+        },
+        {   test_name        => 'a name given with dashes',
+            args             => [qw(config add --no-soap)],
+            expected_message => "Unknown argument: --no-soap\n"
+                . "A custom option is named without dashes, right after the action: perlc config add no-soap\n",
+        },
+        {   test_name        => 'a name after the options',
+            args             => [qw(config add --ignore Foo no-soap)],
+            expected_message => "Unknown argument: no-soap\n",
+        },
+        {   test_name        => 'a --description without a name',
+            args             => [qw(config add --description x)],
+            expected_message => '--description is only for perlc config add <name>.',
+        },
+        {   test_name        => 'a --description when compile checking',
+            args             => [qw(--description x)],
+            expected_message => '--description is only for perlc config add <name>.',
+        },
+        {   test_name        => 'listing a custom option that is not saved',
+            args             => [qw(config list nope)],
+            expected_message => 'The custom option nope is not saved.',
+        },
+        {   test_name        => 'deleting a custom option that is not saved',
+            args             => [qw(config delete nope)],
+            expected_message => 'The custom option nope is not saved.',
+        },
+        {   test_name        => 'a custom option named config',
+            args             => [qw(config add config --description x)],
+            expected_message => 'The custom option config conflicts with the perlc config subcommand.',
+        },
+        {   test_name        => 'a custom option named for an abbreviation of an option',
+            args             => [qw(config add verb --description x)],
+            expected_message => 'The custom option verb conflicts with the existing --verbose.',
+        },
+        {   test_name        => 'deleting nothing',
+            args             => [qw(config delete)],
+            expected_message => 'perlc config delete needs a custom option name, or at least one of: --env-override-json, ',
+        },
+        {   test_name        => 'the subcommand after an option',
+            args             => [qw(--verbose config add)],
+            expected_message => "Unknown argument: config\n"
+                . "Unknown argument: add\n"
+                . "The config subcommand comes first: perlc config ...\n",
+        },
+    );
+
+    plan 2 * @cases;
+
+    my $lib_dir = make_lib_dir( \%files );
+
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $args             = delete $case->{args}             // confess 'args is required';
+        my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $result = run_perlc( @$args, '--lib', $lib_dir );
+
+        is( $result->{exit}, 2, "$test_name: is a usage error" );
+        like( $result->{stderr}, qr/\A\Q$expected_message\E/, "$test_name: says why" );
+    }
 };
 
 subtest 'namespaces' => sub {
@@ -150,12 +245,12 @@ subtest 'namespaces' => sub {
     is( $result->{exit},   0, 'a .perlcrc without namespaces still loads' ) or diag $result->{stderr};
     is( $result->{stderr}, out_of_date( $lib_dir, 'it saves no namespaces' ), 'and is out of date, saying how to update it' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-list' );
+    $result = run_perlc( qw(config list), '--lib', $lib_dir );
     is( $result->{stderr}, '', 'only when compile checking, not for a config action' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-add' );
-    is( $result->{exit},                         0,                         '--config-add exits 0' ) or diag $result->{stderr};
-    is( $result->{stderr},                       '',                        'without the warning, as it saves them' );
+    $result = run_perlc( qw(config add), '--lib', $lib_dir );
+    is( $result->{exit},                         0,  'perlc config add exits 0' ) or diag $result->{stderr};
+    is( $result->{stderr},                       '', 'without the warning, as it saves them' );
     is( $lib_dir->child('.perlcrc')->slurp_utf8, "$HEADER---\n$NAMESPACES", 'saves the namespaces observed' );
 
     $result = run_test_script($lib_dir);
@@ -179,9 +274,8 @@ subtest 'namespaces' => sub {
     $result = run_test_script($lib_dir);
     is( $result->{stderr}, $stderr_before, 'a module within a namespace saved changes nothing' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--config-add', '--config-option', 'testdb', '--config-description',
-        'Point to the test db' );
-    is( $result->{exit}, 0, '--config-add with a --config-option exits 0' ) or diag $result->{stderr};
+    $result = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
+    is( $result->{exit}, 0, 'perlc config add with a custom option exits 0' ) or diag $result->{stderr};
     like(
         $lib_dir->child('.perlcrc')->slurp_utf8,
         qr/^namespaces:\n  - Foo\n  - New::Thing\n  - Soap::Slow\n\z/m,
@@ -226,7 +320,7 @@ subtest 'invalid .perlcrc' => sub {
 sub out_of_date {
     my ( $lib_dir, $reason ) = @_;
 
-    return "The .perlcrc in $lib_dir is out of date, as $reason.\n" . "Run perlc --lib $lib_dir --config-add to update it.\n\n";
+    return "The .perlcrc in $lib_dir is out of date, as $reason.\n" . "Run perlc config add --lib $lib_dir to update it.\n\n";
 }
 
 # run_perlc on $lib_dir up to building the test script, which is removed

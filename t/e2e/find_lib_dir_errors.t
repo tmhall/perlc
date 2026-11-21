@@ -72,7 +72,7 @@ subtest 'no lib directory with a majority of the modules in git' => sub {
         "No lib directory holds most of the modules in the git repository at $repo:\n"
             . "    $repo/a/lib\n"
             . "    $repo/b/lib\n"
-            . 'Choose one with --lib, and save it with --config-add.',
+            . 'Choose one with --lib, and save it with perlc config add.',
         'lists the lib directories, and what to do'
       );
 };
@@ -151,5 +151,5 @@ sub run_perlc_with_inc {
 
     local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
 
-    return run_perlc_in( $dir, '--config-list' );
+    return run_perlc_in( $dir, qw(config list) );
 }

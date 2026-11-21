@@ -183,7 +183,7 @@ sub git_in {
 
 # Run bin/perlc in a new process with @args; returns a hash of stdout, stderr
 # and exit status.  A subprocess whenever the code exits, as pod2usage and the
-# --config-* options do.
+# config subcommand does.
 sub run_perlc {
     my @args = @_;
 

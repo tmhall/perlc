@@ -62,10 +62,10 @@ Options can be saved to the lib directory's `.perlcrc`, either as defaults or
 behind a custom option of your own:
 
 ```bash
-perlc --config-add --ignore QA/
-perlc --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
+perlc config add --ignore QA/
+perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
 perlc --no-soap
-perlc --config-list
+perlc config list
 ```
 
 See `perlc --man` for every option, including environment overrides and

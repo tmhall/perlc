@@ -18,18 +18,18 @@ use App::perlc::Perlcrc::CustomOptions;
 use namespace::autoclean;
 
 # Lib dir's .perlcrc: marks dir for perlc to find, holds defaults saved with
-# --config-add.  Defaults: a CLI object with only Savable options given, saved
+# perlc config add.  Defaults: a CLI object with only Savable options given, saved
 # as yaml, each array element on its own line, so git history shows when each
 # was added.
 #
 # Also saves its lib dir's namespaces, as App::perlc::LibEntry namespaces works them out
-# (App::perlc, not App).  Saved by --config-add, never edited by hand.  Differing
+# (App::perlc, not App).  Saved by perlc config add, never edited by hand.  Differing
 # from those observed now: out of date, or in wrong dir:
 #
 #     namespaces:
 #       - App::perlc
 #
-# Config options saved with --config-add --config-option: an
+# Config options saved with perlc config add <name>: an
 # App::perlc::Perlcrc::CustomOptions, each a ConfigOption with description and
 # own savable CLI object, merged only when its custom option is given:
 #
@@ -276,20 +276,14 @@ sub _read_yaml {
     return $documents->[0];
 }
 
-# --config-option name given on command line, without leading dashes, or undef
+# Custom option perlc config acts on, or undef for the lib dir's defaults
 sub option_name {
     my $self = shift;
 
-    my $name = $self->cli_initial->config_option;
-
-    return if !defined $name;
-
-    $name =~ s/\A--?//;
-
-    return $name;
+    return $self->cli_initial->config_option;
 }
 
-# Defaults the config options act on: the --config-option's if given, else lib dir's
+# Defaults perlc config acts on: the custom option's if named, else lib dir's
 sub target_cli {
     my $self = shift;
 
@@ -317,7 +311,7 @@ sub format_option {
     my ( $self, $name ) = @_;
 
     my $output = sprintf "--%s  # %s\n", $name, $self->config_option_description($name);
-    $output .= $self->config_option_cli($name)->format_savable =~ s/^/    /mgr;
+    $output .= $self->config_option_cli($name)->format_savable =~ s/^(?=.)/    /mgr;
 
     return $output;
 }
@@ -331,41 +325,48 @@ sub format_target {
     return defined $name ? $self->format_option($name) : $self->default_cli->format_savable;
 }
 
-# --config-option and --config-description only modify a config action
-sub validate_config_options {
+# perlc config's words, and --description, which only config add <name> takes
+sub validate_config_command {
     my $self = shift;
 
-    my $cli = $self->cli_initial;
+    my $cli    = $self->cli_initial;
+    my $action = $cli->config_action;
+    my $name   = $self->option_name;
 
-    if ( 1 < grep { $cli->$_ } qw(config_add config_delete config_list) ) {
-        pod2usage( -msg => 'Only one of --config-add, --config-delete, and --config-list may be given.', -verbose => 0 );
+    if ( defined $action && !any { $action eq $_ } qw(add delete list) ) {
+        pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
     }
 
-    my $name = $self->option_name;
+    # Unknown options are custom options, which only the compile check takes
+    if ( defined $action && ( my @extra_argv = @{ $cli->extra_argv || [] } ) ) {
+        my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
 
-    if ( defined $name && !any { $cli->$_ } qw(config_add config_delete config_list) ) {
-        pod2usage(
-            -msg     => '--config-option requires one of --config-add, --config-delete, or --config-list.',
-            -verbose => 0,
-        );
+        # Name given as the option: config add --no-soap
+        my ($dashed_name) = !defined $name ? map {/\A--?([a-zA-Z0-9][\w-]*)\z/x} @extra_argv : ();
+        my $name_hint
+            = defined $dashed_name
+            ? "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n"
+            : '';
+
+        pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
     }
 
-    if ( defined $cli->config_description && ( !defined $name || !$cli->config_add ) ) {
-        pod2usage( -msg => '--config-description requires --config-add and --config-option.', -verbose => 0 );
+    if ( defined $cli->description && !( $cli->is_config_action('add') && defined $name ) ) {
+        pod2usage( -msg => '--description is only for perlc config add <name>.', -verbose => 0 );
     }
 
     return if !defined $name || $self->custom_options->is_saved($name);
 
-    if ( !$cli->config_add ) {
-        pod2usage( -msg => "--config-option $name is not saved", -verbose => 0 );
+    if ( !$cli->is_config_action('add') ) {
+        pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
     }
 
     if ( my $error = $self->custom_options->name_error($name) ) {
-        pod2usage( -msg => "--config-option $name $error", -verbose => 0 );
+        pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
     }
 
-    if ( !defined $cli->config_description ) {
-        pod2usage( -msg => "--config-option $name is new, so requires a --config-description", -verbose => 0 );
+    if ( !defined $cli->description ) {
+        pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
     }
 
     return;
@@ -378,17 +379,17 @@ sub process_config_list_and_delete {
 
     my $cli = $self->cli_initial;
 
-    $self->validate_config_options;
+    $self->validate_config_command;
 
-    if ( $cli->config_list ) {
+    if ( $cli->is_config_action('list') ) {
         print defined $self->option_name ? $self->format_option( $self->option_name ) : $self->format_config;
         exit 0;
     }
 
-    if ( $cli->config_delete ) {
+    if ( $cli->is_config_action('delete') ) {
         my $name = $self->option_name;
 
-        # Only the config option itself given: delete all of it
+        # Only the custom option named: delete all of it
         if ( defined $name && !$cli->specified_savable_attributes ) {
             $self->custom_options->delete($name);
             $self->save;
@@ -396,7 +397,14 @@ sub process_config_list_and_delete {
             exit 0;
         }
 
-        $self->validate_savable_options('--config-delete');
+        if ( !$cli->specified_savable_attributes ) {
+            pod2usage(
+                -msg => 'perlc config delete needs a custom option name, or at least one of: '
+                    . join( ', ', map { '--' . $cli->option_name($_) } $cli->savable_attributes ),
+                -verbose => 0,
+            );
+        }
+
         $self->target_cli->remove_cli($cli);
         $self->save;
         print $self->format_target;
@@ -406,45 +414,27 @@ sub process_config_list_and_delete {
     return;
 }
 
-# Config $option needs at least one savable option
-sub validate_savable_options {
-    my ( $self, $option ) = @_;
-
-    my $cli = $self->cli_initial;
-
-    if ( !$cli->specified_savable_attributes ) {
-        pod2usage(
-            -msg => "$option requires at least one of: "
-                . join( ', ', map { '--' . $cli->option_name($_) } $cli->savable_attributes ),
-            -verbose => 0,
-        );
-    }
-
-    return;
-}
-
-# For --config-add, after processing ignores and plugins validates the options,
-# so nothing invalid is saved
+# For perlc config add, after processing ignores and plugins validates the
+# options, so nothing invalid is saved
 sub process_config_add {
     my $self = shift;
 
     my $cli = $self->cli_initial;
 
-    return if !$cli->config_add;
+    return if !$cli->is_config_action('add');
 
     my $name = $self->option_name;
 
-    # No savable options required: bare --config-add creates the .perlcrc,
+    # No savable options required: bare config add creates the .perlcrc,
     # marking dir for perlc to find; a config option may get only its description
     if ( defined $name ) {
         if ( $self->custom_options->is_saved($name) ) {
-            if ( defined $cli->config_description ) {
-                $self->custom_options->get($name)->description( $cli->config_description );
+            if ( defined $cli->description ) {
+                $self->custom_options->get($name)->description( $cli->description );
             }
         } else {
-            # validate_config_options requires a new config option to have a description
-            $self->custom_options->set(
-                $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->config_description ) );
+            # validate_config_command requires a new config option to have a description
+            $self->custom_options->set( $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->description ) );
         }
     }
 
