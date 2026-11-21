@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use List::Util qw(any);
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
 
@@ -46,8 +45,9 @@ sub new {
         # A "/" or ".pm" ending makes a path, else a package
         if ( $value =~ m{/|\.pm\z} ) {
             my $relative_path = path($value);
+            my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
-            if ( $relative_path->is_absolute || any { $_ eq '..' } split m{/}, $relative_path ) {
+            if ( $relative_path->is_absolute || $up_dir_count ) {
                 pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
             }
 
