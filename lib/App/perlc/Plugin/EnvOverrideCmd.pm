@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use Path::Tiny ();
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::Runtime;
 
@@ -27,13 +26,20 @@ sub json_for_config {
 
     my $cwd = Path::Tiny->cwd;
 
-    chdir App::perlc::Runtime->lib_path
-        or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
+    if ( !chdir App::perlc::Runtime->lib_path ) {
+        require Pod::Usage;
+        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
+    }
 
     # Always the shell: qx{} skips it for commands without metacharacters
     my $json = do {
-        open my $fh, '-|', '/bin/sh', '-c', $cmd
-            or pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
+        my $fh;
+
+        if ( !open $fh, '-|', '/bin/sh', '-c', $cmd ) {
+            require Pod::Usage;
+            Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
+        }
+
         my $output = do { local $/ = undef; <$fh> };
         close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
         $output;
@@ -45,7 +51,8 @@ sub json_for_config {
     if ($status) {
         my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";
 
-        pod2usage( -msg => "@{[ $self->option ]} $cmd $reason", -verbose => 0 );
+        require Pod::Usage;
+        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $cmd $reason", -verbose => 0 );
     }
 
     return $json;

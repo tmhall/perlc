@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use JSON::PP qw(decode_json);
-use Pod::Usage qw(pod2usage);
 
 use parent 'App::perlc::Plugin';
 
@@ -26,12 +25,14 @@ sub overrides_for_config {
     my $overrides = eval { decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
-        pod2usage( -msg => "@{[ $self->option ]} $config must @{[ $self->json_hash_requirement ]}", -verbose => 0 );
+        require Pod::Usage;
+        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $config must @{[ $self->json_hash_requirement ]}", -verbose => 0 );
     }
 
     for my $key ( sort keys %$overrides ) {
         if ( ref $overrides->{$key} ) {
-            pod2usage(
+            require Pod::Usage;
+            Pod::Usage::pod2usage(
                 -msg     => "@{[ $self->option ]} $key must be a string, number, or null",
                 -verbose => 0,
             );

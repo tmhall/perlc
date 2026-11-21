@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use Data::Dump qw(pp);
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::Runtime;
 use App::perlc::Util qw(perl_pkg_to_file);
@@ -40,7 +39,8 @@ sub add_config {
     my ( $self, $pkg ) = @_;
 
     if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
-        pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
+        require Pod::Usage;
+        Pod::Usage::pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
     }
 
     # Only packages outside the lib dir may be faked, including any within one of
@@ -52,7 +52,8 @@ sub add_config {
         || $lib_path->child($top_level)->is_dir
         || $lib_path->child("$top_level.pm")->is_file )
     {
-        pod2usage(
+        require Pod::Usage;
+        Pod::Usage::pod2usage(
             -msg     => "--fake-missing-cpan $pkg is within a namespace of the lib directory, only CPAN modules may be faked",
             -verbose => 0,
         );

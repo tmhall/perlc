@@ -5,7 +5,6 @@ use warnings;
 
 use Carp qw(confess);
 use Path::Tiny qw(path);
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::Runtime;
 use App::perlc::Util qw(
@@ -48,12 +47,14 @@ sub new {
             my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
             if ( $relative_path->is_absolute || $up_dir_count ) {
-                pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
+                require Pod::Usage;
+                Pod::Usage::pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
             }
 
             # Any other path already a dir
             if ( $is_namespace && $value =~ /\.pm\z/ ) {
-                pod2usage( -msg => "$option $value must be a namespace or directory, not a file", -verbose => 0 );
+                require Pod::Usage;
+                Pod::Usage::pod2usage( -msg => "$option $value must be a namespace or directory, not a file", -verbose => 0 );
             }
 
             $pkg = perl_file_to_pkg( $relative_path->stringify );
@@ -88,7 +89,8 @@ sub new {
                 $no_match_message .= "\nFor the namespace, use @{[ $relative_file->pkg ]}:: or $namespace_dir/";
             }
 
-            pod2usage( -msg => $no_match_message, -verbose => 0 );
+            require Pod::Usage;
+            Pod::Usage::pod2usage( -msg => $no_match_message, -verbose => 0 );
         }
 
         confess "pkg @{[ $relative_file->pkg ]} (file @{[ $relative_file->file ]}) does not match anything in $lib_path";
