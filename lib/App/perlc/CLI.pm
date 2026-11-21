@@ -267,9 +267,10 @@ sub getopt_names {
 
         push @names, @flags;
 
-        my $type = $attr->type_constraint;
-        if ( $type && $type->is_a_type_of('Bool') ) {
-            push @names, map { ( "no$_", "no-$_" ) } @flags;
+        if ( my $type = $attr->type_constraint ) {
+            if ( $type->is_a_type_of('Bool') ) {
+                push @names, map { ( "no$_", "no-$_" ) } @flags;
+            }
         }
     }
 
@@ -458,9 +459,10 @@ sub print_help {
         my @flags = ( $self->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
         my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
 
-        my $type = $attr->type_constraint;
-        if ( $type && !$type->is_a_type_of('Bool') ) {
-            $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+        if ( my $type = $attr->type_constraint ) {
+            if ( !$type->is_a_type_of('Bool') ) {
+                $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+            }
         }
 
         $row_for{ $attr->name } = [ $flags, $attr->documentation ];
