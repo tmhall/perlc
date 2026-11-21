@@ -49,9 +49,9 @@ sub add_config {
     my $lib_path    = App::perlc::Runtime->lib_path;
     my ($top_level) = split /::/, $pkg;
 
-    if (   $lib_path->child( perl_pkg_to_file($pkg) )->exists
-        || $lib_path->child($top_level)->is_dir
-        || $lib_path->child("$top_level.pm")->is_file )
+    if (   -e "$lib_path/@{[ perl_pkg_to_file($pkg) ]}"
+        || -d "$lib_path/$top_level"
+        || -f "$lib_path/$top_level.pm" )
     {
         require Pod::Usage;
         Pod::Usage::pod2usage(

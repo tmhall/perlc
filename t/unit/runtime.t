@@ -41,7 +41,7 @@ subtest 'set_lib_path' => sub {
 
     App::perlc::Runtime->set_lib_path('lib');
 
-    is( App::perlc::Runtime->lib_path, path('lib')->absolute, 'lib_path is the dir made absolute' );
+    is( App::perlc::Runtime->lib_path, path('lib')->absolute->stringify, 'lib_path is the dir made absolute, as a string' );
 
     App::perlc::Runtime->set_lib_path(undef);
 
@@ -90,7 +90,7 @@ subtest 'new(lib_dir => ?, plugins => ?)' => sub {
         plugins => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
     );
 
-    is( App::perlc::Runtime->lib_path, $recorder_lib_dir->absolute, 'sets lib_path' );
+    is( App::perlc::Runtime->lib_path, $recorder_lib_dir->absolute->stringify, 'sets lib_path' );
     ref_is( App::perlc::Plugin::Verbose->instance, $verbose, 'each plugin becomes its class instance' );
     ok( Recorder::First->can('on_setup'), "a plugin of the lib dir loads from it" );
 };

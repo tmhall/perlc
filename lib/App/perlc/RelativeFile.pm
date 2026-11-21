@@ -4,7 +4,8 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use Path::Tiny qw(path);
+use File::Basename ();
+use File::Spec     ();
 
 use App::perlc::Runtime;
 use App::perlc::Util qw(
@@ -43,10 +44,10 @@ sub new {
 
         # A "/" or ".pm" ending makes a path, else a package
         if ( $value =~ m{/|\.pm\z} ) {
-            my $relative_path = path($value);
+            my $relative_path = File::Spec->canonpath($value);
             my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
-            if ( $relative_path->is_absolute || $up_dir_count ) {
+            if ( File::Spec->file_name_is_absolute($relative_path) || $up_dir_count ) {
                 require Pod::Usage;
                 Pod::Usage::pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
             }
@@ -57,7 +58,7 @@ sub new {
                 Pod::Usage::pod2usage( -msg => "$option $value must be a namespace or directory, not a file", -verbose => 0 );
             }
 
-            $pkg = perl_file_to_pkg( $relative_path->stringify );
+            $pkg = perl_file_to_pkg($relative_path);
         } else {
             $pkg
                 = $is_namespace
@@ -85,7 +86,7 @@ sub new {
             # Package given, but only its namespace's dir exists: how to name that
             my $namespace_dir = $relative_file->file =~ s/\.pm\z//r;
 
-            if ( $value !~ m{/|\.pm\z} && !$relative_file->is_namespace && $lib_path->child($namespace_dir)->is_dir ) {
+            if ( $value !~ m{/|\.pm\z} && !$relative_file->is_namespace && -d "$lib_path/$namespace_dir" ) {
                 $no_match_message .= "\nFor the namespace, use @{[ $relative_file->pkg ]}:: or $namespace_dir/";
             }
 
@@ -148,7 +149,9 @@ sub is_valid_pkg {
 sub basename {
     my $self = shift;
 
-    return path( $self->file )->basename;
+    my $basename = File::Basename::basename( $self->file );
+
+    return $basename;
 }
 
 sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confused with the builtin
@@ -156,9 +159,11 @@ sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confus
 
     return 0 if !$self->is_valid_pkg;
 
-    my $target = App::perlc::Runtime->lib_path->child( $self->file );
+    my $target = App::perlc::Runtime->lib_path . '/' . $self->file;
 
-    return $self->is_namespace ? $target->is_dir : $target->is_file;
+    my $exists = $self->is_namespace ? -d $target : -f $target;
+
+    return $exists;
 }
 
 1;

@@ -3,7 +3,7 @@ package App::perlc::Plugin::EnvOverrideCmd;
 use strict;
 use warnings;
 
-use Path::Tiny ();
+use Cwd ();
 
 use App::perlc::Runtime;
 
@@ -24,7 +24,7 @@ sub json_hash_requirement {
 sub json_for_config {
     my ( $self, $cmd ) = @_;
 
-    my $cwd = Path::Tiny->cwd;
+    my $cwd = Cwd::getcwd();
 
     if ( !chdir App::perlc::Runtime->lib_path ) {
         require Pod::Usage;
