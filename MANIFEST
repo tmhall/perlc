@@ -4,7 +4,8 @@ lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
-lib/App/perlc/Meta/Attribute/Trait/Control.pm
+lib/App/perlc/Meta/Attribute/Trait/ConfigOnly.pm
+lib/App/perlc/Meta/Attribute/Trait/Global.pm
 lib/App/perlc/Meta/Attribute/Trait/Plugin.pm
 lib/App/perlc/Meta/Attribute/Trait/Savable.pm
 lib/App/perlc/Perlcrc.pm

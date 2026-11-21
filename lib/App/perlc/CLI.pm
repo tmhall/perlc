@@ -8,7 +8,8 @@ use List::Util qw(any);
 use Moose;
 use Pod::Usage qw(pod2usage);
 
-use App::perlc::Meta::Attribute::Trait::Control;
+use App::perlc::Meta::Attribute::Trait::ConfigOnly;
+use App::perlc::Meta::Attribute::Trait::Global;
 use App::perlc::Meta::Attribute::Trait::Plugin;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Util qw(shell_quote);
@@ -46,7 +47,7 @@ has 'config_option' => (
 has 'description' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt ConfigOnly)],
     documentation => 'The description of the custom option, shown by perlc config list and --help.',
 );
 
@@ -93,7 +94,7 @@ has 'isolated_namespace' => (
 has 'lib_dir' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Control)],
+    traits        => [qw(Getopt Global)],
     cmd_flag      => 'lib',
     documentation => 'The lib directory to compile check.',
 );
@@ -306,13 +307,18 @@ sub is_config_action {
     return defined $self->config_action && $self->config_action eq $action;
 }
 
-# Error on given options that can't be saved, but Control options when allowed
+# Error on given options that can't be saved.  With allow_config_options, also
+# those perlc config takes besides: Global and ConfigOnly
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @unsavable = grep { !$_->does('App::perlc::Meta::Attribute::Trait::Savable') }
-        grep { !$args{allow_control} || !$_->does('App::perlc::Meta::Attribute::Trait::Control') }
-        grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
+    my @allowed_roles = map {"App::perlc::Meta::Attribute::Trait::$_"}    #
+        'Savable', ( $args{allow_config_options} ? qw(Global ConfigOnly) : () );
+
+    my @unsavable = grep {
+        my $attr = $_;
+        !any { $attr->does($_) } @allowed_roles;
+    } grep { $_->does('MooseX::Getopt::Meta::Attribute::Trait') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
         pod2usage(
@@ -325,13 +331,13 @@ sub _validate_only_savable {
 }
 
 # Options given to $other, for merge_cli and remove_cli to apply to $self.  $self
-# savable: $other given only savable options, Control skipped, only savable
-# applied.  Else every option given to $other applied.
+# savable: $other given only savable options, Global and ConfigOnly skipped,
+# only savable applied.  Else every option given to $other applied.
 sub _operand_attributes {
     my ( $self, $other ) = @_;
 
     if ( $self->is_savable ) {
-        $other->_validate_only_savable( allow_control => 1 );
+        $other->_validate_only_savable( allow_config_options => 1 );
 
         return $other->specified_savable_attributes;
     }
@@ -481,7 +487,10 @@ sub print_help {
     my ( $usage, @sections, $footer );
 
     if ( defined $self->config_action ) {
-        my @control_attributes = grep { $_->does('App::perlc::Meta::Attribute::Trait::Control') } @documented_attributes;
+        my @global_and_config_only_attributes = grep {
+                   $_->does('App::perlc::Meta::Attribute::Trait::Global')
+                || $_->does('App::perlc::Meta::Attribute::Trait::ConfigOnly')
+        } @documented_attributes;
         my @savable_attributes = grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } @documented_attributes;
 
         $usage
@@ -495,7 +504,7 @@ sub print_help {
 
         @sections = (
             {   heading => 'Options:',
-                rows    => [ ( map { $row_for{ $_->name } } @control_attributes ), $help_row ],
+                rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_attributes ), $help_row ],
             },
             {   heading => 'Options that can be saved:',
                 rows    => [ map { $row_for{ $_->name } } @savable_attributes ],
@@ -505,7 +514,7 @@ sub print_help {
         $footer = "Run with --man for the full documentation.\n";
 
     } else {
-        my @run_attributes = grep { $_->name ne 'description' } @documented_attributes;
+        my @run_attributes = grep { !$_->does('App::perlc::Meta::Attribute::Trait::ConfigOnly') } @documented_attributes;
 
         $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
 
