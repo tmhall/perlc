@@ -9,6 +9,7 @@ BEGIN {
         natural_sort_cmp
         perl_file_to_pkg
         perl_pkg_to_file
+        perl_quote
         shell_quote
     );
 }
@@ -66,6 +67,17 @@ sub lib_root_for_module {
     }
 
     return;
+}
+
+# Perl single-quoted string literal, for generated code
+#
+#     perl_quote(q{it's});    # 'it\'s'
+sub perl_quote {
+    my $string = shift;
+
+    my $quoted_string = "'" . $string =~ s{([\\'])}{\\$1}gr . "'";
+
+    return $quoted_string;
 }
 
 # Shell quote, unless plainly safe as is

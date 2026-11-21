@@ -3,10 +3,11 @@ package App::perlc::Plugin::FakeMissingCpan;
 use strict;
 use warnings;
 
-use Data::Dump qw(pp);
-
 use App::perlc::Runtime;
-use App::perlc::Util qw(perl_pkg_to_file);
+use App::perlc::Util qw(
+    perl_pkg_to_file
+    perl_quote
+);
 
 use parent 'App::perlc::Plugin';
 
@@ -93,12 +94,12 @@ sub _shortmess {
 }
 
 sub import {
-    _shortmess( @{[ pp("Ignoring use of $pkg") ]} );
+    _shortmess( @{[ perl_quote("Ignoring use of $pkg") ]} );
 }
 
 sub new {
-    _shortmess( @{[ pp("Faking constructor $pkg->new()") ]} );
-    return bless {}, @{[ pp($pkg) ]};
+    _shortmess( @{[ perl_quote("Faking constructor $pkg->new()") ]} );
+    return bless {}, @{[ perl_quote($pkg) ]};
 }
 
 sub DESTROY {
@@ -109,7 +110,7 @@ sub AUTOLOAD {
     _shortmess("Ignoring call to \$AUTOLOAD");
 }
 
-\$INC{@{[ pp($file) ]}} = 'fake_inc';
+\$INC{@{[ perl_quote($file) ]}} = 'fake_inc';
 
 1;
 END_OF_FAKE
