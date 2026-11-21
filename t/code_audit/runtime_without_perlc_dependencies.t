@@ -30,6 +30,9 @@ my @cases = (
     {   module          => 'Pod::Usage',
         allowed_plugins => [],
     },
+    {   module          => 'Data::Dump',
+        allowed_plugins => [],
+    },
 );
 
 plan 1 + @cases;

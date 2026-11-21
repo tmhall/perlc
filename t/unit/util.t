@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 8;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
@@ -17,6 +17,7 @@ use App::perlc::Util qw(
     natural_sort_cmp
     perl_file_to_pkg
     perl_pkg_to_file
+    perl_quote
     shell_quote
 );
 
@@ -217,6 +218,51 @@ subtest lib_root_for_module => sub {
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         is( lib_root_for_module( $file, $content ), $expected_root, "$test_name: $file" );
+    }
+};
+
+subtest perl_quote => sub {
+    my @cases = (
+        {   test_name => 'plain string',
+            string    => 'Foo::Bar',
+            expected  => q{'Foo::Bar'},
+        },
+        {   test_name => 'empty string',
+            string    => '',
+            expected  => q{''},
+        },
+        {   test_name => 'single quote is escaped',
+            string    => q{it's},
+            expected  => q{'it\'s'},
+        },
+        {   test_name => 'backslash is escaped',
+            string    => 'a\\b',
+            expected  => q{'a\\\\b'},
+        },
+        {   test_name => 'trailing backslash is escaped',
+            string    => 'a\\',
+            expected  => q{'a\\\\'},
+        },
+        {   test_name => 'sigils and newline are left alone',
+            string    => "\$x \@y\n",
+            expected  => "'\$x \@y\n'",
+        },
+    );
+
+    plan 2 * @cases;
+
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} // confess 'test_name is required';
+        my $string    = delete $case->{string}    // confess 'string is required';
+        my $expected  = delete $case->{expected}  // confess 'expected is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $quoted_string    = perl_quote($string);
+        my $evaluated_string = eval($quoted_string) // confess "Unable to eval $quoted_string: $@";    ## no critic (ProhibitStringyEval)
+
+        is( $quoted_string,    $expected, "$test_name: quoted" );
+        is( $evaluated_string, $string,   "$test_name: evaluates back to the string" );
     }
 };
 
