@@ -22,14 +22,15 @@ sub add_config {
 sub on_setup {
     my $self = shift;
 
-    # Merged json hashes; undef value deletes key.  Repeated key: later config wins
-    my %overrides = map { %{ _overrides_for_json($_) } } @{ $self->config };
+    for my $json ( @{ $self->config } ) {
+        my $overrides = _overrides_for_json($json);
 
-    for my $key ( sort keys %overrides ) {
-        if ( defined $overrides{$key} ) {
-            $ENV{$key} = $overrides{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
-        } else {
-            delete $ENV{$key};
+        for my $key ( sort keys %$overrides ) {
+            if ( defined $overrides->{$key} ) {
+                $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
+            } else {
+                delete $ENV{$key};
+            }
         }
     }
 
