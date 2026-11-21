@@ -432,6 +432,7 @@ sub process_config_add {
         $self->config_option_cli($name)->merge_cli($cli);
         $self->save;
         print $self->format_option($name);
+
     } else {
         $self->default_cli->merge_cli($cli);
         $self->save;
