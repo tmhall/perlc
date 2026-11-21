@@ -4,22 +4,24 @@ use strict;
 use warnings;
 
 use JSON::PP qw(decode_json);
-use MooseX::Singleton;
 use Pod::Usage qw(pod2usage);
 
-with 'App::perlc::Plugin';
+use parent 'App::perlc::Plugin';
 
-use namespace::autoclean;
+sub new {
+    my $class = shift;
 
-# Merged json hashes; undef value deletes key.  Repeated key: later config wins
-has 'env_overrides' => (
-    is      => 'ro',
-    default => sub { {} },
-);
+    my $plugin = $class->SUPER::new;
+
+    # Merged json hashes; undef value deletes key.  Repeated key: later config wins
+    $plugin->{env_overrides} = {};
+
+    return $plugin;
+}
 
 # Validate each json hash as added, so a bad option fails before test script built
-around 'add_config' => sub {
-    my ( $orig, $self, $config ) = @_;
+sub add_config {
+    my ( $self, $config ) = @_;
 
     my $json      = $self->json_for_config($config);
     my $overrides = eval { decode_json($json) };
@@ -38,11 +40,11 @@ around 'add_config' => sub {
             );
         }
 
-        $self->env_overrides->{$key} = $value;
+        $self->{env_overrides}{$key} = $value;
     }
 
-    return $self->$orig($config);
-};
+    return $self->SUPER::add_config($config);
+}
 
 # Command line option, for error messages
 sub option {
@@ -65,7 +67,7 @@ sub json_for_config {
 sub on_setup {
     my $self = shift;
 
-    my $overrides = $self->env_overrides;
+    my $overrides = $self->{env_overrides};
 
     for my $key ( sort keys %$overrides ) {
         if ( defined $overrides->{$key} ) {

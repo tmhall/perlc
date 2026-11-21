@@ -3,13 +3,10 @@ package App::perlc::Plugin;
 use strict;
 use warnings;
 
-use Moose::Role;
-
-use namespace::autoclean;
-
-# Plugin: a MooseX::Singleton class consuming this role, added with --plugin
-# Module=Optional String Configuration.  Each --plugin for one Module calls
-# add_config on the same instance, so repeats accumulate configuration.
+# Plugin: a subclass of this class, added with --plugin Module=Optional String
+# Configuration.  Each --plugin for one Module calls add_config on the same
+# instance, so repeats accumulate configuration.  State is plain data in the
+# instance's hash.
 #
 # Hooks a plugin may implement, called in order plugins added, but on_sort by
 # sort_priority:
@@ -33,16 +30,44 @@ use namespace::autoclean;
 # also implement sort_priority(), a static integer; higher asked first, natural
 # sort of paths last.
 
-has 'config' => (
-    is      => 'ro',
-    isa     => 'ArrayRef',
-    default => sub { [] },
-);
+# Singleton of each plugin class
+my %instance_for_class;
+
+sub instance {
+    my $class = shift;
+
+    my $instance = $instance_for_class{$class} ||= $class->new;
+
+    return $instance;
+}
+
+# Next instance call builds a fresh one
+sub clear_instance {
+    my $class = shift;
+
+    delete $instance_for_class{$class};
+
+    return;
+}
+
+sub new {
+    my $class = shift;
+
+    my $plugin = bless { config => [] }, $class;
+
+    return $plugin;
+}
+
+sub config {
+    my $self = shift;
+
+    return $self->{config};
+}
 
 sub add_config {
     my ( $self, $value ) = @_;
 
-    push @{ $self->config }, $value;
+    push @{ $self->{config} }, $value;
 
     return;
 }

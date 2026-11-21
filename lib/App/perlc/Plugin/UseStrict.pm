@@ -3,33 +3,30 @@ package App::perlc::Plugin::UseStrict;
 use strict;
 use warnings;
 
-use MooseX::Singleton;
 use Path::Tiny qw(path);
 
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 
-with 'App::perlc::Plugin';
-
-use namespace::autoclean;
+use parent 'App::perlc::Plugin';
 
 # Warn about each package used without use strict, recording each file that
 # calls strict::import
 
-# Files that called strict::import, keyed by %INC path
-has 'has_strict' => (
-    is      => 'ro',
-    isa     => 'HashRef',
-    default => sub { {} },
-);
+sub new {
+    my $class = shift;
 
-# %INC keys of lib dir modules loaded before on_setup: called strict::import before
-# it was wrapped, so can't be checked
-has 'preloaded' => (
-    is      => 'ro',
-    isa     => 'HashRef',
-    default => sub { {} },
-);
+    my $plugin = $class->SUPER::new;
+
+    # Files that called strict::import, keyed by %INC path
+    $plugin->{has_strict} = {};
+
+    # %INC keys of lib dir modules loaded before on_setup: called strict::import
+    # before it was wrapped, so can't be checked
+    $plugin->{preloaded} = {};
+
+    return $plugin;
+}
 
 # Wrap strict::import before any package used
 sub on_setup {
@@ -38,7 +35,7 @@ sub on_setup {
     $self->save_preloaded();
 
     my $old_strict = \&strict::import;
-    my $has_strict = $self->has_strict;
+    my $has_strict = $self->{has_strict};
 
     no warnings 'redefine';
 
@@ -65,7 +62,7 @@ sub save_preloaded {
         next if !defined $inc_path || ref $inc_path || !-f $inc_path;
 
         if ( $lib_path->subsumes( path($inc_path)->realpath ) ) {
-            $self->preloaded->{$file} = 1;
+            $self->{preloaded}{$file} = 1;
         }
     }
 
@@ -77,7 +74,7 @@ sub on_postprocess_use {
 
     my $file = $relative_file->file;
 
-    if ( !$self->has_strict->{ $INC{$file} } && !$self->preloaded->{$file} ) {
+    if ( !$self->{has_strict}{ $INC{$file} } && !$self->{preloaded}{$file} ) {
         print STDERR "        warning: no strict in @{[ $relative_file->pkg ]}\n";
     }
 

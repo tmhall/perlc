@@ -3,16 +3,13 @@ package App::perlc::Plugin::EnvOverrideCmd;
 use strict;
 use warnings;
 
-use MooseX::Singleton;
 use Path::Tiny ();
 use Pod::Usage qw(pod2usage);
 
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 
-extends 'App::perlc::Plugin::EnvOverrideJson';
-
-use namespace::autoclean;
+use parent 'App::perlc::Plugin::EnvOverrideJson';
 
 # As EnvOverrideJson, but each config a shell command printing the json hash.
 # Runs from lib dir, so a relative script path works from any cwd; runs when
