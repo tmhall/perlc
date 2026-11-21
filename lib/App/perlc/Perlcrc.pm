@@ -391,11 +391,16 @@ sub process_config_list_and_delete {
             exit 0;
         }
 
-        my $saved_cli = defined $name ? $self->config_option_cli($name) : $self->default_cli;
+        if ( defined $name ) {
+            $self->config_option_cli($name)->remove_cli($cli);
+            $self->save;
+            print $self->format_option($name);
+        } else {
+            $self->default_cli->remove_cli($cli);
+            $self->save;
+            print $self->default_cli->format_savable;
+        }
 
-        $saved_cli->remove_cli($cli);
-        $self->save;
-        print defined $name ? $self->format_option($name) : $saved_cli->format_savable;
         exit 0;
     }
 
@@ -426,11 +431,17 @@ sub process_config_add {
     # Saved even without options: bare config add creates the .perlcrc,
     # marking dir for perlc to find
     $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
-    my $saved_cli = defined $name ? $self->config_option_cli($name) : $self->default_cli;
 
-    $saved_cli->merge_cli($cli);
-    $self->save;
-    print defined $name ? $self->format_option($name) : $saved_cli->format_savable;
+    if ( defined $name ) {
+        $self->config_option_cli($name)->merge_cli($cli);
+        $self->save;
+        print $self->format_option($name);
+    } else {
+        $self->default_cli->merge_cli($cli);
+        $self->save;
+        print $self->default_cli->format_savable;
+    }
+
     exit 0;
 }
 
