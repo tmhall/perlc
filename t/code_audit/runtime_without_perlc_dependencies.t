@@ -21,6 +21,9 @@ my @cases = (
     {   module          => 'Moose',
         allowed_plugins => [],
     },
+    {   module          => 'Path::Tiny',
+        allowed_plugins => [],
+    },
     {   module          => 'List::Util',
         allowed_plugins => [               # JSON::PP loads List::Util
             'App::perlc::Plugin::EnvOverrideCmd',
