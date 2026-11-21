@@ -21,6 +21,7 @@ lib/App/perlc/Plugin/UseStrict.pm
 lib/App/perlc/Plugin/Verbose.pm
 lib/App/perlc/Plugin/WarnWithStackTrace.pm
 lib/App/perlc/RelativeFile.pm
+lib/App/perlc/Runtime.pm
 lib/App/perlc/Util.pm
 LICENSE
 Makefile.PL
@@ -49,4 +50,5 @@ t/lib/Local/CodeAudit.pm
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t
 t/unit/lib_entry_namespaces.t
+t/unit/runtime.t
 t/unit/util.t

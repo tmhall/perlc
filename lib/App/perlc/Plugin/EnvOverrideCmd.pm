@@ -6,8 +6,7 @@ use warnings;
 use Path::Tiny ();
 use Pod::Usage qw(pod2usage);
 
-# Circular: App::perlc also uses this package; only needed at runtime
-use App::perlc ();
+use App::perlc::Runtime;
 
 use parent 'App::perlc::Plugin::EnvOverrideJson';
 
@@ -28,7 +27,7 @@ sub json_for_config {
 
     my $cwd = Path::Tiny->cwd;
 
-    chdir App::perlc->instance->lib_path
+    chdir App::perlc::Runtime->lib_path
         or pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
 
     # Always the shell: qx{} skips it for commands without metacharacters
