@@ -7,8 +7,9 @@ use warnings;
 
 use Test2::V0;
 
-plan 15;
+plan 17;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -203,6 +204,83 @@ END_OF_PM
     $result = run_perlc( '--lib', $lib_dir, '--env-override-json', '["not","a","hash"]' );
     isnt( $result->{exit}, 0, 'rejects json that is not a hash' );
     like( $result->{stderr}, qr/must be a json hash/, 'explains why' );
+};
+
+subtest '--env-override-cmd output stays out of the test script' => sub {
+    plan 3;
+
+    my $lib_dir = make_lib_dir(
+        {   'NeedsEnv.pm' => <<'END_OF_PM',
+package NeedsEnv;
+use strict;
+use warnings;
+BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'xxxy' }
+1;
+END_OF_PM
+        }
+    );
+
+    # Prints a value its own text doesn't hold
+    my @cmd_option = ( '--env-override-cmd', q{perl -e 'print q({"PERLC_TEST_ENV":"), "x" x 3, q(y"})'} );
+
+    local $ENV{PERLC_TEST_ENV} = undef;
+
+    my $result = run_perlc( '--lib', $lib_dir, @cmd_option );
+    is( $result->{exit}, 0, 'applies the output' ) or diag $result->{stderr};
+
+    $result = run_perlc( '--lib', $lib_dir, @cmd_option, '--test-script', '--name', "e2e_cmd_$$" );
+    is( $result->{exit}, 0, 'builds the script' ) or diag $result->{stderr};
+
+    chomp( my $script_path = $result->{stdout} );
+    my $script = path($script_path);
+
+    unlike( $script->slurp_utf8, qr/xxxy/, 'without the output' );
+
+    $script->remove;
+};
+
+subtest 'the checked process loads no Moose' => sub {
+    my @cases = (
+        {   test_name => 'no options',
+            options   => [],
+        },
+        {   test_name => 'every plugin with a runtime hook',
+            options   => [
+                '--verbose',
+                '--warn-with-stack-trace',
+                '--fake-missing-cpan'  => 'Not::Installed::Yet',
+                '--env-override-json'  => '{"PERLC_TEST_ENV":"on"}',
+                '--env-override-cmd'   => q{echo '{"PERLC_TEST_ENV":"on"}'},
+                '--isolated-namespace' => 'QA::',
+            ],
+        },
+    );
+
+    plan scalar @cases;
+
+    # Moose loaded by perlc would hide one a module forgot, or clash with Moo or Mouse
+    my $lib_dir = make_lib_dir(
+        {   'NoMoose.pm' => <<'END_OF_PM',
+package NoMoose;
+use strict;
+use warnings;
+BEGIN { die "Moose is loaded\n" if $INC{'Moose.pm'} }
+1;
+END_OF_PM
+            'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
+        }
+    );
+
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} // confess 'test_name is required';
+        my $options   = delete $case->{options}   // confess 'options is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $result = run_perlc( '--lib', $lib_dir, @$options );
+
+        is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
+    }
 };
 
 subtest 'unknown options are an error' => sub {

@@ -5,14 +5,25 @@ use warnings;
 
 use Test2::V0;
 
-plan 3;
+plan 5;
 
 use Capture::Tiny qw(capture_stdout);
+use Carp qw(confess);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
-use lib "$Bin/../../lib";
+use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::Plugin::Verbose;
 use App::perlc::Runtime;
+
+use Local::PerlcTest qw(make_lib_dir);
+
+# Lib dir of plugins that print each hook they're given, as First and Second
+my $recorder_lib_dir = make_lib_dir(
+    {   'Recorder/First.pm'  => recorder_plugin('First'),
+        'Recorder/Second.pm' => recorder_plugin('Second'),
+    }
+);
 
 subtest 'lib_path before set_lib_path' => sub {
     plan 1;
@@ -37,13 +48,84 @@ subtest 'set_lib_path' => sub {
     ok( dies { App::perlc::Runtime->lib_path }, 'undef unsets it' );
 };
 
-# Checked process loads it, so it must not bring in perlc's Moose
-subtest 'loads without Moose' => sub {
-    plan 1;
+subtest 'new([invalid args])' => sub {
+    my @cases = (
+        {   test_name        => 'an unrecognized parameter',
+            args             => [ lib_dir => $recorder_lib_dir, plugins => [], extra => 1 ],
+            expected_message => 'Unrecognized parameters: extra',
+        },
+        {   test_name        => 'no lib_dir',
+            args             => [ plugins => [] ],
+            expected_message => 'lib_dir is required',
+        },
+        {   test_name        => 'no plugins',
+            args             => [ lib_dir => $recorder_lib_dir ],
+            expected_message => 'plugins is required',
+        },
+    );
 
-    my $loaded_files = capture_stdout {
-        system $^X, "-I$Bin/../../lib", '-MApp::perlc::Runtime', '-e', 'print map {"$_\n"} sort keys %INC';
-    };
+    plan scalar @cases;
 
-    unlike( $loaded_files, qr/^Moose[.]pm$/m, 'Moose is not loaded' );
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $args             = delete $case->{args}             // confess 'args is required';
+        my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $error     = dies { App::perlc::Runtime->new(@$args) };
+        my ($message) = split /\n/, $error // '';
+
+        like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "$test_name: confesses" );
+    }
 };
+
+subtest 'new(lib_dir => ?, plugins => ?)' => sub {
+    plan 3;
+
+    my $verbose = bless { config => [] }, 'App::perlc::Plugin::Verbose';
+
+    App::perlc::Runtime->new(
+        lib_dir => $recorder_lib_dir,
+        plugins => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
+    );
+
+    is( App::perlc::Runtime->lib_path, $recorder_lib_dir->absolute, 'sets lib_path' );
+    ref_is( App::perlc::Plugin::Verbose->instance, $verbose, 'each plugin becomes its class instance' );
+    ok( Recorder::First->can('on_setup'), "a plugin of the lib dir loads from it" );
+};
+
+subtest 'hooks call each plugin in order' => sub {
+    plan 2;
+
+    my $runtime = App::perlc::Runtime->new(
+        lib_dir => $recorder_lib_dir,
+        plugins => [ bless( { config => [] }, 'Recorder::Second' ), bless( { config => [] }, 'Recorder::First' ) ],
+    );
+
+    my $setup_output     = capture_stdout { $runtime->on_setup };
+    my $namespace_output = capture_stdout { $runtime->on_namespace_start('Recorder::') };
+
+    is( $setup_output, "Second on_setup\nFirst on_setup\n", 'on_setup' );
+    is( $namespace_output,
+        "Second on_namespace_start Recorder::\nFirst on_namespace_start Recorder::\n",
+        'on_namespace_start, given the namespace'
+      );
+};
+
+# Plugin Recorder::$name, printing each runtime hook it's given
+sub recorder_plugin {
+    my ($name) = @_;
+
+    my $plugin_code = <<"END_OF_PM";
+package Recorder::$name;
+use strict;
+use warnings;
+use parent 'App::perlc::Plugin';
+sub on_setup { print "$name on_setup\\n" }
+sub on_namespace_start { print "$name on_namespace_start \@{[ \$_[1]->pkg ]}\\n" }
+1;
+END_OF_PM
+
+    return $plugin_code;
+}

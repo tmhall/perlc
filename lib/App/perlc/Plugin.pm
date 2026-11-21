@@ -8,6 +8,10 @@ use warnings;
 # instance, so repeats accumulate configuration.  State is plain data in the
 # instance's hash.
 #
+# A plugin with a runtime hook is written into the test script as stored, with
+# Data::Dump, so it runs without App::perlc.  Store configs, not what they make,
+# as a command's output: work that out in on_setup.
+#
 # Hooks a plugin may implement, called in order plugins added, but on_sort by
 # sort_priority:
 #
@@ -39,6 +43,15 @@ sub instance {
     my $instance = $instance_for_class{$class} ||= $class->new;
 
     return $instance;
+}
+
+# Make $plugin the instance, as the test script does with those the build stored
+sub set_instance {
+    my ( $class, $plugin ) = @_;
+
+    $instance_for_class{$class} = $plugin;
+
+    return;
 }
 
 # Next instance call builds a fresh one

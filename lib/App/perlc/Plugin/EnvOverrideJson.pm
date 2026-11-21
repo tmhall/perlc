@@ -8,19 +8,18 @@ use Pod::Usage qw(pod2usage);
 
 use parent 'App::perlc::Plugin';
 
-sub new {
-    my $class = shift;
+# Validate each json hash as added, so a bad option fails before test script
+# built.  Only the config stored, so a command's output stays out of the script.
+sub add_config {
+    my ( $self, $config ) = @_;
 
-    my $plugin = $class->SUPER::new;
+    $self->overrides_for_config($config);
 
-    # Merged json hashes; undef value deletes key.  Repeated key: later config wins
-    $plugin->{env_overrides} = {};
-
-    return $plugin;
+    return $self->SUPER::add_config($config);
 }
 
-# Validate each json hash as added, so a bad option fails before test script built
-sub add_config {
+# Env overrides of one config, its json hash validated
+sub overrides_for_config {
     my ( $self, $config ) = @_;
 
     my $json      = $self->json_for_config($config);
@@ -31,19 +30,15 @@ sub add_config {
     }
 
     for my $key ( sort keys %$overrides ) {
-        my $value = $overrides->{$key};
-
-        if ( ref $value ) {
+        if ( ref $overrides->{$key} ) {
             pod2usage(
                 -msg     => "@{[ $self->option ]} $key must be a string, number, or null",
                 -verbose => 0,
             );
         }
-
-        $self->{env_overrides}{$key} = $value;
     }
 
-    return $self->SUPER::add_config($config);
+    return $overrides;
 }
 
 # Command line option, for error messages
@@ -67,11 +62,12 @@ sub json_for_config {
 sub on_setup {
     my $self = shift;
 
-    my $overrides = $self->{env_overrides};
+    # Merged json hashes; undef value deletes key.  Repeated key: later config wins
+    my %overrides = map { %{ $self->overrides_for_config($_) } } @{ $self->config };
 
-    for my $key ( sort keys %$overrides ) {
-        if ( defined $overrides->{$key} ) {
-            $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
+    for my $key ( sort keys %overrides ) {
+        if ( defined $overrides{$key} ) {
+            $ENV{$key} = $overrides{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
         } else {
             delete $ENV{$key};
         }
