@@ -224,6 +224,85 @@ sub find {
     return;
 }
 
+# Namespaces of packages beneath namespace, sorted.  Each top level one
+# followed down while no package of its own and single child, and into any
+# namespace holding one of as_finely_as: App::perlc beside App::Ack, not App.
+#
+#     $lib->namespaces;                                      # ('App::perlc')
+#     $site->namespaces( as_finely_as => ['App::perlc'] );    # ('App::Ack', 'App::perlc')
+sub namespaces {
+    my ( $self, %args ) = @_;
+
+    my $as_finely_as = delete $args{as_finely_as} // [];
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_given_namespace = map { $_ => 1 } @$as_finely_as;
+
+    # Every namespace above one given: App for App::perlc, and A::B, A for A::B::C
+    my %holds_given_namespace;
+
+    for my $given_namespace (@$as_finely_as) {
+        my $holder = $given_namespace;
+
+        while ( $holder =~ s/::\w+\z// ) {
+            $holds_given_namespace{$holder} = 1;
+        }
+    }
+
+    my @namespaces;
+    my @entries = $self->children( is_or_contains_package => 1, unique_name => 1 );
+
+    while ( my $entry = shift @entries ) {
+        my $name = $entry->name;
+
+        if ( $is_given_namespace{$name} ) {
+            push @namespaces, $name;
+            next;
+        }
+
+        # Holds a namespace given: its children in its place, keeping order
+        if ( $entry->is_namespace && $holds_given_namespace{$name} ) {
+            unshift @entries, $entry->children( is_or_contains_package => 1, unique_name => 1 );
+            next;
+        }
+
+        # Down single child chains without package
+        while ( $entry->is_namespace ) {
+            my @children = $entry->children( is_or_contains_package => 1, unique_name => 1 );
+
+            last if @children != 1;
+
+            ($entry) = @children;
+        }
+
+        push @namespaces, $entry->name;
+    }
+
+    return @namespaces;
+}
+
+# Lib dirs of among (Path::Tiny) sharing one of namespaces with this one, in
+# among's order
+#
+#     $lib->lib_dirs_sharing_namespaces( among => [ map { path($_) } @INC ] );
+sub lib_dirs_sharing_namespaces {
+    my ( $self, %args ) = @_;
+
+    my $among = delete $args{among} // confess 'among is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_own_namespace = map { $_ => 1 } $self->namespaces;
+
+    my @lib_dirs_sharing_namespaces = grep {
+        any { $is_own_namespace{$_} }
+            __PACKAGE__->new( lib_dir => $_ )->namespaces
+    } @$among;
+
+    return @lib_dirs_sharing_namespaces;
+}
+
 __PACKAGE__->meta->make_immutable;
 
 1;

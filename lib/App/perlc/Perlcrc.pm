@@ -11,9 +11,9 @@ use Pod::Usage qw(pod2usage);
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
 use App::perlc::CLI;
+use App::perlc::LibEntry;
 use App::perlc::Perlcrc::ConfigOption;
 use App::perlc::Perlcrc::CustomOptions;
-use App::perlc::Util qw(namespaces_in_lib_dir);
 
 use namespace::autoclean;
 
@@ -22,7 +22,7 @@ use namespace::autoclean;
 # as yaml, each array element on its own line, so git history shows when each
 # was added.
 #
-# Also saves its lib dir's namespaces, as namespaces_in_lib_dir works them out
+# Also saves its lib dir's namespaces, as App::perlc::LibEntry namespaces works them out
 # (App::perlc, not App).  Saved by --config-add, never edited by hand.  Differing
 # from those observed now: out of date, or in wrong dir:
 #
@@ -138,10 +138,7 @@ sub namespace_difference {
     return if !$self->path->exists;
 
     my @saved    = @{ $self->namespaces };
-    my @observed = namespaces_in_lib_dir(
-        lib_dir      => $self->dir,
-        as_finely_as => \@saved,
-    );
+    my @observed = App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces( as_finely_as => \@saved );
 
     my %is_saved    = map { $_ => 1 } @saved;
     my %is_observed = map { $_ => 1 } @observed;
@@ -451,7 +448,7 @@ sub process_config_add {
         }
     }
 
-    $self->namespaces( [ namespaces_in_lib_dir( $self->dir ) ] );
+    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
     $self->target_cli->merge_cli($cli);
     $self->save;
     print $self->format_target;
