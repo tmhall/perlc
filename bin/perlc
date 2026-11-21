@@ -236,6 +236,16 @@ The lib directory to compile check.
 
 When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
 
+=item --setup-do E<lt>fileE<gt>
+
+A Perl file, which is run with do as the compile check starts, before any package is used.  Use it to set up the process the repository is checked in, such as setting %ENV, @INC or package variables.  Can be given multiple times, and the files run in the order given.
+
+    --setup-do ../t/setup_env.pl
+
+The file runs in the process that compile checks the repository, so whatever it loads stays loaded, and can hide a use missing from the repository's code.  To keep the setup's dependencies out of the check, use --setup-eval-cmd, whose command runs in its own process.
+
+A relative path is relative to the lib directory, regardless of the CWD.  A file that dies, or one that can't be read, stops the compile check.
+
 =item --setup-eval-cmd E<lt>commandE<gt>
 
 A command that prints Perl code, which is run with a string eval as the compile check starts, before any package is used.  Use it to set up the process the repository is checked in, such as setting %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.
