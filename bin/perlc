@@ -236,6 +236,20 @@ The lib directory to compile check.
 
 When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
 
+=item --setup-eval-cmd E<lt>commandE<gt>
+
+A command that prints Perl code, which is run with a string eval as the compile check starts, before any package is used.  Use it to set up the process the repository is checked in, such as setting %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.
+
+    --setup-eval-cmd '../bin/testdb_env --as-perl'
+
+The command runs in its own process, so it may be as complex as it needs and use any modules.  Only the code it prints is run in the process that compile checks the repository, so nothing the command loads can hide a use missing from the repository's code.  To set only %ENV, --env-override-json is a simpler alternative.
+
+The code is run as a file would be with do: in package main, without strict or warnings unless it turns them on.  A BEGIN block it prints runs as usual.
+
+The command is run by the shell from the lib directory, so relative paths are relative to the lib directory regardless of the CWD.  Its STDERR is passed through, and a non-zero exit status, or code that dies, stops the compile check.
+
+The command runs only when the generated test script starts, not when perlc builds it, so its output is never written into the script, and running the script by hand from --test-script picks up the current output.
+
 =item --test-script
 
 Print the fully qualified path of the generated test script.

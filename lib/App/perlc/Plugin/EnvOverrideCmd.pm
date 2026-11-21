@@ -3,10 +3,11 @@ package App::perlc::Plugin::EnvOverrideCmd;
 use strict;
 use warnings;
 
-use Cwd ();
-
 use App::perlc::Runtime;
-use App::perlc::Util qw(lazy_pod2usage);
+use App::perlc::Util qw(
+    cmd_output
+    lazy_pod2usage
+);
 
 use parent 'App::perlc::Plugin::EnvOverrideJson';
 
@@ -25,28 +26,8 @@ sub json_hash_requirement {
 sub json_for_config {
     my ( $self, $cmd ) = @_;
 
-    my $cwd = Cwd::getcwd();
-
-    chdir App::perlc::Runtime->lib_path
-        or lazy_pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
-
-    # Always the shell: qx{} skips it for commands without metacharacters
-    my $json = do {
-        open my $fh, '-|', '/bin/sh', '-c', $cmd
-            or lazy_pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
-        my $output = do { local $/ = undef; <$fh> };
-        close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
-        $output;
-    };
-    my $status = $?;
-
-    chdir $cwd;
-
-    if ($status) {
-        my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";
-
-        lazy_pod2usage( -msg => "@{[ $self->option ]} $cmd $reason", -verbose => 0 );
-    }
+    my $json = eval { cmd_output( cmd => $cmd, working_dir => App::perlc::Runtime->lib_path ) }
+        // lazy_pod2usage( -msg => "@{[ $self->option ]} $@" =~ s/\n\z//r, -verbose => 0 );
 
     return $json;
 }
