@@ -49,7 +49,9 @@ sub cmd_output {
 
     require Cwd;    # only when called, as Util loads nothing else
 
-    my $cwd = Cwd::getcwd();
+    # Checked, as chdir undef would go to $HOME
+    my $cwd = Cwd::getcwd()    #
+        // die "unable to find the cwd: $!\n";
 
     chdir $working_dir
         or die "unable to chdir to $working_dir: $!\n";
@@ -64,7 +66,8 @@ sub cmd_output {
     };
     my $status = $?;
 
-    chdir $cwd;
+    chdir $cwd
+        or die "unable to chdir back to $cwd: $!\n";
 
     if ($status) {
         my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";
