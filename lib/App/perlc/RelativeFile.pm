@@ -9,6 +9,7 @@ use File::Spec     ();
 
 use App::perlc::Runtime;
 use App::perlc::Util qw(
+    lazy_pod2usage
     perl_file_to_pkg
     perl_pkg_to_file
 );
@@ -48,14 +49,12 @@ sub new {
             my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
             if ( File::Spec->file_name_is_absolute($relative_path) || $up_dir_count ) {
-                require Pod::Usage;
-                Pod::Usage::pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
+                lazy_pod2usage( -msg => "$option path must be relative to the lib directory: $value", -verbose => 0 );
             }
 
             # Any other path already a dir
             if ( $is_namespace && $value =~ /\.pm\z/ ) {
-                require Pod::Usage;
-                Pod::Usage::pod2usage( -msg => "$option $value must be a namespace or directory, not a file", -verbose => 0 );
+                lazy_pod2usage( -msg => "$option $value must be a namespace or directory, not a file", -verbose => 0 );
             }
 
             $pkg = perl_file_to_pkg($relative_path);
@@ -90,8 +89,7 @@ sub new {
                 $no_match_message .= "\nFor the namespace, use @{[ $relative_file->pkg ]}:: or $namespace_dir/";
             }
 
-            require Pod::Usage;
-            Pod::Usage::pod2usage( -msg => $no_match_message, -verbose => 0 );
+            lazy_pod2usage( -msg => $no_match_message, -verbose => 0 );
         }
 
         confess "pkg @{[ $relative_file->pkg ]} (file @{[ $relative_file->file ]}) does not match anything in $lib_path";

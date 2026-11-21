@@ -6,6 +6,7 @@ use warnings;
 use Cwd ();
 
 use App::perlc::Runtime;
+use App::perlc::Util qw(lazy_pod2usage);
 
 use parent 'App::perlc::Plugin::EnvOverrideJson';
 
@@ -26,20 +27,13 @@ sub json_for_config {
 
     my $cwd = Cwd::getcwd();
 
-    if ( !chdir App::perlc::Runtime->lib_path ) {
-        require Pod::Usage;
-        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
-    }
+    chdir App::perlc::Runtime->lib_path
+        or lazy_pod2usage( -msg => "@{[ $self->option ]} unable to chdir to the lib directory: $!", -verbose => 0 );
 
     # Always the shell: qx{} skips it for commands without metacharacters
     my $json = do {
-        my $fh;
-
-        if ( !open $fh, '-|', '/bin/sh', '-c', $cmd ) {
-            require Pod::Usage;
-            Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
-        }
-
+        open my $fh, '-|', '/bin/sh', '-c', $cmd
+            or lazy_pod2usage( -msg => "@{[ $self->option ]} $cmd could not be run: $!", -verbose => 0 );
         my $output = do { local $/ = undef; <$fh> };
         close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
         $output;
@@ -51,8 +45,7 @@ sub json_for_config {
     if ($status) {
         my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";
 
-        require Pod::Usage;
-        Pod::Usage::pod2usage( -msg => "@{[ $self->option ]} $cmd $reason", -verbose => 0 );
+        lazy_pod2usage( -msg => "@{[ $self->option ]} $cmd $reason", -verbose => 0 );
     }
 
     return $json;
