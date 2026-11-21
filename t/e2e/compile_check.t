@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 18;
+plan 17;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -212,39 +212,6 @@ END_OF_PM
     like( $result->{stderr}, qr/must be a json hash/, 'explains why' );
 };
 
-subtest '--env-override-cmd output stays out of the test script' => sub {
-    plan 3;
-
-    my $lib_dir = make_lib_dir(
-        {   'NeedsEnv.pm' => <<'END_OF_PM',
-package NeedsEnv;
-use strict;
-use warnings;
-BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'xxxy' }
-1;
-END_OF_PM
-        }
-    );
-
-    # Prints a value its own text doesn't hold
-    my @cmd_option = ( '--env-override-cmd', q{perl -e 'print q({"PERLC_TEST_ENV":"), "x" x 3, q(y"})'} );
-
-    local $ENV{PERLC_TEST_ENV} = undef;
-
-    my $result = run_perlc( '--lib', $lib_dir, @cmd_option );
-    is( $result->{exit}, 0, 'applies the output' ) or diag $result->{stderr};
-
-    $result = run_perlc( '--lib', $lib_dir, @cmd_option, '--test-script', '--name', "e2e_cmd_$$" );
-    is( $result->{exit}, 0, 'builds the script' ) or diag $result->{stderr};
-
-    chomp( my $script_path = $result->{stdout} );
-    my $script = path($script_path);
-
-    unlike( $script->slurp_utf8, qr/xxxy/, 'without the output' );
-
-    $script->remove;
-};
-
 subtest 'the checked process loads no Moose or Path::Tiny' => sub {
     my @cases = (
         {   test_name => 'no options',
@@ -256,7 +223,6 @@ subtest 'the checked process loads no Moose or Path::Tiny' => sub {
                 '--warn-with-stack-trace',
                 '--fake-missing-cpan'  => 'Not::Installed::Yet',
                 '--env-override-json'  => '{"PERLC_TEST_ENV":"on"}',
-                '--env-override-cmd'   => q{echo '{"PERLC_TEST_ENV":"on"}'},
                 '--setup-do'           => 'setup.pl',
                 '--setup-eval-cmd'     => q{echo '$ENV{PERLC_TEST_ENV} = "on";'},
                 '--isolated-namespace' => 'QA::',

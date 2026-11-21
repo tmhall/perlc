@@ -73,16 +73,6 @@ has 'config_option' => (
     documentation => 'Act on the config saved for this custom option, which applies it when given.',
 );
 
-has 'env_override_cmd' => (
-    is            => 'ro',
-    isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
-    plugin_module => 'App::perlc::Plugin::EnvOverrideCmd',
-    cmd_flag      => 'env-override-cmd',
-    documentation => 'A command that prints a json hash of key/value pairs to set in %ENV.',
-);
-
 has 'env_override_json' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
