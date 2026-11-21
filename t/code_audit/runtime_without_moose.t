@@ -19,7 +19,7 @@ use Local::CodeAudit qw(manifest_files);
 
 my $lib_dir = "$Bin/../../lib";
 
-my @plugins = map { s{\Alib/}{}r =~ s{\.pm\z}{}r =~ s{/}{::}gr } manifest_files(qr{\Alib/App/perlc/Plugin/.+\.pm\z});
+my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } manifest_files(qr{\Alib/App/perlc/Plugin/.+\.pm\z}x);
 
 # Loads of each plugin: does it have a runtime hook, and is Moose then loaded
 my @plugin_loads = map { load_after_runtime($_) } @plugins;
@@ -28,7 +28,7 @@ my @runtime_plugins = map { $_->{plugin} } grep { $_->{has_runtime_hook} } @plug
 my @moose_plugins   = map { $_->{plugin} } grep { $_->{has_runtime_hook} && $_->{loads_moose} } @plugin_loads;
 
 ok( !load_after_runtime()->{loads_moose}, 'App::perlc::Runtime loads without Moose' );
-ok( scalar @runtime_plugins, 'some plugins have a runtime hook' );
+ok( scalar @runtime_plugins,              'some plugins have a runtime hook' );
 is( \@moose_plugins, [], 'no plugin with a runtime hook loads Moose' ) or note "Runtime plugins: @runtime_plugins";
 
 # Load App::perlc::Runtime, then $plugin if given, in a fresh perl
