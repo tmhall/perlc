@@ -19,7 +19,6 @@ use App::perlc::LibEntry;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
-    lib_dirs_sharing_namespaces
     natural_sort_cmp
     perl_pkg_to_file
 );
@@ -282,7 +281,10 @@ sub find_lib_dir {    ## no critic (ProhibitExcessComplexity) one branch per way
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
-        my @copies    = $is_in_inc ? () : lib_dirs_sharing_namespaces( of => $lib_path, among => \@inc_lib_dirs );
+        my @copies
+            = $is_in_inc
+            ? ()
+            : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => \@inc_lib_dirs );
 
         # One notice for both; paths lined up so where clones differ stands out
         my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root"   : 'the cwd';
