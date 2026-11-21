@@ -3,8 +3,6 @@
 use strict;
 use warnings;
 
-## no critic (RequireExtendedFormatting) the patterns match literal messages
-
 use Test2::V0;
 
 plan 6;
@@ -59,13 +57,18 @@ subtest IsolatedNamespace => sub {
 
     ok( lives { $plugin->on_namespace_start($qa) }, 'nothing loaded yet' );
 
-    local $INC{'QA/Helper.pm'} = 'loaded early';
+    local $INC{'QA/Helper.pm'}    = 'loaded early';
+    local $INC{'QA/Sub/Thing.pm'} = 'loaded early';
 
-    like(
-        dies { $plugin->on_namespace_start($qa) },
-        qr/--isolated-namespace QA:: was already loaded by other code: QA\/Helper\.pm/,
-        'already loaded is an error',
-    );
+    my $loaded_error = dies { $plugin->on_namespace_start($qa) };
+
+    my $expected_error
+        = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
+        . "Only code in QA:: may use it.  Loaded:\n"
+        . "    QA::Helper\n"
+        . "    QA::Sub::Thing\n";
+
+    is( $loaded_error, $expected_error, 'loaded by other code is an error, listing each package' );
 };
 
 subtest 'Ignore and IsolatedNamespace together' => sub {
