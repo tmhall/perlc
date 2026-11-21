@@ -418,21 +418,19 @@ sub process_config_add {
 
     my $name = $self->option_name;
 
-    # Custom option: created, or given only a new description
+    # Saved even without options: bare config add creates the .perlcrc,
+    # marking dir for perlc to find
+    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
+
     if ( defined $name ) {
+        # Custom option: created, or given only a new description
         if ( !$self->custom_options->is_saved($name) ) {
             # validate_config_command requires a new config option to have a description
             $self->custom_options->set( $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->description ) );
         } elsif ( defined $cli->description ) {
             $self->custom_options->get($name)->description( $cli->description );
         }
-    }
 
-    # Saved even without options: bare config add creates the .perlcrc,
-    # marking dir for perlc to find
-    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
-
-    if ( defined $name ) {
         $self->config_option_cli($name)->merge_cli($cli);
         $self->save;
         print $self->format_option($name);
