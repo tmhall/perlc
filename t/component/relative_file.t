@@ -115,6 +115,12 @@ subtest 'new(value => ?, ...)' => sub {
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
         },
+        {   args                  => [ option => '--test', value => 'Foo//Bar.pm' ],
+            expected_pkg          => 'Foo::Bar',
+            expected_file         => 'Foo/Bar.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Bar.pm',
+        },
 
         # is_namespace makes a package a namespace
         {   args                  => [ option => '--test', value => 'Foo::Baz', is_namespace => 1 ],

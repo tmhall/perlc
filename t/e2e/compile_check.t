@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 17;
+plan 18;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -239,7 +239,7 @@ END_OF_PM
     $script->remove;
 };
 
-subtest 'the checked process loads no Moose' => sub {
+subtest 'the checked process loads no Moose or Path::Tiny' => sub {
     my @cases = (
         {   test_name => 'no options',
             options   => [],
@@ -258,13 +258,15 @@ subtest 'the checked process loads no Moose' => sub {
 
     plan scalar @cases;
 
-    # Moose loaded by perlc would hide one a module forgot, or clash with Moo or Mouse
+    # Either loaded by perlc would hide one a module forgot; Moose could also
+    # clash with Moo or Mouse
     my $lib_dir = make_lib_dir(
-        {   'NoMoose.pm' => <<'END_OF_PM',
-package NoMoose;
+        {   'NoPerlcDependencies.pm' => <<'END_OF_PM',
+package NoPerlcDependencies;
 use strict;
 use warnings;
 BEGIN { die "Moose is loaded\n" if $INC{'Moose.pm'} }
+BEGIN { die "Path::Tiny is loaded\n" if $INC{'Path/Tiny.pm'} }
 1;
 END_OF_PM
             'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
@@ -281,6 +283,26 @@ END_OF_PM
 
         is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
     }
+};
+
+subtest 'a module using Path::Tiny without loading it fails' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir(
+        {   'ForgotPathTiny.pm' => <<'END_OF_PM',
+package ForgotPathTiny;
+use strict;
+use warnings;
+my $dir = Path::Tiny::path('.');
+1;
+END_OF_PM
+        }
+    );
+
+    my $result = run_perlc( '--lib', $lib_dir );
+
+    isnt( $result->{exit}, 0, 'non-zero exit' );
+    like( $result->{stderr}, qr/Undefined subroutine &Path::Tiny::path called/, 'as it would under plain perl' );
 };
 
 subtest 'unknown options are an error' => sub {

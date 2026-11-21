@@ -230,7 +230,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
         ["Using the lib directory $lib_dir from \@INC, as none was found from the cwd.\n\n"],
         'names the lib directory and why'
       );
-    is( $perlc->lib_path, $lib_dir, 'and tests it' );
+    is( $perlc->lib_path->stringify, "$lib_dir", 'and tests it' );
 };
 
 # Warnings of perlc --config-list run in $dir, with @inc in its @INC

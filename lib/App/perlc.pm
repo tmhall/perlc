@@ -87,7 +87,8 @@ has 'test_script_fh' => (
     default => undef,
 );
 
-# Kept on Runtime, so the checked process reads it without App::perlc
+# Kept on Runtime as a string, so the checked process reads it without
+# App::perlc or Path::Tiny
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
 
@@ -97,7 +98,9 @@ sub lib_path {
         return;
     }
 
-    return App::perlc::Runtime->lib_path;
+    my $lib_path = path( App::perlc::Runtime->lib_path );
+
+    return $lib_path;
 }
 
 sub build_test_script {

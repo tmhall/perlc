@@ -4,8 +4,9 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use lib ();
-use Path::Tiny qw(path);
+use Cwd        ();
+use File::Spec ();
+use lib        ();
 
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(perl_pkg_to_file);
@@ -32,7 +33,7 @@ sub RUNTIME_HOOKS {
 sub set_lib_path {
     my ( $class, $given_lib_path ) = @_;
 
-    $lib_path = defined $given_lib_path ? path($given_lib_path)->absolute : undef;
+    $lib_path = defined $given_lib_path ? File::Spec->rel2abs($given_lib_path) : undef;
 
     return;
 }
@@ -54,7 +55,7 @@ sub new {
     $class->set_lib_path($lib_dir);
 
     # Lib dir in @INC, so custom plugins load
-    lib->import( $class->lib_path->realpath->stringify );
+    lib->import( Cwd::abs_path( $class->lib_path ) );
 
     for my $plugin (@$plugins) {
         my $plugin_class = ref $plugin;
@@ -126,8 +127,18 @@ sub relative_file_at_line {
 
     my ( undef, $script_file, $linenum ) = caller(1);
 
-    my $script_lines = $self->{script_lines} //= [ path($script_file)->lines ];
-    my $line         = $script_lines->[ $linenum - 1 ];
+    my $script_lines = $self->{script_lines} //= do {
+        open my $fh, '<', $script_file
+            or die "Can't read $script_file: $!";
+
+        my @lines = <$fh>;
+        close $fh
+            or die "Can't close $script_file: $!";
+
+        \@lines;
+    };
+
+    my $line = $script_lines->[ $linenum - 1 ];
 
     my ($pkgname) = $line =~ / use (\S+)/
         or die "Can't find pkg at line $linenum: $line\n";

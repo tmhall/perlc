@@ -3,7 +3,7 @@ package App::perlc::Plugin::UseStrict;
 use strict;
 use warnings;
 
-use Path::Tiny qw(path);
+use Cwd ();
 
 use App::perlc::Runtime;
 
@@ -52,7 +52,8 @@ sub on_setup {
 sub save_preloaded {
     my $self = shift;
 
-    my $lib_path = App::perlc::Runtime->lib_path->realpath;
+    # Trailing "/", so lib dir /x/lib doesn't take in /x/library
+    my $lib_dir_prefix = Cwd::abs_path( App::perlc::Runtime->lib_path ) . '/';
 
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};
@@ -60,7 +61,7 @@ sub save_preloaded {
         # Skip fakes and @INC hooks: not files on disk
         next if !defined $inc_path || ref $inc_path || !-f $inc_path;
 
-        if ( $lib_path->subsumes( path($inc_path)->realpath ) ) {
+        if ( index( Cwd::abs_path($inc_path), $lib_dir_prefix ) == 0 ) {
             $self->{preloaded}{$file} = 1;
         }
     }
