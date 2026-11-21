@@ -481,12 +481,13 @@ sub print_help {
     my ( $usage, @sections, $footer );
 
     if ( defined $self->config_action ) {
+        my @control_attributes = grep { $_->does('App::perlc::Meta::Attribute::Trait::Control') } @documented_attributes;
         my @savable_attributes = grep { $_->does('App::perlc::Meta::Attribute::Trait::Savable') } @documented_attributes;
 
         $usage
             = "Usage: $script config add [<name>] [--description <text>] [options to save]\n"
             . "       $script config delete [<name>] [options to delete]\n"
-            . "       $script config list [<name>]\n" . "\n"
+            . "       $script config list [<name>]\n\n"
             . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
             . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
             . "--description.  Deleting a <name> without options deletes all of it, and\n"
@@ -494,7 +495,7 @@ sub print_help {
 
         @sections = (
             {   heading => 'Options:',
-                rows    => [ @row_for{qw(description lib_dir)}, $help_row ],
+                rows    => [ ( map { $row_for{ $_->name } } @control_attributes ), $help_row ],
             },
             {   heading => 'Options that can be saved:',
                 rows    => [ map { $row_for{ $_->name } } @savable_attributes ],
