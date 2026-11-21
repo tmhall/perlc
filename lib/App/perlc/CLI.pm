@@ -456,8 +456,14 @@ sub print_help {
     my %row_for;
 
     for my $attr (@documented_attributes) {
-        my @flags = ( $self->option_name($attr), @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] } );
-        my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
+        my $flags = do {
+            my @flags = (    #
+                $self->option_name($attr),
+                @{ $attr->can('cmd_aliases') && $attr->cmd_aliases || [] }
+            );
+
+            join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
+        };
 
         if ( my $type = $attr->type_constraint ) {
             if ( !$type->is_a_type_of('Bool') ) {
