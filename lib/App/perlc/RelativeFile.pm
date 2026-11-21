@@ -28,8 +28,6 @@ use App::perlc::Util qw(
 sub new {
     my ( $class, %args ) = @_;
 
-    my @given = grep { defined $args{$_} } qw(value file pkg);
-
     my $option       = delete $args{option};
     my $value        = delete $args{value};
     my $file         = delete $args{file};
@@ -38,8 +36,9 @@ sub new {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    confess 'value, file or pkg is required'                                              if !@given;
-    confess "only one of value, file and pkg may be given, got: @{[ join ', ', @given ]}" if @given > 1;
+    my $given_count = grep {defined} $value, $file, $pkg;
+
+    confess 'one and only one value, file or pkg is required' if $given_count != 1;
 
     if ( defined $value ) {
         confess 'option is required with value' if !defined $option;
