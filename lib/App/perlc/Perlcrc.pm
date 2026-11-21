@@ -358,18 +358,19 @@ sub validate_config_command {
         pod2usage( -msg => '--description is only for perlc config add <name>.', -verbose => 0 );
     }
 
-    return if !defined $name || $self->custom_options->is_saved($name);
+    # Custom option not saved yet: only add creates one
+    if ( defined $name && !$self->custom_options->is_saved($name) ) {
+        if ( !$cli->is_config_action('add') ) {
+            pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
+        }
 
-    if ( !$cli->is_config_action('add') ) {
-        pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
-    }
+        if ( my $error = $self->custom_options->name_error($name) ) {
+            pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
+        }
 
-    if ( my $error = $self->custom_options->name_error($name) ) {
-        pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
-    }
-
-    if ( !defined $cli->description ) {
-        pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+        if ( !defined $cli->description ) {
+            pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+        }
     }
 
     return;
