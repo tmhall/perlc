@@ -91,7 +91,7 @@ Save the given options as defaults for the lib directory, then exit without runn
 
 For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
 
-When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override key, and --name on the command line wins over a saved one.
+When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --name on the command line wins over a saved one.
 
 The options are validated before they are saved, such as an --ignore needing to match something.
 
@@ -134,25 +134,13 @@ Some examples of that are sections of the code base to be ignored during compile
 With --config-add, --config-delete, or --config-list, this acts on the options saved for the custom option rather than on the defaults for the lib directory.
 
     --config-add --config-option no-soap --config-description 'Skip the Soap modules' --ignore Soap::
-    --config-add --config-option testdb --config-description 'Point to the test db' --env-override-cmd '../bin/testdb_env.sh'
+    --config-add --config-option testdb --config-description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
 
 The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
 
     perlc --no-soap --testdb
 
 The name may be given with or without its leading dashes.  It may only contain letters, numbers, underscores, and dashes, and it cannot be an existing option or an abbreviation of one, such as --verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
-
-=item --env-override-cmd E<lt>scriptE<gt>
-
-Same as --env-override-json, except that it invokes a command to get the json hash of ENV overrides.  Can be specified multiple times, and a later command wins for the same key.
-
-    --env-override-cmd '../bin/testdb_env.sh --readonly'
-
-The command is run by the shell from the lib directory, so relative paths are relative to the lib directory regardless of the CWD.  Its STDERR is passed through, and a non-zero exit status is an error.
-
-The command is run when the test script is built and again when it starts, so running it by hand from --test-script picks up the current output.
-
-When the same key is set by both, --env-override-json wins over --env-override-cmd.
 
 =item --env-override-json E<lt>json hashE<gt>
 

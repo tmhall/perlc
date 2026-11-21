@@ -12,7 +12,6 @@ lib/App/perlc/Perlcrc.pm
 lib/App/perlc/Perlcrc/ConfigOption.pm
 lib/App/perlc/Perlcrc/CustomOptions.pm
 lib/App/perlc/Plugin.pm
-lib/App/perlc/Plugin/EnvOverrideCmd.pm
 lib/App/perlc/Plugin/EnvOverrideJson.pm
 lib/App/perlc/Plugin/FakeMissingCpan.pm
 lib/App/perlc/Plugin/Ignore.pm

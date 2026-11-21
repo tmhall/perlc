@@ -26,7 +26,6 @@ my @cases = (
     },
     {   module          => 'List::Util',
         allowed_plugins => [               # JSON::PP loads List::Util
-            'App::perlc::Plugin::EnvOverrideCmd',
             'App::perlc::Plugin::EnvOverrideJson',
         ],
     },
