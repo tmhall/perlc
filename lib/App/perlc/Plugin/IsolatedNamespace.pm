@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use App::perlc::RelativeFile;
+use App::perlc::Util qw(perl_file_to_pkg);
 
 use parent 'App::perlc::Plugin';
 
@@ -61,7 +62,12 @@ sub on_namespace_start {
     return if !$self->{is_isolated_file}{$file};
 
     if ( my @loaded = sort grep { index( $_, "$file/" ) == 0 } keys %INC ) {
-        die "--isolated-namespace @{[ $relative_file->pkg ]} was already loaded by other code: @{[ join ', ', @loaded ]}\n";
+        my $isolated_pkg = $relative_file->pkg;
+        my $loaded_pkgs  = join "\n    ", map { perl_file_to_pkg($_) } @loaded;
+
+        die "--isolated-namespace $isolated_pkg was incorrectly loaded by other code.\n"
+            . "Only code in $isolated_pkg may use it.  Loaded:\n"
+            . "    $loaded_pkgs\n";
     }
 
     return;

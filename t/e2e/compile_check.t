@@ -153,7 +153,13 @@ subtest '--isolated-namespace' => sub {
     $result  = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::' );
 
     isnt( $result->{exit}, 0, 'fails when used by other code' );
-    like( $result->{stderr}, qr/--isolated-namespace QA:: was already loaded by other code: QA\/Helper\.pm/, 'explains why' );
+
+    my $expected_error
+        = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
+        . "Only code in QA:: may use it.  Loaded:\n"
+        . "    QA::Helper\n";
+
+    like( $result->{stderr}, qr/^\Q$expected_error\E/m, 'explains why' );
 };
 
 subtest '--fake-missing-cpan' => sub {
