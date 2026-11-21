@@ -1,0 +1,33 @@
+package App::perlc::Plugin::SetupDo;
+
+use strict;
+use warnings;
+
+use File::Spec ();
+
+use App::perlc::Runtime;
+
+use parent 'App::perlc::Plugin';
+
+# Each config a Perl file, done as test script starts, before any package
+# used.  Relative to lib dir: a bare do searches @INC, not cwd.
+
+sub on_setup {
+    my $self = shift;
+
+    for my $file ( @{ $self->config } ) {
+        my $path = File::Spec->rel2abs( $file, App::perlc::Runtime->lib_path );
+
+        -r $path    #
+            or die "--setup-do $file is not a readable file\n";
+
+        do $path;
+        die "--setup-do $file failed: $@" if $@;
+    }
+
+    return;
+}
+
+1;
+
+__END__

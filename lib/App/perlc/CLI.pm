@@ -158,6 +158,16 @@ has 'quiet_fake_missing_cpan' => (
     documentation    => 'Silence the warnings when a faked CPAN package is used.',
 );
 
+has 'setup_do' => (
+    is            => 'ro',
+    isa           => 'ArrayRef[Str]',
+    default       => sub { [] },
+    traits        => [qw(Getopt Plugin Savable)],
+    plugin_module => 'App::perlc::Plugin::SetupDo',
+    cmd_flag      => 'setup-do',
+    documentation => 'A Perl file to run with do as the test script starts, before any package is used.',
+);
+
 has 'setup_eval_cmd' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',

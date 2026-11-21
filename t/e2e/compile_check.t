@@ -257,6 +257,7 @@ subtest 'the checked process loads no Moose or Path::Tiny' => sub {
                 '--fake-missing-cpan'  => 'Not::Installed::Yet',
                 '--env-override-json'  => '{"PERLC_TEST_ENV":"on"}',
                 '--env-override-cmd'   => q{echo '{"PERLC_TEST_ENV":"on"}'},
+                '--setup-do'           => 'setup.pl',
                 '--setup-eval-cmd'     => q{echo '$ENV{PERLC_TEST_ENV} = "on";'},
                 '--isolated-namespace' => 'QA::',
             ],
@@ -277,6 +278,7 @@ BEGIN { die "Path::Tiny is loaded\n" if $INC{'Path/Tiny.pm'} }
 1;
 END_OF_PM
             'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
+            'setup.pl'     => qq{\$ENV{PERLC_TEST_ENV} = "on";\n},
         }
     );
 
