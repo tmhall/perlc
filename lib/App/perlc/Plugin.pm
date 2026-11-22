@@ -30,9 +30,11 @@ use warnings;
 # on_filter: given one dir's packages and subdirs while test script built; each
 # plugin gets what the last kept.  Filtering out a namespace skips all beneath.
 #
-# on_sort: -1, 0 or 1 like cmp; 0 leaves it to next plugin.  Implementers must
-# also implement sort_priority(), a static integer; higher asked first, natural
-# sort of paths last.
+# on_sort: -1, 0 or 1 like cmp; 0 leaves it to next plugin, natural sort of
+# paths last.  Plugins asked by sort_priority(), a static integer, default 0,
+# higher first.  Same priority: built-in plugins by option name, then each
+# --plugin in order given.  Packages always before namespaces of same dir, so
+# on_sort orders packages among packages, namespaces among namespaces.
 
 # Singleton of each plugin class
 my %instance_for_class;
@@ -83,6 +85,11 @@ sub add_config {
     push @{ $self->{config} }, $value;
 
     return;
+}
+
+# Default for on_sort implementers; see above
+sub sort_priority {
+    return 0;
 }
 
 1;

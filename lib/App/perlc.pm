@@ -598,11 +598,6 @@ sub sort_plugins {
 
     my @plugins = grep { $_->can('on_sort') } @{ $self->plugins };
 
-    for my $plugin (@plugins) {
-        confess "Plugin @{[ ref $plugin ]} implements on_sort but not sort_priority\n"
-            if !$plugin->can('sort_priority');
-    }
-
     my %order_for = map { $plugins[$_] => $_ } 0 .. $#plugins;
 
     my @sorted = sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @plugins;
