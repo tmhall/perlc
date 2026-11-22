@@ -5,8 +5,9 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 7;
 
+use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -81,14 +82,50 @@ subtest 'Ignore and IsolatedNamespace together' => sub {
     is( ordered( $perlc, top_level() ), [qw(B Legacy:: Z2 Z10 QA::)], 'filtered, then sorted' );
 };
 
-subtest 'on_sort without sort_priority' => sub {
+subtest 'on_sort with the default sort_priority' => sub {
+    my @cases = (
+        {   test_name        => 'one plugin decides, natural sort after',
+            first_pkgs       => [qw(Z10)],
+            expected_ordered => [qw(Z10 A B Legacy:: QA:: Z2)],
+        },
+        {   test_name        => 'same priority: first added asked first',
+            first_pkgs       => [qw(Z10 B)],
+            expected_ordered => [qw(Z10 B A Legacy:: QA:: Z2)],
+        },
+        {   test_name        => 'same priority, added the other way',
+            first_pkgs       => [qw(B Z10)],
+            expected_ordered => [qw(B Z10 A Legacy:: QA:: Z2)],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $first_pkgs       = delete $case->{first_pkgs}       // confess 'first_pkgs is required';
+        my $expected_ordered = delete $case->{expected_ordered} // confess 'expected_ordered is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $perlc = new_perlc($lib_dir);
+
+        for my $first_pkg (@$first_pkgs) {
+            push @{ $perlc->plugins }, Local::SortFirst->new($first_pkg);
+        }
+
+        is( ordered( $perlc, top_level() ), $expected_ordered, $test_name );
+    }
+};
+
+subtest 'IsolatedNamespace ahead of the default sort_priority' => sub {
     plan 1;
 
     my $perlc = new_perlc($lib_dir);
 
-    push @{ $perlc->plugins }, mock_plugin();
+    push @{ $perlc->plugins }, Local::SortFirst->new('QA::');
+    $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA' );
 
-    like( dies { $perlc->sort_plugins }, qr/implements on_sort but not sort_priority/, 'is an error' );
+    is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace still sorts last' );
 };
 
 subtest 'process_plugin reuses the instance' => sub {
@@ -120,7 +157,27 @@ sub ordered {
     return \@ordered_pkgs;
 }
 
-# Plugin implementing on_sort without sort_priority
-sub mock_plugin {
-    return mock {} => ( add => [ on_sort => sub {0} ] );
+# Plugin implementing only on_sort: its pkg first
+package Local::SortFirst;
+
+use parent -norequire, 'App::perlc::Plugin';
+
+sub new {
+    my ( $class, $first_pkg ) = @_;
+
+    my $plugin = $class->SUPER::new;
+
+    $plugin->{first_pkg} = $first_pkg;
+
+    return $plugin;
+}
+
+sub on_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $first_pkg = $self->{first_pkg};
+
+    my $first_pkg_cmp = ( $relative_file_b->pkg eq $first_pkg ) <=> ( $relative_file_a->pkg eq $first_pkg );
+
+    return $first_pkg_cmp;
 }
