@@ -144,18 +144,23 @@ sub children {
     return @sorted;
 }
 
-# True if package anywhere beneath namespace.  Own packages first: package
-# near top ends search early.
+# True if package anywhere beneath namespace
 sub contains_package {
     my $self = shift;
 
     confess "contains_package of package '@{[ $self->pkg ]}'" if $self->is_package;
 
-    my @children = $self->children;
+    my @entries = $self->children;
 
-    return 1 if any { $_->is_package } @children;
+    # Namespace's children to the back, so breadth first: package near top
+    # ends search early
+    while ( my $entry = shift @entries ) {
+        return 1 if $entry->is_package;
 
-    return any { $_->contains_package } @children;
+        push @entries, $entry->children;
+    }
+
+    return 0;
 }
 
 # Every package beneath namespace, at any depth, in walk order.  Symlinks
