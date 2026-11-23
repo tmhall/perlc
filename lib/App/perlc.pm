@@ -569,17 +569,8 @@ sub perlc_lib_dir {
 sub packages_to_compile_check {
     my $self = shift;
 
-    my @relative_files;
-
-    App::perlc::LibEntry->new( lib_dir => $self->lib_path )->find(
-        wanted => sub {
-            my ($entry) = @_;
-
-            if ( $entry->is_package ) {
-                push @relative_files, App::perlc::RelativeFile->new( file => $entry->file );
-            }
-        },
-    );
+    my @relative_files = map { App::perlc::RelativeFile->new( file => $_->file ) }
+        App::perlc::LibEntry->new( lib_dir => $self->lib_path )->all_packages;
 
     if ( my @filter_plugins = grep { $_->can('on_filter') } @{ $self->plugins } ) {
         @relative_files = grep {
