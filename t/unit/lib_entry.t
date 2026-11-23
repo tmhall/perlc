@@ -255,7 +255,7 @@ subtest 'symlinks: followed, as perl does, but never round a loop' => sub {
         },
     );
 
-    plan @cases + 1;
+    plan @cases + 2;
 
     for my $case (@cases) {
         my $name     = delete $case->{name}     // confess 'name is required';
@@ -277,68 +277,50 @@ subtest 'symlinks: followed, as perl does, but never round a loop' => sub {
 
     is( App::perlc::LibEntry->new( lib_dir => $looped )->contains_package ? 1 : 0,
         0, 'contains_package: no package round a loop' );
+
+    my $linked_lib = App::perlc::LibEntry->new( lib_dir => make_linked_lib_dir( { 'Linked' => '../real', 'Foo/Up' => '..' } ) );
+
+    is( [ map { $_->pkg } $linked_lib->all_packages ],
+        [ 'Foo::Baz', 'Linked::Bar' ],
+        'all_packages: links followed, but not round a loop'
+      );
 };
 
-subtest find => sub {
-    plan 9;
-
-    my $lib_dir = make_lib_dir( 'Foo.pm', 'Foo/Bar.pm', 'Foo/Baz/Qux.pm', 'Zed.pm', 'Zed/Two.pm', 'notes.txt' );
-    my $lib     = App::perlc::LibEntry->new( lib_dir => $lib_dir );
-
-    is( [ wanted_pkgs($lib) ],
-        [ 'Foo', 'Zed', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::', 'Zed::Two' ],
-        "every entry: a namespace's packages, then each namespace and what is beneath it"
-      );
-    is( [   wanted_pkgs(
-                lib        => $lib,
-                preprocess => sub {
-                    grep { $_->pkg ne 'Foo::' } @_;
-                }
-            )
-        ],
-        [ 'Foo', 'Zed', 'Zed::', 'Zed::Two' ],
-        'preprocess leaving out a namespace skips everything beneath it'
-      );
-    is( [ wanted_pkgs( lib => $lib, preprocess => sub { reverse @_ } ) ],
-        [ 'Zed', 'Foo', 'Zed::', 'Zed::Two', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux' ],
-        "preprocess sets the order, a namespace's packages still first"
-      );
-
-    my ( @preprocessed, @wanted );
-    $lib->find(
-        convert    => sub { my ($entry) = @_; return { converted => $entry->pkg } },
-        preprocess => sub {
-            push @preprocessed, map { $_->{converted} } @_;
-            return @_;
+subtest all_packages => sub {
+    my @cases = (
+        {   test_name     => 'of the lib dir: packages at every depth, no namespaces',
+            files         => [ 'Foo.pm', 'Foo/Bar.pm', 'Foo/Baz/Qux.pm', 'Zed.pm', 'Zed/Two.pm', 'notes.txt' ],
+            expected_pkgs => [ 'Foo',    'Foo::Bar',   'Foo::Baz::Qux',  'Zed',    'Zed::Two' ],
         },
-        wanted => sub { my ($converted) = @_; push @wanted, $converted->{converted} },
+        {   test_name     => 'of a namespace: only those beneath it',
+            files         => [ 'Foo.pm', 'Foo/Bar.pm', 'Foo/Baz/Qux.pm', 'Zed.pm' ],
+            pkg           => 'Foo::',
+            expected_pkgs => [ 'Foo::Bar', 'Foo::Baz::Qux' ],
+        },
+        {   test_name     => 'none beneath namespaces without packages',
+            files         => [ 'Foo/notes.txt', 'Foo/Bar/notes.txt', 'not-a-package/X.pm' ],
+            expected_pkgs => [],
+        },
     );
-    is( \@preprocessed,
-        [ 'Foo', 'Foo::', 'Zed', 'Zed::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::Two' ],
-        'convert: preprocess gets what it returns'
-      );
-    is( \@wanted,
-        [ 'Foo', 'Zed', 'Foo::', 'Foo::Bar', 'Foo::Baz::', 'Foo::Baz::Qux', 'Zed::', 'Zed::Two' ],
-        'convert: so does wanted'
-      );
 
-    my ($foreign) = split /\n/, dies {
-        $lib->find( preprocess => sub {'Foo'}, wanted => sub { } )
-    };
-    like( $foreign, qr/\Apreprocess returned 'Foo', not one it was given at /, 'preprocess returning another dies' );
+    plan @cases + 1;
 
-    my ($no_wanted) = split /\n/, dies { $lib->find };
-    like( $no_wanted, qr/\Awanted is required at /, 'wanted is required' );
+    for my $case (@cases) {
+        my $test_name     = delete $case->{test_name}     // confess 'test_name is required';
+        my $files         = delete $case->{files}         // confess 'files is required';
+        my $pkg           = delete $case->{pkg}           // '';
+        my $expected_pkgs = delete $case->{expected_pkgs} // confess 'expected_pkgs is required';
 
-    my ($unrecognized) = split /\n/, dies {
-        $lib->find( wanted => sub { }, want => 1 )
-    };
-    like( $unrecognized, qr/\AUnrecognized parameters: want at /, 'an unrecognized option dies' );
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-    my ($package) = split /\n/, dies {
-        App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->find( wanted => sub { } )
-    };
-    like( $package, qr/\Afind in package 'Foo' at /, 'a package has nothing beneath it, so finding dies' );
+        my $namespace = App::perlc::LibEntry->new( lib_dir => make_lib_dir(@$files), pkg => $pkg );
+
+        is( [ map { $_->pkg } $namespace->all_packages ], $expected_pkgs, $test_name );
+    }
+
+    my $lib_dir   = make_lib_dir('Foo.pm');
+    my ($message) = split /\n/, dies { App::perlc::LibEntry->new( lib_dir => $lib_dir, pkg => 'Foo' )->all_packages };
+    like( $message, qr/\Aall_packages of package 'Foo' at /, 'a package has none beneath it, so asking dies' );
 };
 
 # A new lib dir holding @files
@@ -383,25 +365,6 @@ sub pkgs_beneath {
     my ($namespace) = @_;
 
     my @pkgs = map { ( $_->pkg, $_->is_namespace ? pkgs_beneath($_) : () ) } $namespace->children;
-
-    return @pkgs;
-}
-
-# pkg of each entry lib->find gives wanted, with any preprocess
-sub wanted_pkgs {    ## no critic (RequireArgUnpacking) one argument: the lib
-    my %args = @_ == 1 ? ( lib => @_ ) : @_;
-
-    my $lib        = delete $args{lib} // confess 'lib is required';
-    my $preprocess = delete $args{preprocess};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    my @pkgs;
-
-    $lib->find(
-        ( defined $preprocess ? ( preprocess => $preprocess ) : () ),
-        wanted => sub { my ($entry) = @_; push @pkgs, $entry->pkg },
-    );
 
     return @pkgs;
 }
