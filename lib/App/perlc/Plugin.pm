@@ -16,25 +16,26 @@ use warnings;
 # sort_priority:
 #
 #   on_setup()                             The test script has started
-#   on_filter( @relative_files )           Return only the entries of a
-#                                          directory that should be used
+#   on_filter( $relative_file )            True to use the package
 #   on_sort( $relative_file_a, $relative_file_b )
-#                                          Compare two entries of the same
-#                                          directory, to order the packages
-#   on_namespace_start( $relative_file )   Before the packages of a namespace
+#                                          Compare two packages, to order them
+#   on_namespace_start( $relative_file )   Before the first package in the
+#                                          namespace, or beneath it, is used
 #   on_preprocess_use( $relative_file )    Before the package is used
 #   on_postprocess_use( $relative_file )   After the package is used
 #
 # $relative_file: an App::perlc::RelativeFile for the namespace or used package.
 #
-# on_filter: given one dir's packages and subdirs while test script built; each
-# plugin gets what the last kept.  Filtering out a namespace skips all beneath.
+# on_filter: once per package while test script built, used only if every plugin
+# returns true.
 #
-# on_sort: -1, 0 or 1 like cmp; 0 leaves it to next plugin, natural sort of
-# paths last.  Plugins asked by sort_priority(), a static integer, default 0,
-# higher first.  Same priority: built-in plugins by option name, then each
-# --plugin in order given.  Packages always before namespaces of same dir, so
-# on_sort orders packages among packages, namespaces among namespaces.
+# on_sort: -1, 0 or 1 like cmp, for any two packages kept; 0 leaves it to next
+# plugin, natural sort of dir then basename last.  Plugins asked by
+# sort_priority(), a static integer, default 0, higher first.  Same priority:
+# built-in plugins by option name, then each --plugin in order given.
+#
+# on_namespace_start: once per namespace with a package used.  Not all its
+# packages need come next: on_sort may mix those of different namespaces.
 
 # Singleton of each plugin class
 my %instance_for_class;

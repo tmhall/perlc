@@ -126,13 +126,13 @@ An ignored package is only left out of the startup file.  It will still be loade
 
 =item --isolated-namespace E<lt>NamespaceE<gt>
 
-Compile the specified namespace after the others in its directory, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
+Compile the specified namespace after everything outside it, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
 
     --isolated-namespace QA::
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
 
-The namespace and everything beneath it are compile checked after its sibling packages and namespaces, so a top level namespace is compile checked after everything else.
+The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.
 
 The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
 
@@ -148,9 +148,11 @@ Add a Plugin to the compile check script.
 
 It should implement any of the following hooks: on_setup, on_filter, on_sort, on_namespace_start, on_preprocess_use, on_postprocess_use.
 
-A plugin implementing on_filter( @relative_files ) is given the packages and directories of each directory as App::perlc::RelativeFile objects, and returns only those that should be used.  Each plugin receives what the previous one kept, and filtering out a directory also skips everything beneath it.
+A plugin implementing on_filter( $relative_file ) is given each package as an App::perlc::RelativeFile object, and returns true if it should be used.  A package is used only if every plugin returns true for it.  Use subsumes to filter by namespace: $namespace->subsumes( $relative_file ) is true for everything beneath that namespace.
 
-A plugin implementing on_sort( $relative_file_a, $relative_file_b ) must also implement sort_priority, returning a static integer.  The on_sort hooks are called by sort_priority descending, and the first non-zero result decides the order.  A natural sort is the final fallback.
+A plugin implementing on_sort( $relative_file_a, $relative_file_b ) compares any two packages that are used, returning -1, 0 or 1 like cmp.  The on_sort hooks are called by sort_priority descending, and the first non-zero result decides the order.  A plugin may implement sort_priority, returning a static integer, which is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last.  The final fallback is a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
+
+A plugin implementing on_namespace_start( $relative_file ) is called once for each namespace, before the first package in it, or beneath it, is used.  Its packages do not all have to come next, as on_sort can mix packages of different namespaces.
 
 The on_filter and on_sort hooks are called while perlc builds the compile check script.  The others are called by the script itself, in the process that compile checks the repository, which does not load perlc's own dependencies, such as Moose.  A plugin implementing any of them is written into the script as it was configured, with Data::Dump, so its state must be plain data.  Anything a plugin loads, such as a module it uses, is loaded into that process too, before the repository's modules.  A plugin whose configuration leads to something that should not be saved, such as the output of a command, should store only the configuration and work out the rest in on_setup, as the script is written to the shared temporary directory.
 

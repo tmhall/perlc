@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 9;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -30,7 +30,7 @@ subtest 'no plugins: natural sort' => sub {
 
     my $perlc = new_perlc($lib_dir);
 
-    is( ordered( $perlc, top_level() ), [qw(A B Legacy:: QA:: Z2 Z10)], 'Z2 before Z10' );
+    is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'Z2 before Z10, packages before subdirs' );
 };
 
 subtest Ignore => sub {
@@ -42,16 +42,21 @@ subtest Ignore => sub {
         $perlc->process_plugin( 'App::perlc::Plugin::Ignore', $ignored );
     }
 
-    is( ordered( $perlc, top_level() ), [qw(A QA:: Z2 Z10)], 'package and namespace left out' );
+    is( pkgs_to_compile_check($perlc), [qw(A Z2 Z10 QA::Helper)], 'package, and everything beneath namespace, left out' );
 };
 
 subtest IsolatedNamespace => sub {
-    plan 3;
+    plan 4;
 
     my $perlc = new_perlc($lib_dir);
+    $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'Legacy' );
+
+    is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 QA::Helper Legacy::Old)], 'isolated namespace after the others' );
+
+    $perlc = new_perlc($lib_dir);
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA' );
 
-    is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace sorts last' );
+    is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'isolated namespace sorts last' );
 
     my $plugin = $perlc->instance_for_plugin->{'App::perlc::Plugin::IsolatedNamespace'};
     my $qa     = App::perlc::RelativeFile->new( pkg => 'QA::' );
@@ -79,22 +84,109 @@ subtest 'Ignore and IsolatedNamespace together' => sub {
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA::' );
     $perlc->process_plugin( 'App::perlc::Plugin::Ignore',            'A' );
 
-    is( ordered( $perlc, top_level() ), [qw(B Legacy:: Z2 Z10 QA::)], 'filtered, then sorted' );
+    is( pkgs_to_compile_check($perlc), [qw(B Z2 Z10 Legacy::Old QA::Helper)], 'filtered, then sorted' );
+};
+
+subtest 'on_filter' => sub {
+    plan 2;
+
+    my $perlc = new_perlc($lib_dir);
+
+    push @{ $perlc->plugins }, map { Local::TestPlugin->new( filtered_out_pkg => $_ ) } qw(B QA::Helper);
+
+    is( pkgs_to_compile_check($perlc), [qw(A Z2 Z10 Legacy::Old)], 'a package is kept if every plugin keeps it' );
+
+    push @{ $perlc->plugins }, map { Local::TestPlugin->new( filtered_out_pkg => $_ ) } qw(A Z2 Z10 Legacy::Old);
+
+    is( pkgs_to_compile_check($perlc), [], 'none kept' );
+};
+
+subtest 'isolated namespaces deep in the tree' => sub {
+    my $deep_lib_dir = make_lib_dir(
+        {   'A/B/Base.pm'   => "package A::B::Base;\n1;\n",
+            'A/B/QA/S/T.pm' => "package A::B::QA::S::T;\n1;\n",
+            'A/B/QA/T.pm'   => "package A::B::QA::T;\n1;\n",
+            'A/B/QA/Z/T.pm' => "package A::B::QA::Z::T;\n1;\n",
+            'A/C/Other.pm'  => "package A::C::Other;\n1;\n",
+            'D/E/F/Base.pm' => "package D::E::F::Base;\n1;\n",
+            'D/E/F/QA/T.pm' => "package D::E::F::QA::T;\n1;\n",
+        }
+    );
+
+    my @cases = (
+        {   test_name        => 'none',
+            isolated         => [],
+            expected_ordered => [
+                'A::B::Base',  'A::B::QA::T',   'A::B::QA::S::T', 'A::B::QA::Z::T',
+                'A::C::Other', 'D::E::F::Base', 'D::E::F::QA::T',
+            ],
+        },
+        {   test_name        => 'after namespaces higher up',
+            isolated         => ['A::B::QA'],
+            expected_ordered => [
+                'A::B::Base',  'A::C::Other',    'D::E::F::Base', 'D::E::F::QA::T',
+                'A::B::QA::T', 'A::B::QA::S::T', 'A::B::QA::Z::T',
+            ],
+        },
+        {   test_name        => 'two, both after everything outside',
+            isolated         => [ 'A::B::QA', 'D::E::F::QA' ],
+            expected_ordered => [
+                'A::B::Base',     'A::C::Other',    'D::E::F::Base', 'A::B::QA::T',
+                'A::B::QA::S::T', 'A::B::QA::Z::T', 'D::E::F::QA::T',
+            ],
+        },
+        {   test_name        => 'one inside another, after the rest of that one',
+            isolated         => [ 'A::B::QA', 'A::B::QA::S' ],
+            expected_ordered => [
+                'A::B::Base',  'A::C::Other',    'D::E::F::Base', 'D::E::F::QA::T',
+                'A::B::QA::T', 'A::B::QA::Z::T', 'A::B::QA::S::T',
+            ],
+        },
+        {   test_name        => 'and with one given twice, as when saved and on the command line',
+            isolated         => [ 'A::B::QA', 'A::B::QA/', 'A::B::QA::S' ],
+            expected_ordered => [
+                'A::B::Base',  'A::C::Other',    'D::E::F::Base', 'D::E::F::QA::T',
+                'A::B::QA::T', 'A::B::QA::Z::T', 'A::B::QA::S::T',
+            ],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $isolated         = delete $case->{isolated}         // confess 'isolated is required';
+        my $expected_ordered = delete $case->{expected_ordered} // confess 'expected_ordered is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $perlc = new_perlc($deep_lib_dir);
+
+        for my $isolated_namespace (@$isolated) {
+            $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', $isolated_namespace );
+        }
+
+        is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
+    }
 };
 
 subtest 'on_sort with the default sort_priority' => sub {
     my @cases = (
         {   test_name        => 'one plugin decides, natural sort after',
             first_pkgs       => [qw(Z10)],
-            expected_ordered => [qw(Z10 A B Legacy:: QA:: Z2)],
+            expected_ordered => [qw(Z10 A B Z2 Legacy::Old QA::Helper)],
         },
         {   test_name        => 'same priority: first added asked first',
             first_pkgs       => [qw(Z10 B)],
-            expected_ordered => [qw(Z10 B A Legacy:: QA:: Z2)],
+            expected_ordered => [qw(Z10 B A Z2 Legacy::Old QA::Helper)],
+        },
+        {   test_name        => 'ahead of packages in other dirs',
+            first_pkgs       => [qw(QA::Helper)],
+            expected_ordered => [qw(QA::Helper A B Z2 Z10 Legacy::Old)],
         },
         {   test_name        => 'same priority, added the other way',
             first_pkgs       => [qw(B Z10)],
-            expected_ordered => [qw(B Z10 A Legacy:: QA:: Z2)],
+            expected_ordered => [qw(B Z10 A Z2 Legacy::Old QA::Helper)],
         },
     );
 
@@ -110,10 +202,10 @@ subtest 'on_sort with the default sort_priority' => sub {
         my $perlc = new_perlc($lib_dir);
 
         for my $first_pkg (@$first_pkgs) {
-            push @{ $perlc->plugins }, Local::SortFirst->new($first_pkg);
+            push @{ $perlc->plugins }, Local::TestPlugin->new( first_pkg => $first_pkg );
         }
 
-        is( ordered( $perlc, top_level() ), $expected_ordered, $test_name );
+        is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
     }
 };
 
@@ -122,10 +214,10 @@ subtest 'IsolatedNamespace ahead of the default sort_priority' => sub {
 
     my $perlc = new_perlc($lib_dir);
 
-    push @{ $perlc->plugins }, Local::SortFirst->new('QA::');
+    push @{ $perlc->plugins }, Local::TestPlugin->new( first_pkg => 'QA::Helper' );
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'QA' );
 
-    is( ordered( $perlc, top_level() ), [qw(A B Legacy:: Z2 Z10 QA::)], 'isolated namespace still sorts last' );
+    is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'isolated namespace still sorts last' );
 };
 
 subtest 'process_plugin reuses the instance' => sub {
@@ -141,35 +233,44 @@ subtest 'process_plugin reuses the instance' => sub {
     is( scalar @{ $perlc->plugins }, 1,         'added once' );
 };
 
-# Lib dir's top-level entries, as LibEntry->find gives them to on_filter
-sub top_level {
-    my @top_level = map { App::perlc::RelativeFile->new( file => $_ ) } qw(A.pm B.pm Legacy QA Z10.pm Z2.pm);
+# pkgs $perlc compile checks, in order
+sub pkgs_to_compile_check {
+    my ($perlc) = @_;
 
-    return @top_level;
+    my @pkgs_to_compile_check = map { $_->pkg } $perlc->packages_to_compile_check;
+
+    return \@pkgs_to_compile_check;
 }
 
-# pkg of each of @relative_files that $perlc's plugins keep, in their order
-sub ordered {
-    my ( $perlc, @relative_files ) = @_;
+# Plugin sorting first_pkg first and leaving out filtered_out_pkg, each optional
+package Local::TestPlugin;
 
-    my @ordered_pkgs = map { $_->pkg } sort { $perlc->on_sort( $a, $b ) } $perlc->on_filter(@relative_files);
-
-    return \@ordered_pkgs;
-}
-
-# Plugin implementing only on_sort: its pkg first
-package Local::SortFirst;
+use Carp qw(confess);
 
 use parent -norequire, 'App::perlc::Plugin';
 
 sub new {
-    my ( $class, $first_pkg ) = @_;
+    my ( $class, %args ) = @_;
+
+    my $first_pkg        = delete $args{first_pkg}        // '';
+    my $filtered_out_pkg = delete $args{filtered_out_pkg} // '';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $plugin = $class->SUPER::new;
 
-    $plugin->{first_pkg} = $first_pkg;
+    $plugin->{first_pkg}        = $first_pkg;
+    $plugin->{filtered_out_pkg} = $filtered_out_pkg;
 
     return $plugin;
+}
+
+sub on_filter {
+    my ( $self, $relative_file ) = @_;
+
+    my $is_kept = $relative_file->pkg ne $self->{filtered_out_pkg};
+
+    return $is_kept;
 }
 
 sub on_sort {

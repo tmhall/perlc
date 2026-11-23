@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 8;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
@@ -20,10 +20,11 @@ use Local::PerlcTest qw(
 
 use App::perlc::RelativeFile;
 
-# Lib dir: Foo.pm, Foo/Bar.pm, Foo/Baz/Qux.pm; so namespaces Foo:: and Foo::Baz::
+# Lib dir: Foo.pm, Foo/Bar.pm, Foo/Bazaar.pm, Foo/Baz/Qux.pm; so namespaces Foo:: and Foo::Baz::
 my $lib_dir = make_lib_dir(
     {   'Foo.pm'         => "package Foo;\n1;\n",
         'Foo/Bar.pm'     => "package Foo::Bar;\n1;\n",
+        'Foo/Bazaar.pm'  => "package Foo::Bazaar;\n1;\n",
         'Foo/Baz/Qux.pm' => "package Foo::Baz::Qux;\n1;\n",
     }
 );
@@ -66,60 +67,70 @@ subtest 'new(value => ?, ...)' => sub {
             expected_file         => 'Foo.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Foo.pm',
+            expected_dirname      => '.',
         },
         {   args                  => [ option => '--test', value => 'Foo::Bar' ],
             expected_pkg          => 'Foo::Bar',
             expected_file         => 'Foo/Bar.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Bar.pm',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => 'Foo::' ],
             expected_pkg          => 'Foo::',
             expected_file         => 'Foo',
             expected_is_namespace => T(),
             expected_basename     => 'Foo',
+            expected_dirname      => '.',
         },
         {   args                  => [ option => '--test', value => 'Foo::Baz::' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => 'Foo.pm' ],
             expected_pkg          => 'Foo',
             expected_file         => 'Foo.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Foo.pm',
+            expected_dirname      => '.',
         },
         {   args                  => [ option => '--test', value => 'Foo/Bar.pm' ],
             expected_pkg          => 'Foo::Bar',
             expected_file         => 'Foo/Bar.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Bar.pm',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => 'Foo/' ],
             expected_pkg          => 'Foo::',
             expected_file         => 'Foo',
             expected_is_namespace => T(),
             expected_basename     => 'Foo',
+            expected_dirname      => '.',
         },
         {   args                  => [ option => '--test', value => 'Foo/Baz' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => './Foo/Baz/' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => 'Foo//Bar.pm' ],
             expected_pkg          => 'Foo::Bar',
             expected_file         => 'Foo/Bar.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Bar.pm',
+            expected_dirname      => 'Foo',
         },
 
         # is_namespace makes a package a namespace
@@ -128,12 +139,14 @@ subtest 'new(value => ?, ...)' => sub {
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ option => '--test', value => 'Foo/Baz', is_namespace => 1 ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
     );
 
@@ -188,36 +201,42 @@ subtest 'new(file => ?)' => sub {
             expected_file         => 'Foo.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Foo.pm',
+            expected_dirname      => '.',
         },
         {   args                  => [ file => 'Foo/Bar.pm' ],
             expected_pkg          => 'Foo::Bar',
             expected_file         => 'Foo/Bar.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Bar.pm',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ file => 'Foo' ],
             expected_pkg          => 'Foo::',
             expected_file         => 'Foo',
             expected_is_namespace => T(),
             expected_basename     => 'Foo',
+            expected_dirname      => '.',
         },
         {   args                  => [ file => 'Foo/Baz' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ file => './Foo.pm' ],
             expected_pkg          => 'Foo',
             expected_file         => 'Foo.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Foo.pm',
+            expected_dirname      => '.',
         },
         {   args                  => [ file => './Foo/Baz/' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
     );
 
@@ -247,24 +266,35 @@ subtest 'new(pkg => ?)' => sub {
             expected_file         => 'Foo.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Foo.pm',
+            expected_dirname      => '.',
         },
         {   args                  => [ pkg => 'Foo::Bar' ],
             expected_pkg          => 'Foo::Bar',
             expected_file         => 'Foo/Bar.pm',
             expected_is_namespace => F(),
             expected_basename     => 'Bar.pm',
+            expected_dirname      => 'Foo',
         },
         {   args                  => [ pkg => 'Foo::' ],
             expected_pkg          => 'Foo::',
             expected_file         => 'Foo',
             expected_is_namespace => T(),
             expected_basename     => 'Foo',
+            expected_dirname      => '.',
+        },
+        {   args                  => [ pkg => 'Foo::Baz::Qux' ],
+            expected_pkg          => 'Foo::Baz::Qux',
+            expected_file         => 'Foo/Baz/Qux.pm',
+            expected_is_namespace => F(),
+            expected_basename     => 'Qux.pm',
+            expected_dirname      => 'Foo/Baz',
         },
         {   args                  => [ pkg => 'Foo::Baz::' ],
             expected_pkg          => 'Foo::Baz::',
             expected_file         => 'Foo/Baz',
             expected_is_namespace => T(),
             expected_basename     => 'Baz',
+            expected_dirname      => 'Foo',
         },
     );
 
@@ -294,6 +324,114 @@ subtest 'is_valid_pkg' => sub {
     ok( App::perlc::RelativeFile->new( pkg => 'Foo::' )->is_valid_pkg,    'namespace' );
 };
 
+subtest namespaces => sub {
+    my @cases = (
+        {   pkg                 => 'Foo',
+            expected_namespaces => [],
+        },
+        {   pkg                 => 'Foo::',
+            expected_namespaces => [],
+        },
+        {   pkg                 => 'Foo::Bar',
+            expected_namespaces => ['Foo::'],
+        },
+        {   pkg                 => 'Foo::Baz::',
+            expected_namespaces => ['Foo::'],
+        },
+        {   pkg                 => 'Foo::Baz::Qux',
+            expected_namespaces => [ 'Foo::', 'Foo::Baz::' ],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $pkg                 = delete $case->{pkg}                 // confess 'pkg is required';
+        my $expected_namespaces = delete $case->{expected_namespaces} // confess 'expected_namespaces is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my @expected_relative_files;
+
+        for my $expected_pkg (@$expected_namespaces) {
+            push @expected_relative_files, object {
+                prop blessed => 'App::perlc::RelativeFile';
+                call pkg => $expected_pkg;
+            };
+        }
+
+        is( [ App::perlc::RelativeFile->new( pkg => $pkg )->namespaces ], \@expected_relative_files, $pkg );
+    }
+};
+
+subtest subsumes => sub {
+    my @cases = (
+        {   pkg      => 'Foo::',
+            other    => 'Foo::',
+            expected => T(),
+        },
+        {   pkg      => 'Foo::',
+            other    => 'Foo::Bar',
+            expected => T(),
+        },
+        {   pkg      => 'Foo::',
+            other    => 'Foo::Baz::',
+            expected => T(),
+        },
+        {   pkg      => 'Foo::',
+            other    => 'Foo::Baz::Qux',
+            expected => T(),
+        },
+        {   pkg      => 'Foo',
+            other    => 'Foo',
+            expected => T(),
+        },
+
+        # Foo.pm and Foo/ are apart
+        {   pkg      => 'Foo::',
+            other    => 'Foo',
+            expected => F(),
+        },
+        {   pkg      => 'Foo',
+            other    => 'Foo::',
+            expected => F(),
+        },
+        {   pkg      => 'Foo',
+            other    => 'Foo::Bar',
+            expected => F(),
+        },
+
+        # Nor what is above, beside, or only starts the same
+        {   pkg      => 'Foo::Baz::',
+            other    => 'Foo::',
+            expected => F(),
+        },
+        {   pkg      => 'Foo::Baz::',
+            other    => 'Foo::Bar',
+            expected => F(),
+        },
+        {   pkg      => 'Foo::Baz::',
+            other    => 'Foo::Bazaar',
+            expected => F(),
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $pkg      = delete $case->{pkg}      // confess 'pkg is required';
+        my $other    = delete $case->{other}    // confess 'other is required';
+        my $expected = delete $case->{expected} // confess 'expected is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $relative_file       = App::perlc::RelativeFile->new( pkg => $pkg );
+        my $other_relative_file = App::perlc::RelativeFile->new( pkg => $other );
+
+        is( $relative_file->subsumes($other_relative_file), $expected, "$pkg and $other" );
+    }
+};
+
 # Generated test script loads it, so it must not bring in perlc's Moose
 subtest 'loads without Moose' => sub {
     plan 1;
@@ -314,6 +452,7 @@ sub is_relative_file {
     my $expected_file         = delete $args{expected_file}         // confess 'expected_file is required';
     my $expected_is_namespace = delete $args{expected_is_namespace} // confess 'expected_is_namespace is required';
     my $expected_basename     = delete $args{expected_basename}     // confess 'expected_basename is required';
+    my $expected_dirname      = delete $args{expected_dirname}      // confess 'expected_dirname is required';
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
@@ -323,6 +462,7 @@ sub is_relative_file {
             call file         => $expected_file;
             call is_namespace => $expected_is_namespace;
             call basename     => $expected_basename;
+            call dirname      => $expected_dirname;
             call exists       => T();
         },
         "new(@$args)",

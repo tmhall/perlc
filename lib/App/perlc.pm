@@ -8,7 +8,10 @@ our $VERSION = '0.001';
 use Carp qw(confess);
 use Data::Dump qw(pp);
 use Getopt::Long ();
-use List::Util qw(any);
+use List::Util qw(
+    all
+    any
+);
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 use Pod::Usage qw(pod2usage);
@@ -151,38 +154,20 @@ BEGIN {
 
 END_OF_HEADER
 
-    App::perlc::LibEntry->new( lib_dir => $self->lib_path )->find(
-        convert => sub {
-            my ($entry) = @_;
+    my %is_seen_namespace;
 
-            my $relative_file = App::perlc::RelativeFile->new( file => $entry->file );
-
-            return $relative_file;
-        },
-        preprocess => sub {
-            my @relative_files = @_;
-
-            # Filtering out a dir also skips everything beneath it
-            @relative_files = $self->on_filter(@relative_files);
-
-            my @sorted = sort { $self->on_sort( $a, $b ) } @relative_files;
-
-            return @sorted;
-        },
-        wanted => sub {
-            my ($relative_file) = @_;
-
-            my $pkg = $relative_file->pkg;
+    for my $relative_file ( $self->packages_to_compile_check ) {
+        for my $namespace ( $relative_file->namespaces ) {
+            next if $is_seen_namespace{ $namespace->pkg }++;
 
             # Spaces align namespace with packages after it in test script
-            my $line
-                = $relative_file->is_namespace
-                ? qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $pkg ) ]}); }\n}
-                : qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n};
+            $fh->print(qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $namespace->pkg ) ]}); }\n});
+        }
 
-            $fh->print($line);
-        },
-    );
+        my $pkg = $relative_file->pkg;
+
+        $fh->print(qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n});
+    }
 
     return $self->test_script_path;
 }
@@ -580,42 +565,57 @@ sub perlc_lib_dir {
     return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
 }
 
-# A dir's App::perlc::RelativeFile entries through each plugin's on_filter, in
-# order added, each getting those the last kept.  Returns entries to use.
-sub on_filter {
-    my ( $self, @relative_files ) = @_;
+# Lib dir packages to compile check, as RelativeFiles: filtered, then sorted
+sub packages_to_compile_check {
+    my $self = shift;
 
-    for my $plugin ( grep { $_->can('on_filter') } @{ $self->plugins } ) {
-        @relative_files = $plugin->on_filter(@relative_files);
+    my @relative_files;
+
+    App::perlc::LibEntry->new( lib_dir => $self->lib_path )->find(
+        wanted => sub {
+            my ($entry) = @_;
+
+            if ( $entry->is_package ) {
+                push @relative_files, App::perlc::RelativeFile->new( file => $entry->file );
+            }
+        },
+    );
+
+    if ( my @filter_plugins = grep { $_->can('on_filter') } @{ $self->plugins } ) {
+        @relative_files = grep {
+            my $relative_file = $_;
+            all { $_->on_filter($relative_file) } @filter_plugins;
+        } @relative_files;
+    }
+
+    # Always, as natural sort is the fallback
+    {
+        my @sort_plugins = grep { $_->can('on_sort') } @{ $self->plugins };
+
+        # By sort_priority descending; ties in order added
+        my %order_for = map { $sort_plugins[$_] => $_ } 0 .. $#sort_plugins;
+        @sort_plugins = sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @sort_plugins;
+
+        # First plugin returning non-zero decides, else natural sort
+        my $compare_sub = sub {
+            my ( $relative_file_a, $relative_file_b ) = @_;
+
+            for my $sort_plugin (@sort_plugins) {
+                my $cmp = $sort_plugin->on_sort( $relative_file_a, $relative_file_b );
+                return $cmp if $cmp;
+            }
+
+            # By dir first, so a dir's packages come before its subdirs'
+            my $natural_cmp = natural_sort_cmp( $relative_file_a->dirname, $relative_file_b->dirname )
+                || natural_sort_cmp( $relative_file_a->basename, $relative_file_b->basename );
+
+            return $natural_cmp;
+        };
+
+        @relative_files = sort { $compare_sub->( $a, $b ) } @relative_files;
     }
 
     return @relative_files;
-}
-
-# Plugins implementing on_sort, by sort_priority descending; ties in order added
-sub sort_plugins {
-    my $self = shift;
-
-    my @plugins = grep { $_->can('on_sort') } @{ $self->plugins };
-
-    my %order_for = map { $plugins[$_] => $_ } 0 .. $#plugins;
-
-    my @sorted = sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @plugins;
-
-    return @sorted;
-}
-
-# Compare two App::perlc::RelativeFile in one dir: first plugin returning
-# non-zero decides, else natural sort
-sub on_sort {
-    my ( $self, $relative_file_a, $relative_file_b ) = @_;
-
-    for my $plugin ( $self->sort_plugins ) {
-        my $cmp = $plugin->on_sort( $relative_file_a, $relative_file_b );
-        return $cmp if $cmp;
-    }
-
-    return natural_sort_cmp( $relative_file_a->file, $relative_file_b->file );
 }
 
 1;
