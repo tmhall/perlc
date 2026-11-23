@@ -9,7 +9,7 @@ use App::perlc::Util qw(perl_file_to_pkg);
 use parent 'App::perlc::Plugin';
 
 # Each config a namespace in lib dir the rest mustn't use, such as a QA dir only
-# for QA scripts, or one microservice's code.  Checked after others in its dir;
+# for QA scripts, or one microservice's code.  Checked after everything outside;
 # anything in it already loaded by other code is an error.
 
 sub new {
@@ -17,8 +17,8 @@ sub new {
 
     my $plugin = $class->SUPER::new;
 
-    # Dir of each isolated App::perlc::RelativeFile, as a set
-    $plugin->{is_isolated_file} = {};
+    # App::perlc::RelativeFile of each config
+    $plugin->{isolated} = [];
 
     return $plugin;
 }
@@ -34,7 +34,7 @@ sub add_config {
         is_namespace => 1,
     );
 
-    $self->{is_isolated_file}{ $relative_file->file } = 1;
+    push @{ $self->{isolated} }, $relative_file;
 
     return $self->SUPER::add_config($isolated);
 }
@@ -44,26 +44,31 @@ sub sort_priority {
     return 100;
 }
 
-# Isolated sort after others in same dir
+# Isolated after everything outside.  A count, so one isolated inside another is
+# after the rest of that one.
 sub on_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
-    my $is_isolated = $self->{is_isolated_file};
+    my $isolated_count_a = grep { $_->subsumes($relative_file_a) } @{ $self->{isolated} };
+    my $isolated_count_b = grep { $_->subsumes($relative_file_b) } @{ $self->{isolated} };
 
-    return ( $is_isolated->{ $relative_file_a->file } ? 1 : 0 ) <=> ( $is_isolated->{ $relative_file_b->file } ? 1 : 0 );
+    my $isolated_count_cmp = $isolated_count_a <=> $isolated_count_b;
+
+    return $isolated_count_cmp;
 }
 
 # Nothing in an isolated namespace may load before it starts
 sub on_namespace_start {
     my ( $self, $relative_file ) = @_;
 
-    my $file = $relative_file->file;
+    my ($isolated_namespace) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} }
+        or return;
 
-    return if !$self->{is_isolated_file}{$file};
+    my $isolated_pkg = $isolated_namespace->pkg;
+    my $file         = $isolated_namespace->file;
 
     if ( my @loaded = sort grep { index( $_, "$file/" ) == 0 } keys %INC ) {
-        my $isolated_pkg = $relative_file->pkg;
-        my $loaded_pkgs  = join "\n    ", map { perl_file_to_pkg($_) } @loaded;
+        my $loaded_pkgs = join "\n    ", map { perl_file_to_pkg($_) } @loaded;
 
         die "--isolated-namespace $isolated_pkg was incorrectly loaded by other code.\n"
             . "Only code in $isolated_pkg may use it.  Loaded:\n"

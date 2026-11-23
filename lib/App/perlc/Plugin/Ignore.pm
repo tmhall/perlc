@@ -3,6 +3,8 @@ package App::perlc::Plugin::Ignore;
 use strict;
 use warnings;
 
+use List::Util qw(any);
+
 use App::perlc::RelativeFile;
 
 use parent 'App::perlc::Plugin';
@@ -15,8 +17,8 @@ sub new {
 
     my $plugin = $class->SUPER::new;
 
-    # File of each ignored App::perlc::RelativeFile, as a set
-    $plugin->{is_ignored_file} = {};
+    # App::perlc::RelativeFile of each config
+    $plugin->{ignored} = [];
 
     return $plugin;
 }
@@ -31,15 +33,17 @@ sub add_config {
         value  => $ignore,
     );
 
-    $self->{is_ignored_file}{ $relative_file->file } = 1;
+    push @{ $self->{ignored} }, $relative_file;
 
     return $self->SUPER::add_config($ignore);
 }
 
 sub on_filter {
-    my ( $self, @relative_files ) = @_;
+    my ( $self, $relative_file ) = @_;
 
-    return grep { !$self->{is_ignored_file}{ $_->file } } @relative_files;
+    my $is_ignored = any { $_->subsumes($relative_file) } @{ $self->{ignored} };
+
+    return !$is_ignored;
 }
 
 1;

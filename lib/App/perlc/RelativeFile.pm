@@ -152,6 +152,42 @@ sub basename {
     return $basename;
 }
 
+# All but last component of file: Foo for Foo/Bar.pm and Foo/Bar, . for Foo.pm
+sub dirname {
+    my $self = shift;
+
+    my $dirname = File::Basename::dirname( $self->file );
+
+    return $dirname;
+}
+
+# App::perlc::RelativeFile of each namespace holding it, outermost first: Foo::
+# and Foo::Bar:: for Foo::Bar::Baz and for Foo::Bar::Baz::
+sub namespaces {
+    my $self = shift;
+
+    my @names = split /::/, $self->pkg;
+
+    my @namespaces = map { __PACKAGE__->new( pkg => join( '::', @names[ 0 .. $_ ] ) . '::' ) } 0 .. $#names - 1;
+
+    return @namespaces;
+}
+
+# True for itself, or anything beneath this namespace: Foo:: subsumes Foo::Bar,
+# not Foo
+sub subsumes {
+    my ( $self, $relative_file ) = @_;
+
+    my $pkg = $self->pkg;
+
+    my $subsumes
+        = $self->is_namespace
+        ? index( $relative_file->pkg, $pkg ) == 0
+        : $relative_file->pkg eq $pkg;
+
+    return $subsumes;
+}
+
 sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confused with the builtin
     my $self = shift;
 
