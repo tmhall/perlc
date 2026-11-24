@@ -46,7 +46,7 @@ sub on_build_sort_setup {
         srand $given_seed;
     } else {
         # Not srand's own pick: from Perl 5.44 it can be past $MAX_SEED
-        my $picked_seed = int rand $MAX_SEED + 1;
+        my $picked_seed = int rand( $MAX_SEED + 1 );
         srand $picked_seed;
 
         print STDERR "SortShuffle seed $picked_seed.  Repeat this order with --plugin @{[ ref $self ]}=$picked_seed\n\n";
@@ -55,7 +55,7 @@ sub on_build_sort_setup {
     my @shuffled_relative_files = sort { $a->pkg cmp $b->pkg } @relative_files;
 
     for my $i ( reverse 1 .. $#shuffled_relative_files ) {
-        my $j = int rand $i + 1;
+        my $j = int rand( $i + 1 );
 
         @shuffled_relative_files[ $i, $j ] = @shuffled_relative_files[ $j, $i ];
     }
