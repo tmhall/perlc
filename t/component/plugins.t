@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -105,11 +105,11 @@ subtest 'on_build_filter' => sub {
 
     my $perlc = new_perlc($lib_dir);
 
-    push @{ $perlc->plugins }, map { Local::TestPlugin->new( filtered_out_pkg => $_ ) } qw(B QA::Helper);
+    push @{ $perlc->plugins }, map { Local::FilterPlugin->new( filtered_out_pkg => $_ ) } qw(B QA::Helper);
 
     is( pkgs_to_compile_check($perlc), [qw(A Z2 Z10 Legacy::Old)], 'a package is kept if every plugin keeps it' );
 
-    push @{ $perlc->plugins }, map { Local::TestPlugin->new( filtered_out_pkg => $_ ) } qw(A Z2 Z10 Legacy::Old);
+    push @{ $perlc->plugins }, map { Local::FilterPlugin->new( filtered_out_pkg => $_ ) } qw(A Z2 Z10 Legacy::Old);
 
     is( pkgs_to_compile_check($perlc), [], 'none kept' );
 };
@@ -183,22 +183,26 @@ subtest 'isolated namespaces deep in the tree' => sub {
     }
 };
 
-subtest 'on_build_sort with the default build_sort_priority' => sub {
+subtest 'on_build_sort by build_sort_priority' => sub {
     my @cases = (
         {   test_name        => 'one plugin decides, natural sort after',
-            first_pkgs       => [qw(Z10)],
+            sort_plugins     => [ { first_pkg => 'Z10' } ],
             expected_ordered => [qw(Z10 A B Z2 Legacy::Old QA::Helper)],
         },
-        {   test_name        => 'same priority: first added asked first',
-            first_pkgs       => [qw(Z10 B)],
-            expected_ordered => [qw(Z10 B A Z2 Legacy::Old QA::Helper)],
-        },
         {   test_name        => 'ahead of packages in other dirs',
-            first_pkgs       => [qw(QA::Helper)],
+            sort_plugins     => [ { first_pkg => 'QA::Helper' } ],
             expected_ordered => [qw(QA::Helper A B Z2 Z10 Legacy::Old)],
         },
-        {   test_name        => 'same priority, added the other way',
-            first_pkgs       => [qw(B Z10)],
+        {   test_name        => 'higher priority asked first',
+            sort_plugins     => [ { first_pkg => 'Z10', build_sort_priority => 1 }, { first_pkg => 'B' }, ],
+            expected_ordered => [qw(Z10 B A Z2 Legacy::Old QA::Helper)],
+        },
+        {   test_name        => 'higher priority asked first, though added last',
+            sort_plugins     => [ { first_pkg => 'Z10' }, { first_pkg => 'B', build_sort_priority => 1 }, ],
+            expected_ordered => [qw(B Z10 A Z2 Legacy::Old QA::Helper)],
+        },
+        {   test_name        => 'negative priority asked after the default',
+            sort_plugins     => [ { first_pkg => 'Z10', build_sort_priority => -1 }, { first_pkg => 'B' }, ],
             expected_ordered => [qw(B Z10 A Z2 Legacy::Old QA::Helper)],
         },
     );
@@ -207,18 +211,60 @@ subtest 'on_build_sort with the default build_sort_priority' => sub {
 
     for my $case (@cases) {
         my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
-        my $first_pkgs       = delete $case->{first_pkgs}       // confess 'first_pkgs is required';
+        my $sort_plugins     = delete $case->{sort_plugins}     // confess 'sort_plugins is required';
         my $expected_ordered = delete $case->{expected_ordered} // confess 'expected_ordered is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         my $perlc = new_perlc($lib_dir);
 
-        for my $first_pkg (@$first_pkgs) {
-            push @{ $perlc->plugins }, Local::TestPlugin->new( first_pkg => $first_pkg );
+        for my $sort_plugin_args (@$sort_plugins) {
+            push @{ $perlc->plugins }, Local::TestPlugin->new(%$sort_plugin_args);
         }
 
         is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
+    }
+};
+
+subtest 'on_build_sort plugins with the same build_sort_priority' => sub {
+    my @cases = (
+        {   test_name      => 'both left at the default',
+            isolated       => [],
+            sort_plugins   => [ Local::TestPlugin->new, Local::FewestInDirFirstPlugin->new ],
+            expected_error => 'The plugins Local::TestPlugin and Local::FewestInDirFirstPlugin'
+                . " both have build_sort_priority 0, so their sort order is ambiguous.\n"
+                . "Drop one, or give one a different build_sort_priority.\n",
+        },
+        {   test_name      => 'one of them a perlc plugin',
+            isolated       => ['QA'],
+            sort_plugins   => [ Local::TestPlugin->new( build_sort_priority => 100 ) ],
+            expected_error => 'The plugins App::perlc::Plugin::IsolatedNamespace and Local::TestPlugin'
+                . " both have build_sort_priority 100, so their sort order is ambiguous.\n"
+                . "Drop one, or give one a different build_sort_priority.\n",
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name      = delete $case->{test_name}      // confess 'test_name is required';
+        my $isolated       = delete $case->{isolated}       // confess 'isolated is required';
+        my $sort_plugins   = delete $case->{sort_plugins}   // confess 'sort_plugins is required';
+        my $expected_error = delete $case->{expected_error} // confess 'expected_error is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $perlc = new_perlc($lib_dir);
+
+        for my $isolated_namespace (@$isolated) {
+            $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', $isolated_namespace );
+        }
+
+        push @{ $perlc->plugins }, @$sort_plugins;
+
+        my $tie_error = dies { $perlc->packages_to_compile_check };
+
+        is( $tie_error, $expected_error, "$test_name: dies naming both plugins and the fix" );
     }
 };
 
@@ -257,7 +303,7 @@ subtest 'on_build_sort_setup' => sub {
         my $perlc = new_perlc($lib_dir);
 
         for my $filtered_out_pkg (@$filtered_out) {
-            push @{ $perlc->plugins }, Local::TestPlugin->new( filtered_out_pkg => $filtered_out_pkg );
+            push @{ $perlc->plugins }, Local::FilterPlugin->new( filtered_out_pkg => $filtered_out_pkg );
         }
 
         push @{ $perlc->plugins }, Local::FewestInDirFirstPlugin->new;
@@ -288,7 +334,7 @@ sub pkgs_to_compile_check {
     return \@pkgs_to_compile_check;
 }
 
-# Plugin sorting first_pkg first and leaving out filtered_out_pkg, each optional
+# Plugin sorting first_pkg first, at build_sort_priority, each optional
 package Local::TestPlugin;
 
 use Carp qw(confess);
@@ -298,14 +344,51 @@ use parent -norequire, 'App::perlc::Plugin';
 sub new {
     my ( $class, %args ) = @_;
 
-    my $first_pkg        = delete $args{first_pkg}        // '';
-    my $filtered_out_pkg = delete $args{filtered_out_pkg} // '';
+    my $first_pkg           = delete $args{first_pkg}           // '';
+    my $build_sort_priority = delete $args{build_sort_priority} // 0;
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $plugin = $class->SUPER::new;
 
-    $plugin->{first_pkg}        = $first_pkg;
+    $plugin->{first_pkg}           = $first_pkg;
+    $plugin->{build_sort_priority} = $build_sort_priority;
+
+    return $plugin;
+}
+
+sub build_sort_priority {
+    my $self = shift;
+
+    return $self->{build_sort_priority};
+}
+
+sub on_build_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $first_pkg = $self->{first_pkg};
+
+    my $first_pkg_cmp = ( $relative_file_b->pkg eq $first_pkg ) <=> ( $relative_file_a->pkg eq $first_pkg );
+
+    return $first_pkg_cmp;
+}
+
+# Plugin leaving out filtered_out_pkg
+package Local::FilterPlugin;    ## no critic (ProhibitMultiplePackages) test plugin, beside the others
+
+use Carp qw(confess);
+
+use parent -norequire, 'App::perlc::Plugin';
+
+sub new {
+    my ( $class, %args ) = @_;
+
+    my $filtered_out_pkg = delete $args{filtered_out_pkg} // confess 'filtered_out_pkg is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $plugin = $class->SUPER::new;
+
     $plugin->{filtered_out_pkg} = $filtered_out_pkg;
 
     return $plugin;
@@ -319,19 +402,9 @@ sub on_build_filter {
     return $is_kept;
 }
 
-sub on_build_sort {
-    my ( $self, $relative_file_a, $relative_file_b ) = @_;
-
-    my $first_pkg = $self->{first_pkg};
-
-    my $first_pkg_cmp = ( $relative_file_b->pkg eq $first_pkg ) <=> ( $relative_file_a->pkg eq $first_pkg );
-
-    return $first_pkg_cmp;
-}
-
 # Plugin sorting packages in dirs with the fewest packages first, counted in
 # on_build_sort_setup
-package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages) second test plugin, beside the first
+package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages) test plugin, beside the others
 
 use parent -norequire, 'App::perlc::Plugin';
 
