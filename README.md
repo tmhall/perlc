@@ -36,8 +36,10 @@ When the check fails, perlc helps find where the error came from:
   `Devel::Hide`, which hide modules that are installed.
 - Options can be saved to the lib directory's `.perlcrc`, as defaults or behind
   a custom option of your own.
-- `--env-override-json`, `--setup-do` and `--setup-eval-cmd` set up the process
-  before any module loads, such as `%ENV` or `@INC`.
+- `--env-override-json`, `--setup-do` and `--setup-eval-cmd` change the
+  configuration before any module loads, such as `%ENV` or `@INC`. Code that
+  reads its configuration as it loads can then be checked anywhere, and against
+  a test database rather than a live one, even on a production host.
 - Plugins can filter and order the modules loaded, and run code around each
   one. Many of perlc's own options are plugins.
 
@@ -104,12 +106,16 @@ perlc --verbose --warn-with-stack-trace
 ```
 
 Options can be saved to the lib directory's `.perlcrc`, either as defaults or
-behind a custom option of your own:
+behind a custom option of your own. A custom option can skip code you aren't
+changing, to keep each check quick, or point the configuration at a local test
+database in any environment:
 
 ```bash
 perlc config add --ignore QA/
 perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
-perlc --no-soap
+perlc config add testdb --description 'Point to the test db' \
+    --setup-eval-cmd '../bin/testdb_env --as-perl'
+perlc --no-soap --testdb
 perlc config list
 ```
 

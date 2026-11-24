@@ -55,7 +55,7 @@ The name is C<perl -c>: perlc does what C<perl -c> does, for every module in the
 
 =head2 What perlc adds
 
---isolated-namespace loads a namespace last, and fails if other code already loaded it.  --fake-missing-cpan gets past a newly added CPAN dependency that isn't installed yet, the opposite of L<Test::Without::Module> and L<Devel::Hide>, which hide modules that are installed.  --env-override-json, --setup-do and --setup-eval-cmd set up the process before any module loads, and plugins can filter and order the modules loaded, and run code around each one.  See L<App::perlc::Plugin>.
+--isolated-namespace loads a namespace last, and fails if other code already loaded it.  --fake-missing-cpan gets past a newly added CPAN dependency that isn't installed yet, the opposite of L<Test::Without::Module> and L<Devel::Hide>, which hide modules that are installed.  --env-override-json, --setup-do and --setup-eval-cmd change the configuration before any module loads, so code that reads its configuration as it loads can be checked anywhere, and against a test database rather than a live one, even on a production host.  Plugins can filter and order the modules loaded, and run code around each one.  See L<App::perlc::Plugin>.
 
 From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.
 
@@ -89,11 +89,12 @@ Show each package as it loads, and add a stack trace to warnings:
 
     perlc --verbose --warn-with-stack-trace
 
-Save an option as a default, and another behind a custom option:
+Save an option as a default, and others behind custom options, to skip code that rarely changes or point to a local test database:
 
     perlc config add --ignore QA/
     perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
-    perlc --no-soap
+    perlc config add testdb --description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
+    perlc --no-soap --testdb
     perlc config list
 
 =head1 OPTIONS
