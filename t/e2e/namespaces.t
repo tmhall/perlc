@@ -71,7 +71,8 @@ subtest '--isolated-namespace anywhere in the tree' => sub {
         my $expected_error
             = "--isolated-namespace $error_pkg was incorrectly loaded by other code.\n"
             . "Only code in $error_pkg may use it.  Loaded:\n"
-            . "    $used_pkg\n";
+            . "    $used_pkg\n"
+            . "Rerun with --isolated-namespace-require to see the code that used it.\n";
 
         isnt( $result->{exit}, 0, "$test_name: fails" );
         like( $result->{stderr}, qr/^\Q$expected_error\E/m, "$test_name: explains why" );

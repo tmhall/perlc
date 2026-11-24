@@ -46,7 +46,7 @@ subtest Ignore => sub {
 };
 
 subtest IsolatedNamespace => sub {
-    plan 4;
+    plan 5;
 
     my $perlc = new_perlc($lib_dir);
     $perlc->process_plugin( 'App::perlc::Plugin::IsolatedNamespace', 'Legacy' );
@@ -72,9 +72,22 @@ subtest IsolatedNamespace => sub {
         = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
         . "Only code in QA:: may use it.  Loaded:\n"
         . "    QA::Helper\n"
+        . "    QA::Sub::Thing\n"
+        . "Rerun with --isolated-namespace-require to see the code that used it.\n";
+
+    is( $loaded_error, $expected_error, 'loaded by other code is an error, listing each package, suggesting the option' );
+
+    $plugin->require_override(1);
+
+    my $loaded_with_require_error = dies { $plugin->on_namespace_start($qa) };
+
+    my $expected_with_require_error
+        = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
+        . "Only code in QA:: may use it.  Loaded:\n"
+        . "    QA::Helper\n"
         . "    QA::Sub::Thing\n";
 
-    is( $loaded_error, $expected_error, 'loaded by other code is an error, listing each package' );
+    is( $loaded_with_require_error, $expected_with_require_error, 'with --isolated-namespace-require, no suggestion' );
 };
 
 subtest 'Ignore and IsolatedNamespace together' => sub {
