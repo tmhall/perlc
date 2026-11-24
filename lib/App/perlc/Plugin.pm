@@ -234,7 +234,7 @@ Returns an array reference of each configuration string added, in the order give
 
 =item build_sort_priority
 
-Returns a static integer: the order in which on_build_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last, and L<App::perlc::Plugin::SortMostUsed> uses 50.
+Returns a static integer: the order in which on_build_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last, L<App::perlc::Plugin::SortMostUsed> uses 50, and L<App::perlc::Plugin::SortShuffle> uses -50, so that it only orders what every other sort plugin leaves equal.
 
 No two plugins with on_build_sort may have the same priority, so perlc dies if they do, naming both.  Two plugins that keep the default of 0 hit this, as which one should decide is a choice to make: drop one, or give one a different priority.
 

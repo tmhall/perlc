@@ -193,6 +193,13 @@ Compile check the packages used directly by the most other packages first, so th
 
     perlc config add --plugin App::perlc::Plugin::SortMostUsed
 
+=item App::perlc::Plugin::SortShuffle
+
+Compile check the packages in a random order, to find a package that compiles only because one checked before it loaded what it uses.  Each run prints its seed; give the seed as the configuration to repeat that order.  It decides only what other sort plugins leave equal.  See L<App::perlc::Plugin::SortShuffle>.
+
+    perlc --plugin App::perlc::Plugin::SortShuffle
+    perlc --plugin App::perlc::Plugin::SortShuffle=2893467009
+
 =back
 
 =item --script-id E<lt>idE<gt>

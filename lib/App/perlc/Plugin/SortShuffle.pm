@@ -1,0 +1,122 @@
+package App::perlc::Plugin::SortShuffle;
+
+use strict;
+use warnings;
+
+use App::perlc::Util qw(lazy_pod2usage);
+
+use parent 'App::perlc::Plugin';
+
+# Packages in a seeded random order, to find one that compiles only because a
+# package checked before it loaded what it uses.  Each config a seed; the last
+# given wins, so one on the command line overrides a saved one.
+
+# Largest seed srand tells apart: it wraps at 2**32
+my $MAX_SEED = 4_294_967_295;
+
+# Validated as each added, so a bad seed fails before generated script built
+sub add_config {
+    my ( $self, $seed ) = @_;
+
+    if ( $seed !~ /\A\d+\z/ || $seed > $MAX_SEED ) {
+        lazy_pod2usage(
+            -msg     => "--plugin @{[ ref $self ]}=$seed: the seed must be a whole number from 0 to $MAX_SEED.",
+            -verbose => 0,
+        );
+    }
+
+    return $self->SUPER::add_config($seed);
+}
+
+# Last of all, as a shuffle never finds two packages equal: any sort plugin
+# below it, and natural sort, are never reached
+sub build_sort_priority {
+    return -50;
+}
+
+# Position of each package, from a Fisher-Yates shuffle of the packages sorted
+# by name, so a seed gives the same order whatever order they came in.  Seed
+# printed when picked here, to repeat the order.
+sub on_build_sort_setup {
+    my ( $self, @relative_files ) = @_;
+
+    my $given_seed = $self->config->[-1];
+
+    if ( defined $given_seed ) {
+        srand $given_seed;
+    } else {
+        # Not srand's own pick: from Perl 5.44 it can be past $MAX_SEED
+        my $picked_seed = int rand( $MAX_SEED + 1 );
+        srand $picked_seed;
+
+        print STDERR "SortShuffle seed $picked_seed.  Repeat this order with --plugin @{[ ref $self ]}=$picked_seed\n\n";
+    }
+
+    my @shuffled_relative_files = sort { $a->pkg cmp $b->pkg } @relative_files;
+
+    for my $i ( reverse 1 .. $#shuffled_relative_files ) {
+        my $j = int rand( $i + 1 );
+
+        @shuffled_relative_files[ $i, $j ] = @shuffled_relative_files[ $j, $i ];
+    }
+
+    $self->{position_for_pkg} = { map { $shuffled_relative_files[$_]->pkg => $_ } 0 .. $#shuffled_relative_files };
+
+    return;
+}
+
+sub on_build_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $position_for_pkg = $self->{position_for_pkg};
+
+    my $shuffled_cmp = $position_for_pkg->{ $relative_file_a->pkg } <=> $position_for_pkg->{ $relative_file_b->pkg };
+
+    return $shuffled_cmp;
+}
+
+1;
+
+__END__
+
+=head1 NAME
+
+App::perlc::Plugin::SortShuffle - Compile check the packages in a seeded random order
+
+=head1 SYNOPSIS
+
+    perlc --plugin App::perlc::Plugin::SortShuffle
+
+Repeat an order with the seed it printed:
+
+    perlc --plugin App::perlc::Plugin::SortShuffle=2893467009
+
+=head1 DESCRIPTION
+
+All of a repository's packages are compile checked in one process, so a package can compile only because a package checked before it already loaded what it uses without saying so.  Moose is a common case: a string type name, such as C<isa =E<gt> 'PositiveInt'>, means the type a types library defines only when that library is already loaded; otherwise Moose quietly makes it a class type.  The same package then fails, or behaves differently, when it is loaded on its own or in a different order, such as by a service at startup.
+
+This plugin checks the packages in a random order, so such a hidden dependency shows up on some run.  Each run picks a seed and prints it to STDERR before the compile check starts:
+
+    SortShuffle seed 2893467009.  Repeat this order with --plugin App::perlc::Plugin::SortShuffle=2893467009
+
+=head1 CONFIGURATION
+
+The configuration is the seed: a whole number from 0 to 4294967295.  With a seed, the packages are always in the same order, so a failure can be checked again after a fix, and nothing is printed.  If the plugin is given more than one seed, such as a saved one and one on the command line, the last one given is used.
+
+On Perl 5.20 and later, the same seed gives the same order on every platform; before 5.20, only with the same Perl on the same machine.  The order also depends on which packages are checked, so adding, removing or ignoring a package changes the order a seed gives.
+
+The generated script repeats the exact run too, as long as the packages it uses still exist: run it with C<perl -wc>, as perlc does.  perlc writes it to the same path on its next run, so use the seed, or --script-id, to keep an order across runs.  See L<perlc>.
+
+=head1 ORDER
+
+A shuffle never finds two packages equal, so this plugin decides the order of any two packages left equal by every other sort plugin, and perlc's natural sort is never reached.  Its build_sort_priority is -50, below the default of 0, so a sort plugin of your own still decides first, and the shuffle only orders what it leaves equal.  With L<App::perlc::Plugin::SortMostUsed>, the most used packages still come first, and packages with the same count of users are shuffled.  --isolated-namespace still checks isolated namespaces last.
+
+=head1 SEE ALSO
+
+L<App::perlc::Plugin>, L<perlc>
+
+=head1 AUTHOR
+
+Miller Hall
+
+=cut
