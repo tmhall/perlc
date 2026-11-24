@@ -601,8 +601,9 @@ sub packages_to_compile_check {
             my ( $relative_file_a, $relative_file_b ) = @_;
 
             for my $sort_plugin (@sort_plugins) {
-                my $cmp = $sort_plugin->on_build_sort( $relative_file_a, $relative_file_b );
-                return $cmp if $cmp;
+                if ( my $cmp = $sort_plugin->on_build_sort( $relative_file_a, $relative_file_b ) ) {
+                    return $cmp;
+                }
             }
 
             # By dir first, so a dir's packages come before its subdirs'
