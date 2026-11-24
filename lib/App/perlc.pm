@@ -587,6 +587,11 @@ sub packages_to_compile_check {
         } @relative_files;
     }
 
+    # Whole list, once, so on_build_sort only looks up the two packages
+    for my $sort_setup_plugin ( grep { $_->can('on_build_sort_setup') } @{ $self->plugins } ) {
+        $sort_setup_plugin->on_build_sort_setup(@relative_files);
+    }
+
     # Always, as natural sort is the fallback
     {
         my @sort_plugins = grep { $_->can('on_build_sort') } @{ $self->plugins };
