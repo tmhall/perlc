@@ -72,7 +72,7 @@ perlc config list
 ```
 
 See `perlc --man` for every option, including environment overrides and
-plugins.
+plugins, and `perldoc App::perlc::Plugin` to write a plugin of your own.
 
 ## License
 

@@ -5,54 +5,6 @@ use warnings;
 
 use App::perlc::Runtime;
 
-# Plugin: a subclass of this class, added with --plugin Module=Optional String
-# Configuration.  Each --plugin for one Module calls add_config on the same
-# instance, so repeats accumulate configuration.  State is plain data in the
-# instance's hash.
-#
-# A plugin with a runtime hook is written into the test script as stored, with
-# Data::Dump, so it runs without App::perlc.  Store configs, not what they make,
-# as a command's output: work that out in on_setup.
-#
-# Hooks a plugin may implement, called in order plugins added, but on_sort by
-# sort_priority:
-#
-#   on_setup()                             The test script has started
-#   on_filter( $relative_file )            True to use the package
-#   on_sort( $relative_file_a, $relative_file_b )
-#                                          Compare two packages, to order them
-#   on_namespace_start( $namespace )       Before the first package in the
-#                                          namespace, or beneath it, is used
-#   on_preprocess_use( $file_being_checked )
-#                                          Before the package is used
-#   on_require( $file_being_checked, $required_file )
-#                                          Before a .pm file of the lib dir
-#                                          is required; die to reject it
-#   on_postprocess_use( $file_being_checked )
-#                                          After the package is used
-#
-# Each an App::perlc::RelativeFile:
-#   $relative_file       a package found in the lib dir
-#   $namespace           a namespace with a package used
-#   $file_being_checked  the package the test script is using
-#   $required_file       the .pm file being required
-#
-# on_filter: once per package while test script built, used only if every plugin
-# returns true.
-#
-# on_sort: -1, 0 or 1 like cmp, for any two packages kept; 0 leaves it to next
-# plugin, natural sort of dir then basename last.  Plugins asked by
-# sort_priority(), a static integer, default 0, higher first.  Same priority:
-# built-in plugins by option name, then each --plugin in order given.
-#
-# on_namespace_start: once per namespace with a package used.  Not all its
-# packages need come next: on_sort may mix those of different namespaces.
-#
-# on_require: experimental.  Each require of the lib dir's .pm files, by any
-# code, even one already loaded.  $file_being_checked undef outside the test
-# script's uses, such as during on_setup.  Only plugins listing it in
-# runtime_hooks make perlc override CORE::GLOBAL::require.
-
 # Singleton of each plugin class
 my %instance_for_class;
 
@@ -104,7 +56,7 @@ sub add_config {
     return;
 }
 
-# Default for on_sort implementers; see above
+# Default for on_sort implementers
 sub sort_priority {
     return 0;
 }
@@ -122,3 +74,175 @@ sub runtime_hooks {
 1;
 
 __END__
+
+=head1 NAME
+
+App::perlc::Plugin - Base class for perlc plugins
+
+=head1 SYNOPSIS
+
+    package My::Plugin::SetEnv;
+
+    use strict;
+    use warnings;
+
+    use parent 'App::perlc::Plugin';
+
+    # Each config NAME=value, set in %ENV before any package is used
+    sub add_config {
+        my ( $self, $assignment ) = @_;
+
+        if ( $assignment !~ /\A\w+=/ ) {
+            die "My::Plugin::SetEnv: '$assignment' is not NAME=value\n";
+        }
+
+        return $self->SUPER::add_config($assignment);
+    }
+
+    sub on_setup {
+        my $self = shift;
+
+        for my $assignment ( @{ $self->config } ) {
+            my ( $name, $value ) = split /=/, $assignment, 2;
+
+            $ENV{$name} = $value;
+        }
+
+        return;
+    }
+
+    1;
+
+Then, with My/Plugin/SetEnv.pm in the lib directory or in @INC:
+
+    perlc --plugin My::Plugin::SetEnv=TZ=UTC --plugin My::Plugin::SetEnv=LANG=C
+
+=head1 DESCRIPTION
+
+A perlc plugin is a subclass of App::perlc::Plugin, added with --plugin.  It takes part in the compile check by implementing any of the L</HOOKS>.  Many of perlc's own options, such as --ignore and --isolated-namespace, are plugins too.
+
+The lib directory being checked is in @INC when plugins are loaded, so a plugin can live in the repository it checks.
+
+=head1 CONFIGURATION
+
+A plugin is given as C<--plugin Module=configuration>.  Everything after the first "=" is one string, passed to add_config, described under L</METHODS>.  With no "=", the plugin is added with no configuration, and add_config is not called.
+
+perlc makes one instance of each plugin class.  Giving --plugin again for the same module calls add_config on the same instance, so its configuration accumulates, in the order given.
+
+One string for each --plugin is all the configuration a plugin gets.  A plugin needing structure parses the string itself, as --env-override-json does with JSON, or takes one value per --plugin, as --ignore does.  Some of perlc's own plugins also have flag options of their own, such as --fake-missing-cpan-quiet; a plugin added with --plugin cannot.
+
+=head1 HOOKS
+
+Each hook is a method a plugin may implement.  Plugins are called in the order they were added: perlc's own plugins by option name, then each --plugin in the order given.  on_sort is the exception; see below.
+
+The hooks are given App::perlc::RelativeFile objects, each for a package or a namespace in the lib directory.
+
+=head2 Build hooks
+
+These are called by perlc while it builds the compile check script, so they decide what the script uses and in what order.
+
+=over 4
+
+=item on_filter( $relative_file )
+
+Called once for each package found in the lib directory.  Returns true if the package should be used.  A package is used only if every plugin returns true for it.
+
+To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
+
+=item on_sort( $relative_file_a, $relative_file_b )
+
+Compares any two packages that are used, returning -1, 0 or 1 like cmp.
+
+The on_sort hooks are called by L</sort_priority>, highest first, and the first non-zero result decides the order.  Plugins with the same priority are called in the order they were added.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
+
+=back
+
+=head2 Runtime hooks
+
+These are called by the compile check script itself, in the process that compile checks the repository, in this order:
+
+=over 4
+
+=item on_setup()
+
+Called once, as the script starts, before any package is used.
+
+=item on_namespace_start( $namespace )
+
+Called once for each namespace with a package used, before the first package in it, or beneath it, is used.  Its packages do not all have to come next, as on_sort can mix packages of different namespaces.
+
+=item on_preprocess_use( $file_being_checked )
+
+Called before each package is used.
+
+=item on_require( $file_being_checked, $required_file )
+
+Experimental.  Called whenever any code requires a ".pm" file in the lib directory, including through C<use parent>, and even when the file is already loaded.  It is called before the file is loaded, and dies to reject it.
+
+$file_being_checked is the package that the script is using, whose loading led to the require, as given to on_preprocess_use and on_postprocess_use.  It is undef for a require outside those uses, such as one in an on_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.
+
+perlc implements this hook by overriding CORE::GLOBAL::require before any plugin is loaded, and only when a plugin uses it, so that otherwise the repository's code loads as usual.  While it is overridden, an error from a failed require names perlc's override as where the require happened, and a module calling caller at file level sees one more frame.  perlc fails if something else, such as a debugger or a profiler, has already overridden CORE::GLOBAL::require.
+
+=item on_postprocess_use( $file_being_checked )
+
+Called after each package is used.
+
+=back
+
+=head2 Plugins in the compile check script
+
+A plugin using any runtime hook is written into the compile check script as it was configured, with Data::Dump, and runs there without perlc or perlc's own dependencies.  So:
+
+=over 4
+
+=item *
+
+Its state must be plain data in the instance's hash: no objects holding code, file handles or the like.
+
+=item *
+
+Anything it loads, such as a module it uses, is loaded into the process that compile checks the repository, before the repository's modules, and can hide a use missing from the repository's code.
+
+=item *
+
+The script is written to the shared temporary directory, so a plugin whose configuration leads to something that should not be saved there, such as the output of a command, stores only the configuration and works out the rest in on_setup.
+
+=back
+
+=head1 METHODS
+
+=over 4
+
+=item new
+
+Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPER::new> first.  perlc calls it once for each plugin class; a plugin does not need to call it.
+
+=item add_config( $configuration )
+
+Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.
+
+Override it to parse and validate the configuration, so that a bad value fails before the compile check script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::add_config( $configuration )> to store it.
+
+=item config
+
+Returns an array reference of each configuration string added, in the order given.
+
+=item sort_priority
+
+Returns a static integer: the order in which on_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last.
+
+=item runtime_hooks
+
+Returns the names of the runtime hooks this plugin uses.  By default, that is every runtime hook its class implements.  A plugin that uses one only in some configurations, such as on_require, overrides it to return only those it uses, so that perlc does not override CORE::GLOBAL::require when it does not need to.
+
+=back
+
+=head1 SEE ALSO
+
+L<App::perlc::RelativeFile>, the type the hooks are given, and L<perlc>.
+
+=head1 AUTHOR
+
+Miller Hall
+
+=cut
