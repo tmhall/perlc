@@ -20,15 +20,15 @@ sub new {
     # Files that called strict::import, keyed by %INC path
     $plugin->{has_strict} = {};
 
-    # %INC keys of lib dir modules loaded before on_setup: called strict::import
-    # before it was wrapped, so can't be checked
+    # %INC keys of lib dir modules loaded before on_runtime_setup: called
+    # strict::import before it was wrapped, so can't be checked
     $plugin->{preloaded} = {};
 
     return $plugin;
 }
 
 # Wrap strict::import before any package used
-sub on_setup {
+sub on_runtime_setup {
     my $self = shift;
 
     $self->save_preloaded();
@@ -69,7 +69,7 @@ sub save_preloaded {
     return;
 }
 
-sub on_postprocess_use {
+sub on_runtime_postprocess_use {
     my ( $self, $file_being_checked ) = @_;
 
     my $file = $file_being_checked->file;

@@ -57,13 +57,13 @@ sub add_config {
 }
 
 # Ahead of other orderings, as isolation is a requirement
-sub sort_priority {
+sub build_sort_priority {
     return 100;
 }
 
 # Isolated after everything outside.  A count, so one isolated inside another is
 # after the rest of that one.
-sub on_sort {
+sub on_build_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
     my $isolated_count_a = grep { $_->subsumes($relative_file_a) } @{ $self->{isolated} };
@@ -76,9 +76,9 @@ sub on_sort {
 
 # Nothing in an isolated namespace may load before it starts.  Without
 # require_override, the error suggests it, to find who used it.  With it,
-# on_require would have failed first, unless loaded before the override (-M,
-# PERL5OPT), so no hint.
-sub on_namespace_start {
+# on_runtime_require would have failed first, unless loaded before the
+# override (-M, PERL5OPT), so no hint.
+sub on_runtime_namespace_start {
     my ( $self, $namespace ) = @_;
 
     my ($isolated_namespace) = grep { $_->pkg eq $namespace->pkg } @{ $self->{isolated} }
@@ -102,12 +102,12 @@ sub on_namespace_start {
     return;
 }
 
-# on_require only with require_override, so perlc overrides
+# on_runtime_require only with require_override, so perlc overrides
 # CORE::GLOBAL::require only then
 sub runtime_hooks {
     my $self = shift;
 
-    my @runtime_hooks = grep { $_ ne 'on_require' || $self->require_override } $self->SUPER::runtime_hooks;
+    my @runtime_hooks = grep { $_ ne 'on_runtime_require' || $self->require_override } $self->SUPER::runtime_hooks;
 
     return @runtime_hooks;
 }
@@ -116,8 +116,8 @@ sub runtime_hooks {
 # test script checks a package outside it, or before it checks any, such as
 # during --setup-do: other code uses it, the stack says which.  Only the
 # package being checked decides, so code outside each isolated namespace must
-# be checked first, as on_sort does.
-sub on_require {
+# be checked first, as on_build_sort does.
+sub on_runtime_require {
     my ( $self, $file_being_checked, $required_file ) = @_;
 
     for my $isolated_namespace ( grep { $_->subsumes($required_file) } @{ $self->{isolated} } ) {

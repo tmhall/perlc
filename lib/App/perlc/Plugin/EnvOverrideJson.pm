@@ -19,7 +19,7 @@ sub add_config {
 }
 
 # Set %ENV before any package used
-sub on_setup {
+sub on_runtime_setup {
     my $self = shift;
 
     for my $json ( @{ $self->config } ) {

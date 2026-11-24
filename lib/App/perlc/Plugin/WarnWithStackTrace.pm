@@ -8,7 +8,7 @@ use Carp ();
 use parent 'App::perlc::Plugin';
 
 # Stack trace on each warning, to track down its source
-sub on_preprocess_use {
+sub on_runtime_preprocess_use {
     my ( $self, $file_being_checked ) = @_;
 
     # Full override.  Not local

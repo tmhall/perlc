@@ -152,7 +152,7 @@ BEGIN {
         hooks   => $runtime_hooks_dump,
         plugins => $runtime_plugins_dump,
     );
-    \$perlc->on_setup();
+    \$perlc->on_runtime_setup();
 }
 
 END_OF_HEADER
@@ -164,12 +164,13 @@ END_OF_HEADER
             next if $is_seen_namespace{ $namespace->pkg }++;
 
             # Spaces align namespace with packages after it in test script
-            $fh->print(qq{BEGIN { \$perlc->on_namespace_start(       @{[ pp( $namespace->pkg ) ]}); }\n});
+            $fh->print(qq{BEGIN { \$perlc->on_runtime_namespace_start(       @{[ pp( $namespace->pkg ) ]}); }\n});
         }
 
         my $pkg = $relative_file->pkg;
 
-        $fh->print(qq{BEGIN { \$perlc->on_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_postprocess_use(); }\n});
+        $fh->print(
+            qq{BEGIN { \$perlc->on_runtime_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_runtime_postprocess_use(); }\n});
     }
 
     return $self->test_script_path;
@@ -575,27 +576,28 @@ sub packages_to_compile_check {
     my @relative_files = map { App::perlc::RelativeFile->new( file => $_->file ) }
         App::perlc::LibEntry->new( lib_dir => $self->lib_path )->all_packages;
 
-    if ( my @filter_plugins = grep { $_->can('on_filter') } @{ $self->plugins } ) {
+    if ( my @filter_plugins = grep { $_->can('on_build_filter') } @{ $self->plugins } ) {
         @relative_files = grep {
             my $relative_file = $_;
-            all { $_->on_filter($relative_file) } @filter_plugins;
+            all { $_->on_build_filter($relative_file) } @filter_plugins;
         } @relative_files;
     }
 
     # Always, as natural sort is the fallback
     {
-        my @sort_plugins = grep { $_->can('on_sort') } @{ $self->plugins };
+        my @sort_plugins = grep { $_->can('on_build_sort') } @{ $self->plugins };
 
-        # By sort_priority descending; ties in order added
+        # By build_sort_priority descending; ties in order added
         my %order_for = map { $sort_plugins[$_] => $_ } 0 .. $#sort_plugins;
-        @sort_plugins = sort { $b->sort_priority <=> $a->sort_priority || $order_for{$a} <=> $order_for{$b} } @sort_plugins;
+        @sort_plugins
+            = sort { $b->build_sort_priority <=> $a->build_sort_priority || $order_for{$a} <=> $order_for{$b} } @sort_plugins;
 
         # First plugin returning non-zero decides, else natural sort
         my $compare_sub = sub {
             my ( $relative_file_a, $relative_file_b ) = @_;
 
             for my $sort_plugin (@sort_plugins) {
-                my $cmp = $sort_plugin->on_sort( $relative_file_a, $relative_file_b );
+                my $cmp = $sort_plugin->on_build_sort( $relative_file_a, $relative_file_b );
                 return $cmp if $cmp;
             }
 

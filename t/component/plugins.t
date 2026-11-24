@@ -61,12 +61,12 @@ subtest IsolatedNamespace => sub {
     my $plugin = $perlc->instance_for_plugin->{'App::perlc::Plugin::IsolatedNamespace'};
     my $qa     = App::perlc::RelativeFile->new( pkg => 'QA::' );
 
-    ok( lives { $plugin->on_namespace_start($qa) }, 'nothing loaded yet' );
+    ok( lives { $plugin->on_runtime_namespace_start($qa) }, 'nothing loaded yet' );
 
     local $INC{'QA/Helper.pm'}    = 'loaded early';
     local $INC{'QA/Sub/Thing.pm'} = 'loaded early';
 
-    my $loaded_error = dies { $plugin->on_namespace_start($qa) };
+    my $loaded_error = dies { $plugin->on_runtime_namespace_start($qa) };
 
     my $expected_error
         = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
@@ -79,7 +79,7 @@ subtest IsolatedNamespace => sub {
 
     $plugin->require_override(1);
 
-    my $loaded_with_require_error = dies { $plugin->on_namespace_start($qa) };
+    my $loaded_with_require_error = dies { $plugin->on_runtime_namespace_start($qa) };
 
     my $expected_with_require_error
         = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
@@ -100,7 +100,7 @@ subtest 'Ignore and IsolatedNamespace together' => sub {
     is( pkgs_to_compile_check($perlc), [qw(B Z2 Z10 Legacy::Old QA::Helper)], 'filtered, then sorted' );
 };
 
-subtest 'on_filter' => sub {
+subtest 'on_build_filter' => sub {
     plan 2;
 
     my $perlc = new_perlc($lib_dir);
@@ -183,7 +183,7 @@ subtest 'isolated namespaces deep in the tree' => sub {
     }
 };
 
-subtest 'on_sort with the default sort_priority' => sub {
+subtest 'on_build_sort with the default build_sort_priority' => sub {
     my @cases = (
         {   test_name        => 'one plugin decides, natural sort after',
             first_pkgs       => [qw(Z10)],
@@ -222,7 +222,7 @@ subtest 'on_sort with the default sort_priority' => sub {
     }
 };
 
-subtest 'IsolatedNamespace ahead of the default sort_priority' => sub {
+subtest 'IsolatedNamespace ahead of the default build_sort_priority' => sub {
     plan 1;
 
     my $perlc = new_perlc($lib_dir);
@@ -278,7 +278,7 @@ sub new {
     return $plugin;
 }
 
-sub on_filter {
+sub on_build_filter {
     my ( $self, $relative_file ) = @_;
 
     my $is_kept = $relative_file->pkg ne $self->{filtered_out_pkg};
@@ -286,7 +286,7 @@ sub on_filter {
     return $is_kept;
 }
 
-sub on_sort {
+sub on_build_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
     my $first_pkg = $self->{first_pkg};

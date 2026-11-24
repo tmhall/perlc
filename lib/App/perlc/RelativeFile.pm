@@ -210,7 +210,7 @@ App::perlc::RelativeFile - A package or namespace in the lib directory, as perlc
 
 =head1 SYNOPSIS
 
-    sub on_filter {
+    sub on_build_filter {
         my ( $self, $relative_file ) = @_;
 
         # Leave out everything beneath a namespace named Test, such as Foo::Test::Bar

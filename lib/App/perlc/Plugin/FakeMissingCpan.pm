@@ -63,7 +63,7 @@ sub add_config {
 }
 
 # Define fakes before any package used
-sub on_setup {
+sub on_runtime_setup {
     my $self = shift;
 
     my %is_seen;
