@@ -170,7 +170,11 @@ END_OF_HEADER
         my $pkg = $relative_file->pkg;
 
         $fh->print(
-            qq{BEGIN { \$perlc->on_runtime_preprocess_use(); } use $pkg (); BEGIN { \$perlc->on_runtime_postprocess_use(); }\n});
+            join ' ',
+            qq{BEGIN { \$perlc->on_runtime_preprocess_use(); }},
+            qq{use $pkg ();},
+            qq{BEGIN { \$perlc->on_runtime_postprocess_use(); }\n},
+        );
     }
 
     return $self->test_script_path;
