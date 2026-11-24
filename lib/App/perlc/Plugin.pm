@@ -24,10 +24,10 @@ use App::perlc::Runtime;
 #   on_namespace_start( $relative_file )   Before the first package in the
 #                                          namespace, or beneath it, is used
 #   on_preprocess_use( $relative_file )    Before the package is used
-#   on_postprocess_use( $relative_file )   After the package is used
 #   on_require( $relative_file, $checked_file )
 #                                          Before a .pm file of the lib dir
 #                                          is required; die to reject it
+#   on_postprocess_use( $relative_file )   After the package is used
 #
 # $relative_file: an App::perlc::RelativeFile for the namespace or used package.
 #
@@ -44,8 +44,8 @@ use App::perlc::Runtime;
 #
 # on_require: experimental.  Each require of the lib dir's .pm files, by any
 # code, even one already loaded.  $checked_file: package the test script is
-# using, undef outside its uses, such as during on_setup.  Only plugins listing it in runtime_hooks make
-# perlc override CORE::GLOBAL::require.
+# using, undef outside its uses, such as during on_setup.  Only plugins listing
+# it in runtime_hooks make perlc override CORE::GLOBAL::require.
 
 # Singleton of each plugin class
 my %instance_for_class;

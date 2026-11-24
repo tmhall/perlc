@@ -27,8 +27,8 @@ sub RUNTIME_HOOKS {
         on_setup
         on_namespace_start
         on_preprocess_use
-        on_postprocess_use
         on_require
+        on_postprocess_use
     );
 }
 
@@ -129,19 +129,6 @@ sub on_preprocess_use {
     return;
 }
 
-# Package on_preprocess_use found; uses in the test script never nest
-sub on_postprocess_use {
-    my $self = shift;
-
-    my $relative_file = delete $self->{checked_file};
-
-    die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
-
-    $self->dispatch_hook( 'on_postprocess_use', $relative_file );
-
-    return;
-}
-
 # Each require, from the override.  $file as given: Foo/Bar.pm, a version, any
 # path.  Only lib dir's .pm files are for plugins, with the package the test
 # script is checking, undef outside its uses.
@@ -153,6 +140,19 @@ sub on_require {
 
         $self->dispatch_hook( 'on_require', $relative_file, $self->{checked_file} );
     }
+
+    return;
+}
+
+# Package on_preprocess_use found; uses in the test script never nest
+sub on_postprocess_use {
+    my $self = shift;
+
+    my $relative_file = delete $self->{checked_file};
+
+    die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
+
+    $self->dispatch_hook( 'on_postprocess_use', $relative_file );
 
     return;
 }

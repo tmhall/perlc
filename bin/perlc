@@ -146,7 +146,7 @@ Defaults to the git checkout's directory and branch name, or a random name outsi
 
 Add a Plugin to the compile check script.
 
-It should implement any of the following hooks: on_setup, on_filter, on_sort, on_namespace_start, on_preprocess_use, on_postprocess_use, on_require.
+It should implement any of the following hooks: on_setup, on_filter, on_sort, on_namespace_start, on_preprocess_use, on_require, on_postprocess_use.
 
 A plugin implementing on_filter( $relative_file ) is given each package as an App::perlc::RelativeFile object, and returns true if it should be used.  A package is used only if every plugin returns true for it.  Use subsumes to filter by namespace: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
@@ -156,7 +156,7 @@ A plugin implementing on_namespace_start( $relative_file ) is called once for ea
 
 A plugin implementing on_require( $relative_file, $checked_file ) is called whenever any code requires a ".pm" file in the lib directory, including through C<use parent>, and even when the file is already loaded.  It is called before the file is loaded, and dies to reject it.  $checked_file is the package that the compile check script is using, whose loading led to the require.  It is undef for a require outside those uses, such as one in an on_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.  This hook is experimental.  perlc implements it by overriding CORE::GLOBAL::require before any plugin is loaded, and only when a plugin uses it, so that otherwise the repository's code loads as usual.  While it is overridden, an error from a failed require names perlc's override as where the require happened, and a module calling caller at file level sees one more frame.  perlc fails if something else, such as a debugger or a profiler, has already overridden CORE::GLOBAL::require.
 
-A plugin uses the runtime hooks that its class implements: on_setup, on_namespace_start, on_preprocess_use, on_postprocess_use and on_require.  A plugin that uses one only in some configurations, such as on_require, can override runtime_hooks to return the ones it uses, as App::perlc::Plugin's version returns every runtime hook the class implements.
+A plugin uses the runtime hooks that its class implements: on_setup, on_namespace_start, on_preprocess_use, on_require and on_postprocess_use.  A plugin that uses one only in some configurations, such as on_require, can override runtime_hooks to return the ones it uses, as App::perlc::Plugin's version returns every runtime hook the class implements.
 
 The on_filter and on_sort hooks are called while perlc builds the compile check script.  The others are called by the script itself, in the process that compile checks the repository, which does not load perlc's own dependencies, such as Moose.  A plugin implementing any of them is written into the script as it was configured, with Data::Dump, so its state must be plain data.  Anything a plugin loads, such as a module it uses, is loaded into that process too, before the repository's modules.  A plugin whose configuration leads to something that should not be saved, such as the output of a command, should store only the configuration and work out the rest in on_setup, as the script is written to the shared temporary directory.
 
