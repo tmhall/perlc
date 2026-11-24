@@ -23,18 +23,13 @@ as it loads and to add a stack trace to warnings.
 
 ## What one process can miss
 
-perlc loads every module in one process, so a module that uses `Some::Util`
-without a `use` line of its own passes when another module has already loaded
-`Some::Util`. Checking each file in its own process, as `Test::Compile` does,
-can catch that.
-
-In a large, interdependent code base it rarely does. A file checked on its own
-still loads its whole dependency chain, and when packages have grown to depend
-on each other, that chain almost always loads `Some::Util` anyway. Then the
-per-file check misses it too, and so does any service that uses the module.
-What's left is a module whose own dependencies don't load what it needs,
-loaded first by something small such as a script. perlc gives that up for
-speed: 30 minutes become seconds.
+Because perlc loads every module in one process, a module missing a `use` line
+still passes when another module has already loaded what it needs.
+`Test::Compile` checks each file in its own process and can catch that, but in
+an interdependent code base it rarely does, since each file's own dependencies
+usually load the missing module anyway. In exchange, perlc checks the whole
+code base in seconds rather than 30 minutes, fast enough to run after every
+edit.
 
 ## Install
 
