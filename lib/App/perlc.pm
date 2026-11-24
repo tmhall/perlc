@@ -618,7 +618,7 @@ __END__
 
 =head1 NAME
 
-App::perlc - Compile check a whole Perl repository in one pass
+App::perlc - Compile check a whole Perl repository with a single perl -c
 
 =head1 SYNOPSIS
 

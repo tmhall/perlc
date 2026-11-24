@@ -34,7 +34,7 @@ __END__
 
 =head1 NAME
 
-perlc - Compile check a whole Perl repository in one go
+perlc - Compile check a whole Perl repository with a single perl -c
 
 =head1 SYNOPSIS
 
@@ -48,6 +48,8 @@ perlc - Compile check a whole Perl repository in one go
 Lazily loading modules saves memory and startup time, but it also means a service can start with syntax or strictures errors that are only discovered at runtime.
 
 Compile checking each package on its own finds them, but loads much of the code base all over again for every package.  perlc instead builds a single startup file that uses every module in the repository, and runs C<perl -wc> on it, so the repository is checked in one pass.
+
+The name is C<perl -c>: perlc does what C<perl -c> does, for every module in the repository at once.
 
 From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.
 
