@@ -21,6 +21,16 @@ Tools such as `use_ok` didn't make it easy to trace where a syntax error or
 warning came from. perlc keeps that simple, with options to show each package
 as it loads and to add a stack trace to warnings.
 
+## What one process can miss
+
+Because perlc loads every module in one process, a module missing a `use` line
+still passes when another module has already loaded what it needs.
+`Test::Compile` checks each file in its own process and can catch that, but in
+an interdependent code base it rarely does, since each file's own dependencies
+usually load the missing module anyway. In exchange, perlc checks the whole
+code base in seconds rather than 30 minutes, fast enough to run after every
+edit.
+
 ## Install
 
 ```bash
