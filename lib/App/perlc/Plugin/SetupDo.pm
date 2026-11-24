@@ -9,7 +9,7 @@ use App::perlc::Runtime;
 
 use parent 'App::perlc::Plugin';
 
-# Each config a Perl file, done as test script starts, before any package
+# Each config a Perl file, done as generated script starts, before any package
 # used.  Relative to lib dir: a bare do searches @INC, not cwd.
 
 sub on_runtime_setup {

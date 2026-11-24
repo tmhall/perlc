@@ -432,7 +432,7 @@ subtest subsumes => sub {
     }
 };
 
-# Generated test script loads it, so it must not bring in perlc's Moose
+# Generated generated script loads it, so it must not bring in perlc's Moose
 subtest 'loads without Moose' => sub {
     plan 1;
 

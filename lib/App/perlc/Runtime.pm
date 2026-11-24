@@ -12,7 +12,7 @@ use App::perlc::RelativeFile;
 use App::perlc::Util qw(perl_pkg_to_file);
 
 # Checked process's side of perlc, without App::perlc: the lib dir the build
-# sets, and the test script's hooks
+# sets, and the generated script's hooks
 #
 #     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, hooks => \@hooks, plugins => \@plugins );
 #     $perlc->on_runtime_setup;
@@ -20,8 +20,8 @@ use App::perlc::Util qw(perl_pkg_to_file);
 my $lib_path;
 
 # Hooks the checked process calls; plugins listing one are written into the
-# test script.  on_runtime_require called by the require override, installed
-# only when a plugin lists it.
+# generated script.  on_runtime_require called by the require override,
+# installed only when a plugin lists it.
 sub RUNTIME_HOOKS {
     return qw(
         on_runtime_setup
@@ -32,7 +32,8 @@ sub RUNTIME_HOOKS {
     );
 }
 
-# Absolute, so the same dir whatever the cwd, in messages and the test script
+# Absolute, so the same dir whatever the cwd, in messages and the generated
+# script
 sub set_lib_path {
     my ( $class, $given_lib_path ) = @_;
 
@@ -115,7 +116,7 @@ sub on_runtime_namespace_start {
     return;
 }
 
-# Package found here: relative_file_at_line must be called from test script
+# Package found here: relative_file_at_line must be called from generated script
 sub on_runtime_preprocess_use {
     my $self = shift;
 
@@ -144,7 +145,8 @@ sub on_runtime_require {
     return;
 }
 
-# Package on_runtime_preprocess_use found; uses in the test script never nest
+# Package on_runtime_preprocess_use found; uses in the generated script never
+# nest
 sub on_runtime_postprocess_use {
     my $self = shift;
 
@@ -168,7 +170,7 @@ sub dispatch_hook {
     return;
 }
 
-# Package used at calling line of test script
+# Package used at calling line of generated script
 sub relative_file_at_line {
     my $self = shift;
 

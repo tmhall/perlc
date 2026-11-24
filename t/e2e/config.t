@@ -113,7 +113,7 @@ subtest 'custom config options' => sub {
     $result = run_perlc( qw(config list), '--lib', $lib_dir );
     is( $result->{stdout}, "--no-soap  # Skip the Soap modules\n    --ignore Soap::\n", 'listed with its options indented' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--no-soap', '--test-script', '--name', "config_$$" );
+    $result = run_perlc( '--lib', $lib_dir, '--no-soap', '--script-only', '--script-id', "config_$$" );
     is( $result->{exit}, 0, 'the custom option is accepted' ) or diag $result->{stderr};
 
     chomp( my $script_path = $result->{stdout} );
@@ -241,7 +241,7 @@ subtest 'namespaces' => sub {
 
     my $lib_dir = make_lib_dir( \%files );
 
-    my $result = run_test_script($lib_dir);
+    my $result = run_script_only($lib_dir);
     is( $result->{exit},   0, 'a .perlcrc without namespaces still loads' ) or diag $result->{stderr};
     is( $result->{stderr}, out_of_date( $lib_dir, 'it saves no namespaces' ), 'and is out of date, saying how to update it' );
 
@@ -253,13 +253,13 @@ subtest 'namespaces' => sub {
     is( $result->{stderr},                       '', 'without the warning, as it saves them' );
     is( $lib_dir->child('.perlcrc')->slurp_utf8, "$HEADER---\n$NAMESPACES", 'saves the namespaces observed' );
 
-    $result = run_test_script($lib_dir);
+    $result = run_script_only($lib_dir);
     is( $result->{stderr}, '', 'no warning once they match' );
 
     $lib_dir->child( 'New', 'Thing.pm' )->touchpath->spew_utf8("package New::Thing;\n1;\n");
     $lib_dir->child('Legacy')->remove_tree;
 
-    $result = run_test_script($lib_dir);
+    $result = run_script_only($lib_dir);
     is( $result->{stderr},
         out_of_date(
             $lib_dir,
@@ -271,7 +271,7 @@ subtest 'namespaces' => sub {
     $lib_dir->child( 'Foo', 'Bar.pm' )->touchpath->spew_utf8("package Foo::Bar;\n1;\n");
 
     my $stderr_before = $result->{stderr};
-    $result = run_test_script($lib_dir);
+    $result = run_script_only($lib_dir);
     is( $result->{stderr}, $stderr_before, 'a module within a namespace saved changes nothing' );
 
     $result = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
@@ -285,7 +285,7 @@ subtest 'namespaces' => sub {
     my $no_perlcrc = temp_dir('no_perlcrc');
     $no_perlcrc->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
 
-    $result = run_test_script($no_perlcrc);
+    $result = run_script_only($no_perlcrc);
     is( $result->{exit},   0,  'a lib directory without a .perlcrc' ) or diag $result->{stderr};
     is( $result->{stderr}, '', 'has nothing saved to be out of date' );
 };
@@ -323,11 +323,11 @@ sub out_of_date {
     return "The .perlcrc in $lib_dir is out of date, as $reason.\n" . "Run perlc config add --lib $lib_dir to update it.\n\n";
 }
 
-# run_perlc on $lib_dir up to building the test script, which is removed
-sub run_test_script {
+# run_perlc on $lib_dir up to building the generated script, which is removed
+sub run_script_only {
     my $lib_dir = shift;
 
-    my $result = run_perlc( '--lib', $lib_dir, '--test-script', '--name', "config_$$" );
+    my $result = run_perlc( '--lib', $lib_dir, '--script-only', '--script-id', "config_$$" );
 
     chomp( my $script_path = $result->{stdout} );
     Path::Tiny::path($script_path)->remove if length $script_path;

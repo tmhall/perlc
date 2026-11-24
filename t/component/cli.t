@@ -20,18 +20,18 @@ subtest 'parses options and aliases' => sub {
         qw(
             --ignore Foo:: -i Bar.pm
             --isolated-namespace QA::
-            --name branch
+            --script-id branch
             --lib /lib
-            --test-script
+            --script-only
             --warn-with-stack-trace
         )
     );
 
     is( $cli->ignore,             [qw(Foo:: Bar.pm)], '--ignore and -i' );
     is( $cli->isolated_namespace, ['QA::'],           '--isolated-namespace' );
-    is( $cli->name,               'branch',           '--name' );
+    is( $cli->script_id,          'branch',           '--script-id' );
     is( $cli->lib_dir,            '/lib',             '--lib' );
-    ok( $cli->test_script,           '--test-script' );
+    ok( $cli->script_only,           '--script-only' );
     ok( $cli->warn_with_stack_trace, '--warn-with-stack-trace' );
 };
 
@@ -47,31 +47,31 @@ subtest 'unknown options pass through to extra_argv' => sub {
 subtest 'specified_savable_attributes' => sub {
     plan 1;
 
-    my @names = map { $_->name } cli(qw(--ignore Foo:: --verbose --name x))->specified_savable_attributes;
+    my @names = map { $_->name } cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_attributes;
 
-    is( \@names, [qw(ignore name)], 'only the given savable options, by name' );
+    is( \@names, [qw(ignore script_id)], 'only the given savable options, by name' );
 };
 
 subtest merge_cli => sub {
     plan 2;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --name first)) );
-    $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --name second)) );
+    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --script-id second)) );
 
-    is( $base->ignore, [qw(A:: B:: C::)], 'arrays append, skipping values already present' );
-    is( $base->name,   'second',          'a later scalar replaces' );
+    is( $base->ignore,    [qw(A:: B:: C::)], 'arrays append, skipping values already present' );
+    is( $base->script_id, 'second',          'a later scalar replaces' );
 };
 
 subtest remove_cli => sub {
     plan 2;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --name first)) );
-    $base->remove_cli( cli(qw(--ignore A:: --name first)) );
+    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->remove_cli( cli(qw(--ignore A:: --script-id first)) );
 
     is( $base->ignore, ['B::'], 'only the given array value is removed' );
-    ok( !defined $base->name, 'the scalar is cleared' );
+    ok( !defined $base->script_id, 'the scalar is cleared' );
 };
 
 subtest 'TO_HASH and FROM_HASH round trip' => sub {
@@ -106,14 +106,14 @@ END_OF_FORMAT
 
 subtest 'the help flag is taken from argv, without exiting' => sub {
     my @cases = (
-        { argv => ['--help'],                         help => 1, name   => '--help' },
-        { argv => ['-?'],                             help => 1, name   => '-?' },
-        { argv => ['-h'],                             help => 1, name   => '-h' },
-        { argv => ['--usage'],                        help => 1, name   => '--usage' },
-        { argv => [qw(--ignore A:: --help --name x)], help => 1, ignore => ['A::'],         name => 'alongside other options' },
-        { argv => [qw(--ignore A::)],                 help => 0, ignore => ['A::'],         name => 'not given' },
-        { argv => [qw(-- --help)],          help => 0, extra_argv       => [qw(-- --help)], name => 'after the -- terminator' },
-        { argv => ['--description=--help'], help => 0, description      => '--help',        name => 'as an attached value' },
+        { argv => ['--help'],                              help => 1, name   => '--help' },
+        { argv => ['-?'],                                  help => 1, name   => '-?' },
+        { argv => ['-h'],                                  help => 1, name   => '-h' },
+        { argv => ['--usage'],                             help => 1, name   => '--usage' },
+        { argv => [qw(--ignore A:: --help --script-id x)], help => 1, ignore => ['A::'], name => 'alongside other options' },
+        { argv => [qw(--ignore A::)],                      help => 0, ignore => ['A::'], name => 'not given' },
+        { argv => [qw(-- --help)],          help => 0, extra_argv  => [qw(-- --help)],   name => 'after the -- terminator' },
+        { argv => ['--description=--help'], help => 0, description => '--help',          name => 'as an attached value' },
     );
 
     plan scalar @cases + 1;

@@ -17,17 +17,17 @@ exit;
 
 sub main {
     my $perlc_builder = App::perlc->initialize( argv => [@ARGV] );
-    my $test_script   = $perlc_builder->build_test_script();
+    my $script        = $perlc_builder->build_script();
 
-    if ( $perlc_builder->cli_final->test_script ) {
-        print $test_script->absolute, "\n";
+    if ( $perlc_builder->cli_final->script_only ) {
+        print $script->absolute, "\n";
         return;
     }
 
-    chdir $test_script->parent;
+    chdir $script->parent;
 
     # Perl running perlc, which has App::perlc and its dependencies
-    exec $^X, '-wc', $test_script->basename;
+    exec $^X, '-wc', $script->basename;
 }
 
 __END__
@@ -98,7 +98,7 @@ Specific key/value pairs to set in the %ENV hash to result on a configuration ch
 
 Values must be strings, numbers, or null.  A null value deletes the key from %ENV.
 
-The overrides are applied in the generated test script before any package is used, so they also apply when running it by hand from --test-script.
+The overrides are applied in the generated script before any package is used, so they also apply when running it by hand from --script-only.
 
 =item --fake-missing-cpan E<lt>Package::NameE<gt>
 
@@ -112,7 +112,7 @@ Can be given multiple times, once for each module to fake.
 
     --fake-missing-cpan Some::New::Module --fake-missing-cpan Other::New::Module
 
-The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated test script before any package is used, so it also applies when running it by hand from --test-script.
+The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated script before any package is used, so it also applies when running it by hand from --script-only.
 
 =item --fake-missing-cpan-quiet
 
@@ -148,7 +148,7 @@ The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA 
 
 =item --isolated-namespace-require
 
-Experimental.  With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the compile check script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
+Experimental.  With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the generated script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
 
     --isolated-namespace QA:: --isolated-namespace Billing:: --isolated-namespace-require
 
@@ -162,21 +162,25 @@ The lib directory to compile check.
 
 When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
 
-=item --name E<lt>Name for the generated scriptE<gt>
-
-Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
-
-Defaults to the git checkout's directory and branch name, or a random name outside of git.
-
 =item --plugin E<lt>Module=Optional String ConfigurationE<gt>
 
-Add a plugin to the compile check script: a subclass of App::perlc::Plugin, which can filter and order the packages used, and run code as the script starts and around each package it uses.  Everything after the first "=" is passed to the plugin as one string of configuration.  Can be given multiple times, including for the same plugin, whose configuration then accumulates.
+Add a plugin to the generated script: a subclass of App::perlc::Plugin, which can filter and order the packages used, and run code as the script starts and around each package it uses.  Everything after the first "=" is passed to the plugin as one string of configuration.  Can be given multiple times, including for the same plugin, whose configuration then accumulates.
 
     --plugin My::Plugin::SetEnv=TZ=UTC
 
 The plugin is loaded with the lib directory in @INC, so it can live in the repository being checked.  See L<App::perlc::Plugin> for how to write one.
 
 Many of perlc's own options, such as --ignore and --isolated-namespace, are plugins too.
+
+=item --script-id E<lt>idE<gt>
+
+Name the generated script perlc_E<lt>idE<gt>.pl, in the system's temp directory, to tell it apart from the scripts of other runs.  It may only contain letters, numbers, underscores, dashes, and dots.
+
+Defaults to the git checkout's directory and branch name, or a random name outside of git.
+
+=item --script-only
+
+Write the generated script and print its full path, without running the compile check, so the script can be found and run or debugged by hand, such as with perl -d.
 
 =item --setup-do E<lt>fileE<gt>
 
@@ -200,13 +204,7 @@ The code is run as a file would be with do: in package main, without strict or w
 
 The command is run by the shell from the lib directory, so relative paths are relative to the lib directory regardless of the CWD.  Its STDERR is passed through, and a non-zero exit status, or code that dies, stops the compile check.
 
-The command runs only when the generated test script starts, not when perlc builds it, so its output is never written into the script, and running the script by hand from --test-script picks up the current output.
-
-=item --test-script
-
-Print the fully qualified path of the generated test script.
-
-The compile check is not run, so the script can be run or debugged by hand, such as with perl -d.
+The command runs only when the generated script starts, not when perlc builds it, so its output is never written into the script, and running the script by hand from --script-only picks up the current output.
 
 =item --verbose -v
 
@@ -256,7 +254,7 @@ Save the given options as defaults for the lib directory.
 
 For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
 
-When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --name on the command line wins over a saved one.
+When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --script-id on the command line wins over a saved one.
 
 The options are validated before they are saved, such as an --ignore needing to match something.
 
@@ -307,7 +305,7 @@ The description of the custom option, which is shown by perlc config list and --
 
 =item C<0>
 
-The lib directory compiled, or perlc config, --test-script, --help or --man did what it was asked without running the compile check.
+The lib directory compiled, or perlc config, --script-only, --help or --man did what it was asked without running the compile check.
 
 =item C<2>
 

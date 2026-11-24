@@ -8,9 +8,9 @@ use App::perlc::Util qw(cmd_output);
 
 use parent 'App::perlc::Plugin';
 
-# Each config a shell command printing Perl code.  Code evals as test script
-# starts, before any package used.  Command runs from lib dir, only then, never
-# at build: checking the code would mean running it twice.
+# Each config a shell command printing Perl code.  Code evals as generated
+# script starts, before any package used.  Command runs from lib dir, only then,
+# never at build: checking the code would mean running it twice.
 
 sub on_runtime_setup {
     my $self = shift;

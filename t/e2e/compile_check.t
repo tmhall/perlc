@@ -89,11 +89,11 @@ subtest '--ignore rejects paths outside the lib directory' => sub {
     }
 };
 
-subtest '--test-script builds the script without running it' => sub {
+subtest '--script-only builds the script without running it' => sub {
     plan 4;
 
     my $lib_dir = make_lib_dir( \%clean );
-    my $result  = run_perlc( '--lib', $lib_dir, '--test-script', '--name', "e2e_$$" );
+    my $result  = run_perlc( '--lib', $lib_dir, '--script-only', '--script-id', "e2e_$$" );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 
@@ -101,7 +101,7 @@ subtest '--test-script builds the script without running it' => sub {
     my $script = path($script_path);
 
     ok( $script->is_file, 'prints the path of the script' );
-    like( $script->basename, qr/\Aperlc_e2e_$$\.pl\z/, 'named by --name' );
+    like( $script->basename, qr/\Aperlc_e2e_$$\.pl\z/, 'named by --script-id' );
 
     my @used = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
 
@@ -122,7 +122,7 @@ subtest 'symlinked dirs are compile checked, stopping at a loop' => sub {
     symlink $outside, $lib_dir->child('Linked')      or die "Unable to link Linked: $!";
     symlink '..',     $lib_dir->child( 'Foo', 'Up' ) or die "Unable to link Foo/Up: $!";
 
-    my $result = run_perlc( '--lib', $lib_dir, '--test-script' );
+    my $result = run_perlc( '--lib', $lib_dir, '--script-only' );
 
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 

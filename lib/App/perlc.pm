@@ -79,13 +79,13 @@ has 'tempdir_path' => (
     default => sub { Path::Tiny->tempfile()->parent },
 );
 
-has 'test_script_path' => (
+has 'script_path' => (
     is      => 'rw',
     lazy    => 1,
     default => sub { path($0) },
 );
 
-has 'test_script_fh' => (
+has 'script_fh' => (
     is      => 'rw',
     default => undef,
 );
@@ -106,7 +106,7 @@ sub lib_path {
     return $lib_path;
 }
 
-sub build_test_script {
+sub build_script {
     my $self = shift;
 
     $self->purge_old_generated_perlc_scripts;
@@ -131,7 +131,7 @@ sub build_test_script {
     my $runtime_hooks_dump   = pp( \@runtime_hooks )   =~ s/\n/\n        /gr;
     my $runtime_plugins_dump = pp( \@runtime_plugins ) =~ s/\n/\n        /gr;
 
-    my $fh = $self->open_test_script;
+    my $fh = $self->open_script;
 
     $fh->print(<<"END_OF_HEADER");
 #!/usr/bin/env perl
@@ -163,7 +163,7 @@ END_OF_HEADER
         for my $namespace ( $relative_file->namespaces ) {
             next if $is_seen_namespace{ $namespace->pkg }++;
 
-            # Spaces align namespace with packages after it in test script
+            # Spaces align namespace with packages after it in generated script
             $fh->print(qq{BEGIN { \$perlc->on_runtime_namespace_start(       @{[ pp( $namespace->pkg ) ]}); }\n});
         }
 
@@ -177,17 +177,17 @@ END_OF_HEADER
         );
     }
 
-    return $self->test_script_path;
+    return $self->script_path;
 }
 
 sub purge_old_generated_perlc_scripts {
     my $self = shift;
 
-    # Test scripts over 6 hours old
+    # Generated scripts over 6 hours old
     my @old_scripts = grep { .25 < -M } $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z});
 
     for my $old_script (@old_scripts) {
-        unlink $old_script or warn "Leaving the old test script $old_script, as it could not be deleted: $!.\n\n";
+        unlink $old_script or warn "Leaving the old generated script $old_script, as it could not be deleted: $!.\n\n";
     }
 
     return;
@@ -501,19 +501,19 @@ sub process_plugin {
     return $plugin;
 }
 
-sub determine_script_suffix {
+sub determine_script_id {
     my $self = shift;
 
-    if ( defined( my $name = $self->cli_final->name ) ) {
+    if ( defined( my $script_id = $self->cli_final->script_id ) ) {
         # Part of a filename in shared tempdir: one plain component
-        if ( $name !~ /\A[\w.-]+\z/ ) {
+        if ( $script_id !~ /\A[\w.-]+\z/ ) {
             pod2usage(
-                -msg     => "--name $name may only contain letters, numbers, underscores, dashes, and dots.",
+                -msg     => "--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots.",
                 -verbose => 0,
             );
         }
 
-        return $name;
+        return $script_id;
     }
 
     my $git_root = $self->lib_path->parent;
@@ -534,23 +534,23 @@ sub determine_script_suffix {
     return "${dir_name}_$branch";
 }
 
-sub open_test_script {
+sub open_script {
     my $self = shift;
 
     # Why named script couldn't be opened, if so
     my $unopened;
 
-    if ( my $suffix = $self->determine_script_suffix ) {
-        my $test_script = $self->tempdir_path->child("perlc_${suffix}.pl");
+    if ( my $script_id = $self->determine_script_id ) {
+        my $script = $self->tempdir_path->child("perlc_${script_id}.pl");
 
-        if ( open my $fh, '>', $test_script ) {
-            $self->test_script_path($test_script);
-            $self->test_script_fh($fh);
+        if ( open my $fh, '>', $script ) {
+            $self->script_path($script);
+            $self->script_fh($fh);
             return $fh;
         }
 
         # As when another user on the same box owns it
-        $unopened = "$test_script could not be opened: $!";
+        $unopened = "$script could not be opened: $!";
     }
 
     my $script_name = $self->tempdir_path->tempfile(
@@ -559,12 +559,12 @@ sub open_test_script {
         UNLINK   => 0,
     );
 
-    warn "Writing the test script to $script_name, as $unopened.\n\n" if $unopened;
+    warn "Writing the generated script to $script_name, as $unopened.\n\n" if $unopened;
 
-    $self->test_script_path($script_name);
-    $self->test_script_fh( $script_name->openw );
+    $self->script_path($script_name);
+    $self->script_fh( $script_name->openw );
 
-    return $self->test_script_fh;
+    return $self->script_fh;
 }
 
 sub perlc_lib_dir {

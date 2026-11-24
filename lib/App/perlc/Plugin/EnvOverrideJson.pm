@@ -9,7 +9,8 @@ use App::perlc::Util qw(lazy_pod2usage);
 
 use parent 'App::perlc::Plugin';
 
-# Validate each json hash as added, so a bad option fails before test script built
+# Validate each json hash as added, so a bad option fails before generated
+# script built
 sub add_config {
     my ( $self, $json ) = @_;
 

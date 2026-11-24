@@ -36,7 +36,8 @@ sub quiet {
     return $self->{quiet};
 }
 
-# Validate each package as added, so a bad option fails before test script built
+# Validate each package as added, so a bad option fails before generated script
+# built
 sub add_config {
     my ( $self, $pkg ) = @_;
 

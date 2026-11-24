@@ -76,7 +76,7 @@ END_OF_PM
     }
 };
 
-subtest '--setup-eval-cmd output stays out of the test script' => sub {
+subtest '--setup-eval-cmd output stays out of the generated script' => sub {
     plan 3;
 
     my $lib_dir = make_lib_dir(
@@ -98,7 +98,7 @@ END_OF_PM
     my $result = run_perlc( '--lib', $lib_dir, @cmd_option );
     is( $result->{exit}, 0, 'applies the output' ) or diag $result->{stderr};
 
-    $result = run_perlc( '--lib', $lib_dir, @cmd_option, '--test-script', '--name', "e2e_setup_eval_$$" );
+    $result = run_perlc( '--lib', $lib_dir, @cmd_option, '--script-only', '--script-id', "e2e_setup_eval_$$" );
     is( $result->{exit}, 0, 'builds the script' ) or diag $result->{stderr};
 
     chomp( my $script_path = $result->{stdout} );

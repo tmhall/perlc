@@ -16,7 +16,8 @@ sub instance {
     return $instance;
 }
 
-# Make $plugin the instance, as the test script does with those the build stored
+# Make $plugin the instance, as the generated script does with those the build
+# stored
 sub set_instance {
     my ( $class, $plugin ) = @_;
 
@@ -139,7 +140,7 @@ The hooks are given App::perlc::RelativeFile objects, each for a package or a na
 
 =head2 Build hooks
 
-These are called by perlc while it builds the compile check script, so they decide what the script uses and in what order.
+These are called by perlc while it builds the generated script, so they decide what the script uses and in what order.
 
 =over 4
 
@@ -159,7 +160,7 @@ The on_build_sort hooks are called by L</build_sort_priority>, highest first, an
 
 =head2 Runtime hooks
 
-These are called by the compile check script itself, in the process that compile checks the repository, in this order:
+These are called by the generated script itself, in the process that compile checks the repository, in this order:
 
 =over 4
 
@@ -189,9 +190,9 @@ Called after each package is used.
 
 =back
 
-=head2 Plugins in the compile check script
+=head2 Plugins in the generated script
 
-A plugin using any runtime hook is written into the compile check script as it was configured, with Data::Dump, and runs there without perlc or perlc's own dependencies.  So:
+A plugin using any runtime hook is written into the generated script as it was configured, with Data::Dump, and runs there without perlc or perlc's own dependencies.  So:
 
 =over 4
 
@@ -221,7 +222,7 @@ Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPE
 
 Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.
 
-Override it to parse and validate the configuration, so that a bad value fails before the compile check script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::add_config( $configuration )> to store it.
+Override it to parse and validate the configuration, so that a bad value fails before the generated script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::add_config( $configuration )> to store it.
 
 =item config
 
