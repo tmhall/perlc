@@ -121,7 +121,7 @@ sub on_preprocess_use {
 
     my $relative_file = $self->relative_file_at_line();
 
-    # Until on_postprocess_use, for on_require
+    # Until on_postprocess_use, for it and on_require
     $self->{checked_file} = $relative_file;
 
     $self->dispatch_hook( 'on_preprocess_use', $relative_file );
@@ -129,16 +129,15 @@ sub on_preprocess_use {
     return;
 }
 
+# Package on_preprocess_use found; uses in the test script never nest
 sub on_postprocess_use {
     my $self = shift;
 
-    my $relative_file = $self->relative_file_at_line();
+    my $relative_file = delete $self->{checked_file};
 
     die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
 
     $self->dispatch_hook( 'on_postprocess_use', $relative_file );
-
-    delete $self->{checked_file};
 
     return;
 }
