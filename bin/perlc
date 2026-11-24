@@ -110,6 +110,12 @@ Can be given multiple times, once for each module to fake.
 
 The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated test script before any package is used, so it also applies when running it by hand from --test-script.
 
+=item --fake-missing-cpan-quiet
+
+Silence the warnings that are output whenever a package faked by --fake-missing-cpan is used.  As it only changes what is displayed, it cannot be saved in the .perlcrc.
+
+    --fake-missing-cpan Some::New::Module --fake-missing-cpan-quiet
+
 =item --ignore -i E<lt>file, dir, package or namespaceE<gt>
 
 Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
@@ -171,12 +177,6 @@ A plugin uses the runtime hooks that its class implements: on_setup, on_namespac
 The on_filter and on_sort hooks are called while perlc builds the compile check script.  The others are called by the script itself, in the process that compile checks the repository, which does not load perlc's own dependencies, such as Moose.  A plugin implementing any of them is written into the script as it was configured, with Data::Dump, so its state must be plain data.  Anything a plugin loads, such as a module it uses, is loaded into that process too, before the repository's modules.  A plugin whose configuration leads to something that should not be saved, such as the output of a command, should store only the configuration and work out the rest in on_setup, as the script is written to the shared temporary directory.
 
 The plugin architecture is also how many of the hardcoded features in perlc are implemented.
-
-=item --quiet-fake-missing-cpan
-
-Silence the warnings that are output whenever a package faked by --fake-missing-cpan is used.  As it only changes what is displayed, it cannot be saved in the .perlcrc.
-
-    --fake-missing-cpan Some::New::Module --quiet-fake-missing-cpan
 
 =item --lib E<lt>directoryE<gt>
 
