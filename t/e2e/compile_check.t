@@ -176,7 +176,7 @@ subtest '--fake-missing-cpan' => sub {
     is( $result->{exit}, 0, 'passes with it' ) or diag $result->{stderr};
     like( $result->{stderr}, qr/Ignoring use of Not::Installed::Yet/, 'warns of the fake' );
 
-    $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'Not::Installed::Yet', '--quiet-fake-missing-cpan' );
+    $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'Not::Installed::Yet', '--fake-missing-cpan-quiet' );
     is( $result->{exit}, 0, 'passes quietly' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/Ignoring use/, 'without the warning' );
 

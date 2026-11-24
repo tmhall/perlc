@@ -72,6 +72,20 @@ has 'fake_missing_cpan' => (
     documentation => 'Fake a missing CPAN package, warning whenever it is used.',
 );
 
+# Option with plugin_attribute: named as option with same plugin_module, plus
+# suffix for setting, so sorts beside it in --help and says what it configures.
+# Only changes display, so not savable
+has 'fake_missing_cpan_quiet' => (
+    is               => 'ro',
+    isa              => 'Bool',
+    default          => 0,
+    traits           => [qw(Getopt Plugin)],
+    plugin_module    => 'App::perlc::Plugin::FakeMissingCpan',
+    plugin_attribute => 'quiet',
+    cmd_flag         => 'fake-missing-cpan-quiet',
+    documentation    => 'Silence the warnings when a faked CPAN package is used.',
+);
+
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
@@ -126,18 +140,6 @@ has 'plugin' => (
     default       => sub { [] },
     traits        => [qw(Getopt Savable)],
     documentation => 'Add a Plugin to the compile check script, as Module=Optional String Configuration.',
-);
-
-# Only changes the display, so not savable
-has 'quiet_fake_missing_cpan' => (
-    is               => 'ro',
-    isa              => 'Bool',
-    default          => 0,
-    traits           => [qw(Getopt Plugin)],
-    plugin_module    => 'App::perlc::Plugin::FakeMissingCpan',
-    plugin_attribute => 'quiet',
-    cmd_flag         => 'quiet-fake-missing-cpan',
-    documentation    => 'Silence the warnings when a faked CPAN package is used.',
 );
 
 has 'setup_do' => (
