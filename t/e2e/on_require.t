@@ -29,9 +29,9 @@ use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
 sub on_require {
-    my ( $self, $relative_file, $checked_file ) = @_;
-    my $checked_pkg = $checked_file ? $checked_file->pkg : 'nothing';
-    print STDERR "on_require @{[ $relative_file->pkg ]} while checking $checked_pkg\n";
+    my ( $self, $file_being_checked, $required_file ) = @_;
+    my $pkg_being_checked = $file_being_checked ? $file_being_checked->pkg : 'nothing';
+    print STDERR "on_require @{[ $required_file->pkg ]} while checking $pkg_being_checked\n";
 }
 1;
 END_OF_PM

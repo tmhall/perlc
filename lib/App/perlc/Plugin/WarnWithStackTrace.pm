@@ -9,7 +9,7 @@ use parent 'App::perlc::Plugin';
 
 # Stack trace on each warning, to track down its source
 sub on_preprocess_use {
-    my ( $self, $relative_file ) = @_;
+    my ( $self, $file_being_checked ) = @_;
 
     # Full override.  Not local
     $SIG{__WARN__} = sub {    ## no critic (RequireLocalizedPunctuationVars)

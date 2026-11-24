@@ -21,15 +21,21 @@ use App::perlc::Runtime;
 #   on_filter( $relative_file )            True to use the package
 #   on_sort( $relative_file_a, $relative_file_b )
 #                                          Compare two packages, to order them
-#   on_namespace_start( $relative_file )   Before the first package in the
+#   on_namespace_start( $namespace )       Before the first package in the
 #                                          namespace, or beneath it, is used
-#   on_preprocess_use( $relative_file )    Before the package is used
-#   on_require( $relative_file, $checked_file )
+#   on_preprocess_use( $file_being_checked )
+#                                          Before the package is used
+#   on_require( $file_being_checked, $required_file )
 #                                          Before a .pm file of the lib dir
 #                                          is required; die to reject it
-#   on_postprocess_use( $relative_file )   After the package is used
+#   on_postprocess_use( $file_being_checked )
+#                                          After the package is used
 #
-# $relative_file: an App::perlc::RelativeFile for the namespace or used package.
+# Each an App::perlc::RelativeFile:
+#   $relative_file       a package found in the lib dir
+#   $namespace           a namespace with a package used
+#   $file_being_checked  the package the test script is using
+#   $required_file       the .pm file being required
 #
 # on_filter: once per package while test script built, used only if every plugin
 # returns true.
@@ -43,9 +49,9 @@ use App::perlc::Runtime;
 # packages need come next: on_sort may mix those of different namespaces.
 #
 # on_require: experimental.  Each require of the lib dir's .pm files, by any
-# code, even one already loaded.  $checked_file: package the test script is
-# using, undef outside its uses, such as during on_setup.  Only plugins listing
-# it in runtime_hooks make perlc override CORE::GLOBAL::require.
+# code, even one already loaded.  $file_being_checked undef outside the test
+# script's uses, such as during on_setup.  Only plugins listing it in
+# runtime_hooks make perlc override CORE::GLOBAL::require.
 
 # Singleton of each plugin class
 my %instance_for_class;

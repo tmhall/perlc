@@ -106,11 +106,11 @@ sub on_setup {
 }
 
 sub on_namespace_start {
-    my ( $self, $namespace ) = @_;
+    my ( $self, $namespace_pkg ) = @_;
 
-    my $relative_file = App::perlc::RelativeFile->new( pkg => $namespace );
+    my $namespace = App::perlc::RelativeFile->new( pkg => $namespace_pkg );
 
-    $self->dispatch_hook( 'on_namespace_start', $relative_file );
+    $self->dispatch_hook( 'on_namespace_start', $namespace );
 
     return;
 }
@@ -119,12 +119,12 @@ sub on_namespace_start {
 sub on_preprocess_use {
     my $self = shift;
 
-    my $relative_file = $self->relative_file_at_line();
+    my $file_being_checked = $self->relative_file_at_line();
 
     # Until on_postprocess_use, for it and on_require
-    $self->{checked_file} = $relative_file;
+    $self->{file_being_checked} = $file_being_checked;
 
-    $self->dispatch_hook( 'on_preprocess_use', $relative_file );
+    $self->dispatch_hook( 'on_preprocess_use', $file_being_checked );
 
     return;
 }
@@ -136,9 +136,9 @@ sub on_require {
     my ( $self, $file ) = @_;
 
     if ( $file =~ /\.pm\z/ && -f $self->lib_path . "/$file" ) {
-        my $relative_file = App::perlc::RelativeFile->new( file => $file );
+        my $required_file = App::perlc::RelativeFile->new( file => $file );
 
-        $self->dispatch_hook( 'on_require', $relative_file, $self->{checked_file} );
+        $self->dispatch_hook( 'on_require', $self->{file_being_checked}, $required_file );
     }
 
     return;
@@ -148,11 +148,11 @@ sub on_require {
 sub on_postprocess_use {
     my $self = shift;
 
-    my $relative_file = delete $self->{checked_file};
+    my $file_being_checked = delete $self->{file_being_checked};
 
-    die "Package not loaded @{[ $relative_file->pkg ]}\n" if !$INC{ $relative_file->file };
+    die "Package not loaded @{[ $file_being_checked->pkg ]}\n" if !$INC{ $file_being_checked->file };
 
-    $self->dispatch_hook( 'on_postprocess_use', $relative_file );
+    $self->dispatch_hook( 'on_postprocess_use', $file_being_checked );
 
     return;
 }

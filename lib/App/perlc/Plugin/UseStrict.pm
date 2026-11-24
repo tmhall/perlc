@@ -70,12 +70,12 @@ sub save_preloaded {
 }
 
 sub on_postprocess_use {
-    my ( $self, $relative_file ) = @_;
+    my ( $self, $file_being_checked ) = @_;
 
-    my $file = $relative_file->file;
+    my $file = $file_being_checked->file;
 
     if ( !$self->{has_strict}{ $INC{$file} } && !$self->{preloaded}{$file} ) {
-        print STDERR "        warning: no strict in @{[ $relative_file->pkg ]}\n";
+        print STDERR "        warning: no strict in @{[ $file_being_checked->pkg ]}\n";
     }
 
     return;
