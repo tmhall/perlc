@@ -121,12 +121,14 @@ sub build_test_script {
     }
 
     # Only those the checked process calls, as stored, so it runs without App::perlc
-    my @runtime_plugins = grep {
-        my $plugin = $_;
-        any { $plugin->can($_) } App::perlc::Runtime::RUNTIME_HOOKS();
-    } @{ $self->plugins };
+    my @runtime_plugins = grep { $_->runtime_hooks } @{ $self->plugins };
 
-    # Lined up beneath plugins =>
+    # Hooks they list, as their classes load only once Runtime has set some up
+    my %is_listed_hook = map  { $_ => 1 } map { $_->runtime_hooks } @runtime_plugins;
+    my @runtime_hooks  = grep { $is_listed_hook{$_} } App::perlc::Runtime::RUNTIME_HOOKS();
+
+    # Lined up beneath hooks => and plugins =>
+    my $runtime_hooks_dump   = pp( \@runtime_hooks )   =~ s/\n/\n        /gr;
     my $runtime_plugins_dump = pp( \@runtime_plugins ) =~ s/\n/\n        /gr;
 
     my $fh = $self->open_test_script;
@@ -147,6 +149,7 @@ my \$perlc;
 BEGIN {
     \$perlc = App::perlc::Runtime->new(
         lib_dir => @{[ pp( $self->lib_path->realpath->stringify ) ]},
+        hooks   => $runtime_hooks_dump,
         plugins => $runtime_plugins_dump,
     );
     \$perlc->on_setup();
