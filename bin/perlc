@@ -138,7 +138,7 @@ Compile the specified namespace after everything outside it, and throw an except
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
 
-The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  The error lists the packages already loaded, not the code that used them, and suggests rerunning with --isolated-namespace-require to see that code.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.
+The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  The error lists the packages already loaded, not the code that used them, and suggests rerunning with --isolated-namespace-require to see that code.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.  The experimental --isolated-namespace-require catches them.
 
 The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
 
