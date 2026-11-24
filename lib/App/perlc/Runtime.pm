@@ -121,6 +121,9 @@ sub on_preprocess_use {
 
     my $relative_file = $self->relative_file_at_line();
 
+    # Until on_postprocess_use, for on_require
+    $self->{checked_file} = $relative_file;
+
     $self->dispatch_hook( 'on_preprocess_use', $relative_file );
 
     return;
@@ -135,18 +138,21 @@ sub on_postprocess_use {
 
     $self->dispatch_hook( 'on_postprocess_use', $relative_file );
 
+    delete $self->{checked_file};
+
     return;
 }
 
 # Each require, from the override.  $file as given: Foo/Bar.pm, a version, any
-# path.  Only lib dir's .pm files are for plugins.
+# path.  Only lib dir's .pm files are for plugins, with the package the test
+# script is checking, undef outside its uses.
 sub on_require {
     my ( $self, $file ) = @_;
 
     if ( $file =~ /\.pm\z/ && -f $self->lib_path . "/$file" ) {
         my $relative_file = App::perlc::RelativeFile->new( file => $file );
 
-        $self->dispatch_hook( 'on_require', $relative_file );
+        $self->dispatch_hook( 'on_require', $relative_file, $self->{checked_file} );
     }
 
     return;

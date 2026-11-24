@@ -20,14 +20,19 @@ use Local::PerlcTest qw(
 );
 
 # Plugins in the lib dir, given with --plugin: Logger prints each package
-# on_require is given; Unlisted implements on_require but lists no hooks
+# on_require is given, and the package being checked; Unlisted implements
+# on_require but lists no hooks
 my %plugins = (
     'Logger.pm' => <<'END_OF_PM',
 package Logger;
 use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
-sub on_require { my ( $self, $relative_file ) = @_; print STDERR "on_require @{[ $relative_file->pkg ]}\n" }
+sub on_require {
+    my ( $self, $relative_file, $checked_file ) = @_;
+    my $checked_pkg = $checked_file ? $checked_file->pkg : 'nothing';
+    print STDERR "on_require @{[ $relative_file->pkg ]} while checking $checked_pkg\n";
+}
 1;
 END_OF_PM
     'Unlisted.pm' => <<'END_OF_PM',
@@ -44,24 +49,34 @@ END_OF_PM
 subtest 'on_require is given each require of a .pm file in the lib dir' => sub {
     plan 2;
 
-    # App loads Base through parent.pm, which the plugins loaded first
+    # App loads Base through parent.pm, which the plugins loaded first.  The
+    # setup file loads Base before any package is checked.
     my $lib_dir = make_lib_dir(
         {   %plugins,
-            'App.pm'  => "package App;\nuse strict;\nuse warnings;\nuse parent 'Base';\n1;\n",
-            'Base.pm' => "package Base;\nuse strict;\nuse warnings;\n1;\n",
+            'App.pm'   => "package App;\nuse strict;\nuse warnings;\nuse parent 'Base';\n1;\n",
+            'Base.pm'  => "package Base;\nuse strict;\nuse warnings;\n1;\n",
+            'setup.pl' => "require Base;\n1;\n",
         }
     );
 
-    my $result = run_perlc( '--lib', $lib_dir, '--plugin', 'Logger', '--ignore', 'Unlisted' );
+    my $result = run_perlc( '--lib', $lib_dir, '--plugin', 'Logger', '--ignore', 'Unlisted', '--setup-do', 'setup.pl' );
 
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
 
     my @on_require_lines = grep {/^on_require /} split /\n/, $result->{stderr};
 
-    # Base twice: by App's use parent, then by its own use, already loaded
-    my @expected_on_require_lines = ( 'on_require App', 'on_require Base', 'on_require Base', 'on_require Logger' );
+    # Base by the setup file, by App's use parent, then by its own use, each
+    # time already loaded
+    my @expected_on_require_lines = (
+        'on_require Base while checking nothing',
+        'on_require App while checking App',
+        'on_require Base while checking App',
+        'on_require Base while checking Base',
+        'on_require Logger while checking Logger',
+    );
 
-    is( \@on_require_lines, \@expected_on_require_lines, 'in load order, through parent.pm, never a module outside the lib dir' );
+    is( \@on_require_lines, \@expected_on_require_lines,
+        'in load order, through parent.pm, with the package being checked, never a module outside the lib dir' );
 };
 
 subtest 'require is overridden only for a plugin listing on_require' => sub {
