@@ -37,7 +37,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             isolated       => ['QA'],
             expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
                 . 'Only code in QA:: may use it.  Required QA::Helper',
-            expected_trace_file => 'App.pm',
+            expected_using_file => 'App.pm',
         },
         {   test_name => 'use parent of an isolated package',
             files     => {
@@ -47,7 +47,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             isolated       => ['QA'],
             expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
                 . 'Only code in QA:: may use it.  Required QA::Helper',
-            expected_trace_file => 'App.pm',
+            expected_using_file => 'App.pm',
         },
         {   test_name => 'use base of an isolated package',
             files     => {
@@ -57,7 +57,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             isolated       => ['QA'],
             expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
                 . 'Only code in QA:: may use it.  Required QA::Helper',
-            expected_trace_file => 'App.pm',
+            expected_using_file => 'App.pm',
         },
         {   test_name => 'an isolated namespace using one checked after it',
             files     => {
@@ -67,7 +67,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             isolated       => [ 'Alpha', 'Beta' ],
             expected_error => "--isolated-namespace Beta:: was used by other code, while checking Alpha::Uses.\n"
                 . 'Only code in Beta:: may use it.  Required Beta::Used',
-            expected_trace_file => 'Alpha/Uses.pm',
+            expected_using_file => 'Alpha/Uses.pm',
         },
 
         # Alpha::Used already loaded when Beta::Uses uses it
@@ -79,7 +79,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             isolated       => [ 'Alpha', 'Beta' ],
             expected_error => "--isolated-namespace Alpha:: was used by other code, while checking Beta::Uses.\n"
                 . 'Only code in Alpha:: may use it.  Required Alpha::Used',
-            expected_trace_file => 'Beta/Uses.pm',
+            expected_using_file => 'Beta/Uses.pm',
         },
         {   test_name => 'a --setup-do file requiring an isolated package',
             files     => {
@@ -92,7 +92,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             expected_error => "--setup-do setup.pl failed: "
                 . "--isolated-namespace QA:: was used by other code, before any package was checked.\n"
                 . 'Only code in QA:: may use it.  Required QA::Helper',
-            expected_trace_file => 'setup.pl',
+            expected_using_file => 'setup.pl',
         },
     );
 
@@ -104,7 +104,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
         my $isolated            = delete $case->{isolated}            // confess 'isolated is required';
         my $options             = delete $case->{options}             // [];
         my $expected_error      = delete $case->{expected_error}      // confess 'expected_error is required';
-        my $expected_trace_file = delete $case->{expected_trace_file} // confess 'expected_trace_file is required';
+        my $expected_using_file = delete $case->{expected_using_file} // confess 'expected_using_file is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
@@ -122,10 +122,11 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             qr/^\Q$expected_error\E at /m,
             "$test_name: names the namespace, the package checked and the package required"
         );
+        # Either, as Perl 5.44 gives a --setup-do file no frame of its own
         like(
             $result->{stderr},
-            qr{ called at \S*/\Q$expected_trace_file\E line \d+$}m,
-            "$test_name: the stack trace names the file using it"
+            qr{(?:^\Q$expected_error\E| called) at \S*/\Q$expected_using_file\E line \d+}m,
+            "$test_name: reported at, or with a stack trace through, the file using it"
         );
     }
 };
