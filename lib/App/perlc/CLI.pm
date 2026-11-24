@@ -92,6 +92,19 @@ has 'isolated_namespace' => (
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
+# Experimental, so not savable: a saved Bool couldn't be switched off to
+# compare with the check without it
+has 'isolated_namespace_require' => (
+    is               => 'ro',
+    isa              => 'Bool',
+    default          => 0,
+    traits           => [qw(Getopt Plugin)],
+    plugin_module    => 'App::perlc::Plugin::IsolatedNamespace',
+    plugin_attribute => 'require_override',
+    cmd_flag         => 'isolated-namespace-require',
+    documentation    => 'Experimental: also fail on each require of an isolated namespace by code outside it.',
+);
+
 has 'lib_dir' => (
     is            => 'ro',
     isa           => 'Str',

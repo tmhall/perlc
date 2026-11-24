@@ -1,0 +1,186 @@
+#!/usr/bin/env perl
+
+use strict;
+use warnings;
+
+## no critic (RequireExtendedFormatting) the patterns match literal messages
+
+use Test2::V0;
+
+plan 3;
+
+use Carp qw(confess);
+use FindBin qw($Bin);
+use lib "$Bin/../lib", "$Bin/../../lib";
+
+use Local::PerlcTest qw(
+    make_lib_dir
+    run_perlc
+);
+
+# Source of package $pkg, with each of @lines, such as a use, after the pragmas
+sub module_source {
+    my ( $pkg, @lines ) = @_;
+
+    my $module_source = join "\n", "package $pkg;", 'use strict;', 'use warnings;', @lines, "1;\n";
+
+    return $module_source;
+}
+
+subtest 'a require of an isolated namespace by code outside it fails, at the require' => sub {
+    my @cases = (
+        {   test_name => 'outside code using an isolated namespace',
+            files     => {
+                'App.pm'       => module_source( 'App', 'use QA::Helper;' ),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+            },
+            isolated       => ['QA'],
+            expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
+                . 'Only code in QA:: may use it.  Required QA::Helper',
+            expected_trace_file => 'App.pm',
+        },
+        {   test_name => 'use parent of an isolated package',
+            files     => {
+                'App.pm'       => module_source( 'App', "use parent 'QA::Helper';" ),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+            },
+            isolated       => ['QA'],
+            expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
+                . 'Only code in QA:: may use it.  Required QA::Helper',
+            expected_trace_file => 'App.pm',
+        },
+        {   test_name => 'use base of an isolated package',
+            files     => {
+                'App.pm'       => module_source( 'App', "use base 'QA::Helper';" ),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+            },
+            isolated       => ['QA'],
+            expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
+                . 'Only code in QA:: may use it.  Required QA::Helper',
+            expected_trace_file => 'App.pm',
+        },
+        {   test_name => 'an isolated namespace using one checked after it',
+            files     => {
+                'Alpha/Uses.pm' => module_source( 'Alpha::Uses', 'use Beta::Used;' ),
+                'Beta/Used.pm'  => module_source('Beta::Used'),
+            },
+            isolated       => [ 'Alpha', 'Beta' ],
+            expected_error => "--isolated-namespace Beta:: was used by other code, while checking Alpha::Uses.\n"
+                . 'Only code in Beta:: may use it.  Required Beta::Used',
+            expected_trace_file => 'Alpha/Uses.pm',
+        },
+
+        # Alpha::Used already loaded when Beta::Uses uses it
+        {   test_name => 'an isolated namespace using one checked before it',
+            files     => {
+                'Alpha/Used.pm' => module_source('Alpha::Used'),
+                'Beta/Uses.pm'  => module_source( 'Beta::Uses', 'use Alpha::Used;' ),
+            },
+            isolated       => [ 'Alpha', 'Beta' ],
+            expected_error => "--isolated-namespace Alpha:: was used by other code, while checking Beta::Uses.\n"
+                . 'Only code in Alpha:: may use it.  Required Alpha::Used',
+            expected_trace_file => 'Beta/Uses.pm',
+        },
+        {   test_name => 'a --setup-do file requiring an isolated package',
+            files     => {
+                'App.pm'       => module_source('App'),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+                'setup.pl'     => "require QA::Helper;\n1;\n",
+            },
+            isolated       => ['QA'],
+            options        => [ '--setup-do' => 'setup.pl' ],
+            expected_error => "--setup-do setup.pl failed: "
+                . "--isolated-namespace QA:: was used by other code, before any package was checked.\n"
+                . 'Only code in QA:: may use it.  Required QA::Helper',
+            expected_trace_file => 'setup.pl',
+        },
+    );
+
+    plan 3 * @cases;
+
+    for my $case (@cases) {
+        my $test_name           = delete $case->{test_name}           // confess 'test_name is required';
+        my $files               = delete $case->{files}               // confess 'files is required';
+        my $isolated            = delete $case->{isolated}            // confess 'isolated is required';
+        my $options             = delete $case->{options}             // [];
+        my $expected_error      = delete $case->{expected_error}      // confess 'expected_error is required';
+        my $expected_trace_file = delete $case->{expected_trace_file} // confess 'expected_trace_file is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $lib_dir = make_lib_dir($files);
+
+        my $result = run_perlc(
+            '--lib', $lib_dir,
+            ( map { ( '--isolated-namespace' => $_ ) } @$isolated ),
+            '--isolated-namespace-require', @$options,
+        );
+
+        isnt( $result->{exit}, 0, "$test_name: fails" );
+        like(
+            $result->{stderr},
+            qr/^\Q$expected_error\E at /m,
+            "$test_name: names the namespace, the package checked and the package required"
+        );
+        like(
+            $result->{stderr},
+            qr{ called at \S*/\Q$expected_trace_file\E line \d+$}m,
+            "$test_name: the stack trace names the file using it"
+        );
+    }
+};
+
+subtest 'code in an isolated namespace may use it' => sub {
+    plan 1;
+
+    my $lib_dir = make_lib_dir(
+        {   'App.pm'           => module_source('App'),
+            'QA/Helper.pm'     => module_source( 'QA::Helper', 'use QA::Fixture;', "use parent 'QA::Base';" ),
+            'QA/Base.pm'       => module_source('QA::Base'),
+            'QA/Fixture.pm'    => module_source('QA::Fixture'),
+            'QA/Inner/Uses.pm' => module_source( 'QA::Inner::Uses', 'use QA::Helper;' ),
+        }
+    );
+
+    my $result = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::', '--isolated-namespace-require' );
+
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+};
+
+subtest 'require is overridden only with --isolated-namespace-require' => sub {
+    my @cases = (
+        {   test_name           => 'without it',
+            options             => [],
+            expected_overridden => 0,
+        },
+        {   test_name           => 'with it',
+            options             => ['--isolated-namespace-require'],
+            expected_overridden => 1,
+        },
+    );
+
+    plan 2 * @cases;
+
+    my $lib_dir = make_lib_dir(
+        {   'NotOverridden.pm' => module_source(
+                'NotOverridden', q{BEGIN { die "CORE::GLOBAL::require is overridden\n" if defined &CORE::GLOBAL::require }}
+            ),
+            'QA/Helper.pm' => module_source('QA::Helper'),
+        }
+    );
+
+    for my $case (@cases) {
+        my $test_name           = delete $case->{test_name}           // confess 'test_name is required';
+        my $options             = delete $case->{options}             // confess 'options is required';
+        my $expected_overridden = delete $case->{expected_overridden} // confess 'expected_overridden is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $result = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::', @$options );
+
+        is( $result->{exit} ? 0 : 1, $expected_overridden ? 0 : 1, "$test_name: passes only when not overridden" )
+            or diag $result->{stderr};
+        is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden$/m ? 1 : 0,
+            $expected_overridden, "$test_name: overridden only with it" );
+    }
+};

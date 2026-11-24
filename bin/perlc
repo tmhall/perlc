@@ -136,6 +136,16 @@ The namespace and everything beneath it, wherever it is in the lib directory, ar
 
 The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
 
+=item --isolated-namespace-require
+
+Experimental.  With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the compile check script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
+
+    --isolated-namespace QA:: --isolated-namespace Billing:: --isolated-namespace-require
+
+Isolated namespaces using each other are caught in either direction in a single compile check, as the check is made on every require, even of a package that is already loaded.  Packages outside the isolated namespaces are still compile checked first, which is what lets each of their uses of an isolated namespace be caught.  A package left out with --ignore is never used by the script itself, so its use of an isolated namespace is caught only when it is first loaded by a package outside that namespace.
+
+It is implemented with the experimental on_require hook, so it overrides CORE::GLOBAL::require, with the costs described under --plugin.  As it is experimental, it cannot be saved in the .perlcrc, so that the compile check can always be run without it.
+
 =item --name E<lt>Name for the generated scriptE<gt>
 
 Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.

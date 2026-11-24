@@ -3,6 +3,8 @@ package App::perlc::Plugin::IsolatedNamespace;
 use strict;
 use warnings;
 
+use Carp qw(confess);
+
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(perl_file_to_pkg);
 
@@ -10,7 +12,8 @@ use parent 'App::perlc::Plugin';
 
 # Each config a namespace in lib dir the rest mustn't use, such as a QA dir only
 # for QA scripts, or one microservice's code.  Checked after everything outside;
-# anything in it already loaded by other code is an error.
+# anything in it already loaded by other code is an error.  With
+# require_override, also any require of it while checking code outside it.
 
 sub new {
     my $class = shift;
@@ -20,7 +23,21 @@ sub new {
     # App::perlc::RelativeFile of each config
     $plugin->{isolated} = [];
 
+    $plugin->{require_override} = 0;
+
     return $plugin;
+}
+
+# Experimental: also catch use of an isolated namespace as it happens, by
+# overriding CORE::GLOBAL::require
+sub require_override {
+    my ( $self, @require_override ) = @_;
+
+    if (@require_override) {
+        ( $self->{require_override} ) = @require_override;
+    }
+
+    return $self->{require_override};
 }
 
 # Validated as each added (a RelativeFile must exist).  Always a namespace:
@@ -73,6 +90,47 @@ sub on_namespace_start {
         die "--isolated-namespace $isolated_pkg was incorrectly loaded by other code.\n"
             . "Only code in $isolated_pkg may use it.  Loaded:\n"
             . "    $loaded_pkgs\n";
+    }
+
+    return;
+}
+
+# on_require only with require_override, so perlc overrides
+# CORE::GLOBAL::require only then
+sub runtime_hooks {
+    my $self = shift;
+
+    my @runtime_hooks = grep { $_ ne 'on_require' || $self->require_override } $self->SUPER::runtime_hooks;
+
+    return @runtime_hooks;
+}
+
+# With require_override.  A file in an isolated namespace required while the
+# test script checks a package outside it, or before it checks any, such as
+# during --setup-do: other code uses it, the stack says which.  Only the
+# package being checked decides, so code outside each isolated namespace must
+# be checked first, as on_sort does.
+sub on_require {
+    my ( $self, $relative_file, $checked_file ) = @_;
+
+    for my $isolated_namespace ( grep { $_->subsumes($relative_file) } @{ $self->{isolated} } ) {
+        next if $checked_file && $isolated_namespace->subsumes($checked_file);
+
+        my $isolated_pkg = $isolated_namespace->pkg;
+
+        my $when
+            = $checked_file
+            ? "while checking @{[ $checked_file->pkg ]}"
+            : 'before any package was checked';
+
+        # Report at the require, not in the hook or Runtime calling it
+        ## no critic (ProhibitPackageVars) Carp's documented way to skip frames
+        local $Carp::Internal{ +__PACKAGE__ } = 1;
+        local $Carp::Internal{'App::perlc::Runtime'} = 1;
+        ## use critic
+
+        confess "--isolated-namespace $isolated_pkg was used by other code, $when.\n"
+            . "Only code in $isolated_pkg may use it.  Required @{[ $relative_file->pkg ]}";
     }
 
     return;
