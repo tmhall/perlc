@@ -47,15 +47,25 @@ perlc - Compile check a whole Perl repository with a single perl -c
 
 Lazily loading modules saves memory and startup time, but it also means a service can start with syntax or strictures errors that are only discovered at runtime.
 
-Compile checking each package on its own finds them, but loads much of the code base all over again for every package.  perlc instead builds a single startup file that uses every module in the repository, and runs C<perl -wc> on it, so the repository is checked in one pass.
+perlc is for a developer in the middle of a change.  Run it from anywhere inside any repository, without knowing which modules it holds or how its code starts up.  perlc finds the lib directory, builds one startup file that uses every module in it, and runs C<perl -wc> on that file.  The output is exactly what C<perl -wc> prints, and it comes back in seconds, fast enough to check after every edit.
 
-Because perlc loads every module in one process, a module missing a use line still passes when another module has already loaded what it needs.  L<Test::Compile> checks each file in its own process and can catch that, but in an interdependent code base it rarely does, since each file's own dependencies usually load the missing module anyway.  In exchange, perlc checks the whole code base in seconds rather than the 30 minutes a per-file check took on 4000 interdependent packages, fast enough to run after every edit.
+When the check fails, --verbose prints each package as it loads, so an exception can be traced to the package that raised it, and --warn-with-stack-trace adds a stack trace to each warning, even one from within a CPAN module.  --script-only writes the startup file without running it, so it can be run by hand, such as with C<perl -d>.
 
 The name is C<perl -c>: perlc does what C<perl -c> does, for every module in the repository at once.
+
+=head2 What perlc adds
+
+--isolated-namespace loads a namespace last, and fails if other code already loaded it.  --fake-missing-cpan gets past a newly added CPAN dependency that isn't installed yet, the opposite of L<Test::Without::Module> and L<Devel::Hide>, which hide modules that are installed.  --env-override-json, --setup-do and --setup-eval-cmd set up the process before any module loads, and plugins can filter and order the modules loaded, and run code around each one.  See L<App::perlc::Plugin>.
 
 From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.
 
 Options can be saved to the lib directory's .perlcrc, either as defaults or behind a custom option of your own, with perlc config.  See L</SAVED CONFIGURATION>.
+
+=head2 How it differs from other modules
+
+L<Test::LoadAllModules> and L<Test::UseAllModules> also load every module in one process, but from a test script, with a C<use_ok> for each module, and they need to be told which modules: a namespace, or the MANIFEST.  L<Module::Find>'s C<useall> loads a namespace from Perl code.  perlc is a command that needs no setup, and prints C<perl -wc>'s own output rather than TAP.
+
+Because perlc loads every module in one process, a module missing a use line still passes when another module has already loaded what it needs.  L<Test::Compile> checks each file in its own process and can catch that, but in an interdependent code base it rarely does, since each file's own dependencies usually load the missing module anyway.  In exchange, perlc checks the whole code base in seconds rather than the 30 minutes a per-file check took on 4000 interdependent packages.
 
 =head1 EXAMPLES
 
