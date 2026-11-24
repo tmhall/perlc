@@ -79,7 +79,7 @@ subtest '--isolated-namespace anywhere in the tree' => sub {
     }
 };
 
-subtest 'on_namespace_start before the first package in the namespace' => sub {
+subtest 'on_runtime_namespace_start before the first package in the namespace' => sub {
     plan 2;
 
     my $recorder = <<'END_OF_PM';
@@ -87,8 +87,8 @@ package Recorder;
 use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
-sub on_namespace_start { print "start @{[ $_[1]->pkg ]}\n" }
-sub on_preprocess_use { print "use @{[ $_[1]->pkg ]}\n" }
+sub on_runtime_namespace_start { print "start @{[ $_[1]->pkg ]}\n" }
+sub on_runtime_preprocess_use { print "use @{[ $_[1]->pkg ]}\n" }
 1;
 END_OF_PM
 
@@ -97,7 +97,7 @@ package MixingRecorder;
 use strict;
 use warnings;
 use parent 'Recorder';
-sub on_sort { return $_[2]->basename cmp $_[1]->basename }
+sub on_build_sort { return $_[2]->basename cmp $_[1]->basename }
 1;
 END_OF_PM
 

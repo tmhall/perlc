@@ -38,7 +38,7 @@ sub add_config {
     return $self->SUPER::add_config($ignore);
 }
 
-sub on_filter {
+sub on_build_filter {
     my ( $self, $relative_file ) = @_;
 
     my $is_ignored = any { $_->subsumes($relative_file) } @{ $self->{ignored} };

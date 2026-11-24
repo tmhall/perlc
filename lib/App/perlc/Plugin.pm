@@ -56,8 +56,8 @@ sub add_config {
     return;
 }
 
-# Default for on_sort implementers
-sub sort_priority {
+# Default for on_build_sort implementers
+sub build_sort_priority {
     return 0;
 }
 
@@ -99,7 +99,7 @@ App::perlc::Plugin - Base class for perlc plugins
         return $self->SUPER::add_config($assignment);
     }
 
-    sub on_setup {
+    sub on_runtime_setup {
         my $self = shift;
 
         for my $assignment ( @{ $self->config } ) {
@@ -133,7 +133,7 @@ One string for each --plugin is all the configuration a plugin gets.  A plugin n
 
 =head1 HOOKS
 
-Each hook is a method a plugin may implement.  Plugins are called in the order they were added: perlc's own plugins by option name, then each --plugin in the order given.  on_sort is the exception; see below.
+Each hook is a method a plugin may implement.  Plugins are called in the order they were added: perlc's own plugins by option name, then each --plugin in the order given.  on_build_sort is the exception; see below.
 
 The hooks are given App::perlc::RelativeFile objects, each for a package or a namespace in the lib directory.
 
@@ -143,17 +143,17 @@ These are called by perlc while it builds the compile check script, so they deci
 
 =over 4
 
-=item on_filter( $relative_file )
+=item on_build_filter( $relative_file )
 
 Called once for each package found in the lib directory.  Returns true if the package should be used.  A package is used only if every plugin returns true for it.
 
 To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
-=item on_sort( $relative_file_a, $relative_file_b )
+=item on_build_sort( $relative_file_a, $relative_file_b )
 
 Compares any two packages that are used, returning -1, 0 or 1 like cmp.
 
-The on_sort hooks are called by L</sort_priority>, highest first, and the first non-zero result decides the order.  Plugins with the same priority are called in the order they were added.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
+The on_build_sort hooks are called by L</build_sort_priority>, highest first, and the first non-zero result decides the order.  Plugins with the same priority are called in the order they were added.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
 
 =back
 
@@ -163,27 +163,27 @@ These are called by the compile check script itself, in the process that compile
 
 =over 4
 
-=item on_setup()
+=item on_runtime_setup()
 
 Called once, as the script starts, before any package is used.
 
-=item on_namespace_start( $namespace )
+=item on_runtime_namespace_start( $namespace )
 
-Called once for each namespace with a package used, before the first package in it, or beneath it, is used.  Its packages do not all have to come next, as on_sort can mix packages of different namespaces.
+Called once for each namespace with a package used, before the first package in it, or beneath it, is used.  Its packages do not all have to come next, as on_build_sort can mix packages of different namespaces.
 
-=item on_preprocess_use( $file_being_checked )
+=item on_runtime_preprocess_use( $file_being_checked )
 
 Called before each package is used.
 
-=item on_require( $file_being_checked, $required_file )
+=item on_runtime_require( $file_being_checked, $required_file )
 
 Experimental.  Called whenever any code requires a ".pm" file in the lib directory, including through C<use parent>, and even when the file is already loaded.  It is called before the file is loaded, and dies to reject it.
 
-$file_being_checked is the package that the script is using, whose loading led to the require, as given to on_preprocess_use and on_postprocess_use.  It is undef for a require outside those uses, such as one in an on_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.
+$file_being_checked is the package that the script is using, whose loading led to the require, as given to on_runtime_preprocess_use and on_runtime_postprocess_use.  It is undef for a require outside those uses, such as one in an on_runtime_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.
 
 perlc implements this hook by overriding CORE::GLOBAL::require before any plugin is loaded, and only when a plugin uses it, so that otherwise the repository's code loads as usual.  While it is overridden, an error from a failed require names perlc's override as where the require happened, and a module calling caller at file level sees one more frame.  perlc fails if something else, such as a debugger or a profiler, has already overridden CORE::GLOBAL::require.
 
-=item on_postprocess_use( $file_being_checked )
+=item on_runtime_postprocess_use( $file_being_checked )
 
 Called after each package is used.
 
@@ -205,7 +205,7 @@ Anything it loads, such as a module it uses, is loaded into the process that com
 
 =item *
 
-The script is written to the shared temporary directory, so a plugin whose configuration leads to something that should not be saved there, such as the output of a command, stores only the configuration and works out the rest in on_setup.
+The script is written to the shared temporary directory, so a plugin whose configuration leads to something that should not be saved there, such as the output of a command, stores only the configuration and works out the rest in on_runtime_setup.
 
 =back
 
@@ -227,13 +227,13 @@ Override it to parse and validate the configuration, so that a bad value fails b
 
 Returns an array reference of each configuration string added, in the order given.
 
-=item sort_priority
+=item build_sort_priority
 
-Returns a static integer: the order in which on_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last.
+Returns a static integer: the order in which on_build_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last.
 
 =item runtime_hooks
 
-Returns the names of the runtime hooks this plugin uses.  By default, that is every runtime hook its class implements.  A plugin that uses one only in some configurations, such as on_require, overrides it to return only those it uses, so that perlc does not override CORE::GLOBAL::require when it does not need to.
+Returns the names of the runtime hooks this plugin uses.  By default, that is every runtime hook its class implements.  A plugin that uses one only in some configurations, such as on_runtime_require, overrides it to return only those it uses, so that perlc does not override CORE::GLOBAL::require when it does not need to.
 
 =back
 

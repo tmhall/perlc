@@ -20,18 +20,18 @@ use Local::PerlcTest qw(
 );
 
 # Plugins in the lib dir, given with --plugin: Logger prints each package
-# on_require is given, and the package being checked; Unlisted implements
-# on_require but lists no hooks
+# on_runtime_require is given, and the package being checked; Unlisted
+# implements on_runtime_require but lists no hooks
 my %plugins = (
     'Logger.pm' => <<'END_OF_PM',
 package Logger;
 use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
-sub on_require {
+sub on_runtime_require {
     my ( $self, $file_being_checked, $required_file ) = @_;
     my $pkg_being_checked = $file_being_checked ? $file_being_checked->pkg : 'nothing';
-    print STDERR "on_require @{[ $required_file->pkg ]} while checking $pkg_being_checked\n";
+    print STDERR "on_runtime_require @{[ $required_file->pkg ]} while checking $pkg_being_checked\n";
 }
 1;
 END_OF_PM
@@ -40,13 +40,13 @@ package Unlisted;
 use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
-sub on_require { die "Unlisted on_require called\n" }
+sub on_runtime_require { die "Unlisted on_runtime_require called\n" }
 sub runtime_hooks { return }
 1;
 END_OF_PM
 );
 
-subtest 'on_require is given each require of a .pm file in the lib dir' => sub {
+subtest 'on_runtime_require is given each require of a .pm file in the lib dir' => sub {
     plan 2;
 
     # App loads Base through parent.pm, which the plugins loaded first.  The
@@ -63,23 +63,25 @@ subtest 'on_require is given each require of a .pm file in the lib dir' => sub {
 
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
 
-    my @on_require_lines = grep {/^on_require /} split /\n/, $result->{stderr};
+    my @on_runtime_require_lines = grep {/^on_runtime_require /} split /\n/, $result->{stderr};
 
     # Base by the setup file, by App's use parent, then by its own use, each
     # time already loaded
-    my @expected_on_require_lines = (
-        'on_require Base while checking nothing',
-        'on_require App while checking App',
-        'on_require Base while checking App',
-        'on_require Base while checking Base',
-        'on_require Logger while checking Logger',
+    my @expected_on_runtime_require_lines = (
+        'on_runtime_require Base while checking nothing',
+        'on_runtime_require App while checking App',
+        'on_runtime_require Base while checking App',
+        'on_runtime_require Base while checking Base',
+        'on_runtime_require Logger while checking Logger',
     );
 
-    is( \@on_require_lines, \@expected_on_require_lines,
-        'in load order, through parent.pm, with the package being checked, never a module outside the lib dir' );
+    is( \@on_runtime_require_lines,
+        \@expected_on_runtime_require_lines,
+        'in load order, through parent.pm, with the package being checked, never a module outside the lib dir'
+      );
 };
 
-subtest 'require is overridden only for a plugin listing on_require' => sub {
+subtest 'require is overridden only for a plugin listing on_runtime_require' => sub {
     my @cases = (
         {   test_name           => 'no plugins',
             options             => [],
@@ -95,11 +97,11 @@ subtest 'require is overridden only for a plugin listing on_require' => sub {
             ],
             expected_overridden => 0,
         },
-        {   test_name           => 'a plugin implementing on_require without listing it',
+        {   test_name           => 'a plugin implementing on_runtime_require without listing it',
             options             => [ '--plugin' => 'Unlisted' ],
             expected_overridden => 0,
         },
-        {   test_name           => 'a plugin listing on_require',
+        {   test_name           => 'a plugin listing on_runtime_require',
             options             => [ '--plugin' => 'Logger' ],
             expected_overridden => 1,
         },
@@ -132,7 +134,7 @@ END_OF_PM
         is( $result->{exit} ? 0 : 1, $expected_overridden ? 0 : 1, "$test_name: passes only when not overridden" )
             or diag $result->{stderr};
         is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden$/m ? 1 : 0,
-            $expected_overridden, "$test_name: overridden only for a plugin listing on_require" );
+            $expected_overridden, "$test_name: overridden only for a plugin listing on_runtime_require" );
     }
 };
 
@@ -152,7 +154,8 @@ subtest 'something else already overriding require is an error' => sub {
 
     isnt( $result->{exit}, 0, 'fails' );
 
-    my $expected_error = "A plugin's on_require hook can't be called, as something already overrides CORE::GLOBAL::require.\n";
+    my $expected_error
+        = "A plugin's on_runtime_require hook can't be called, as something already overrides CORE::GLOBAL::require.\n";
 
     like( $result->{stderr}, qr/^\Q$expected_error\E/m, 'explains why' );
 };

@@ -15,20 +15,20 @@ use App::perlc::Util qw(perl_pkg_to_file);
 # sets, and the test script's hooks
 #
 #     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, hooks => \@hooks, plugins => \@plugins );
-#     $perlc->on_setup;
+#     $perlc->on_runtime_setup;
 
 my $lib_path;
 
 # Hooks the checked process calls; plugins listing one are written into the
-# test script.  on_require called by the require override, installed only when
-# a plugin lists it.
+# test script.  on_runtime_require called by the require override, installed
+# only when a plugin lists it.
 sub RUNTIME_HOOKS {
     return qw(
-        on_setup
-        on_namespace_start
-        on_preprocess_use
-        on_require
-        on_postprocess_use
+        on_runtime_setup
+        on_runtime_namespace_start
+        on_runtime_preprocess_use
+        on_runtime_require
+        on_runtime_postprocess_use
     );
 }
 
@@ -67,15 +67,15 @@ sub new {
     my %is_listed_hook = map { $_ => 1 } @$hooks;
 
     # Before plugins load, so what they load, such as parent.pm, compiles with it
-    if ( $is_listed_hook{on_require} ) {
+    if ( $is_listed_hook{on_runtime_require} ) {
         if ( defined &CORE::GLOBAL::require ) {
-            die "A plugin's on_require hook can't be called, as something already overrides CORE::GLOBAL::require.\n";
+            die "A plugin's on_runtime_require hook can't be called, as something already overrides CORE::GLOBAL::require.\n";
         }
 
         *CORE::GLOBAL::require = sub {
             my ($file) = @_;
 
-            $runtime->on_require($file);
+            $runtime->on_runtime_require($file);
 
             return CORE::require($file);
         };
@@ -97,34 +97,34 @@ sub new {
     return $runtime;
 }
 
-sub on_setup {
+sub on_runtime_setup {
     my $self = shift;
 
-    $self->dispatch_hook('on_setup');
+    $self->dispatch_hook('on_runtime_setup');
 
     return;
 }
 
-sub on_namespace_start {
+sub on_runtime_namespace_start {
     my ( $self, $namespace_pkg ) = @_;
 
     my $namespace = App::perlc::RelativeFile->new( pkg => $namespace_pkg );
 
-    $self->dispatch_hook( 'on_namespace_start', $namespace );
+    $self->dispatch_hook( 'on_runtime_namespace_start', $namespace );
 
     return;
 }
 
 # Package found here: relative_file_at_line must be called from test script
-sub on_preprocess_use {
+sub on_runtime_preprocess_use {
     my $self = shift;
 
     my $file_being_checked = $self->relative_file_at_line();
 
-    # Until on_postprocess_use, for it and on_require
+    # Until on_runtime_postprocess_use, for it and on_runtime_require
     $self->{file_being_checked} = $file_being_checked;
 
-    $self->dispatch_hook( 'on_preprocess_use', $file_being_checked );
+    $self->dispatch_hook( 'on_runtime_preprocess_use', $file_being_checked );
 
     return;
 }
@@ -132,27 +132,27 @@ sub on_preprocess_use {
 # Each require, from the override.  $file as given: Foo/Bar.pm, a version, any
 # path.  Only lib dir's .pm files are for plugins, with the package the test
 # script is checking, undef outside its uses.
-sub on_require {
+sub on_runtime_require {
     my ( $self, $file ) = @_;
 
     if ( $file =~ /\.pm\z/ && -f $self->lib_path . "/$file" ) {
         my $required_file = App::perlc::RelativeFile->new( file => $file );
 
-        $self->dispatch_hook( 'on_require', $self->{file_being_checked}, $required_file );
+        $self->dispatch_hook( 'on_runtime_require', $self->{file_being_checked}, $required_file );
     }
 
     return;
 }
 
-# Package on_preprocess_use found; uses in the test script never nest
-sub on_postprocess_use {
+# Package on_runtime_preprocess_use found; uses in the test script never nest
+sub on_runtime_postprocess_use {
     my $self = shift;
 
     my $file_being_checked = delete $self->{file_being_checked};
 
     die "Package not loaded @{[ $file_being_checked->pkg ]}\n" if !$INC{ $file_being_checked->file };
 
-    $self->dispatch_hook( 'on_postprocess_use', $file_being_checked );
+    $self->dispatch_hook( 'on_runtime_postprocess_use', $file_being_checked );
 
     return;
 }

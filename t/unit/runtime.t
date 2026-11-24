@@ -93,13 +93,13 @@ subtest 'new(lib_dir => ?, hooks => ?, plugins => ?)' => sub {
 
     App::perlc::Runtime->new(
         lib_dir => $recorder_lib_dir,
-        hooks   => [qw(on_setup on_namespace_start)],
+        hooks   => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
     );
 
     is( App::perlc::Runtime->lib_path, $recorder_lib_dir->absolute->stringify, 'sets lib_path' );
     ref_is( App::perlc::Plugin::Verbose->instance, $verbose, 'each plugin becomes its class instance' );
-    ok( Recorder::First->can('on_setup'), "a plugin of the lib dir loads from it" );
+    ok( Recorder::First->can('on_runtime_setup'), "a plugin of the lib dir loads from it" );
 };
 
 subtest 'hooks call each plugin in order' => sub {
@@ -107,17 +107,17 @@ subtest 'hooks call each plugin in order' => sub {
 
     my $runtime = App::perlc::Runtime->new(
         lib_dir => $recorder_lib_dir,
-        hooks   => [qw(on_setup on_namespace_start)],
+        hooks   => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins => [ bless( { config => [] }, 'Recorder::Second' ), bless( { config => [] }, 'Recorder::First' ) ],
     );
 
-    my $setup_output     = capture_stdout { $runtime->on_setup };
-    my $namespace_output = capture_stdout { $runtime->on_namespace_start('Recorder::') };
+    my $setup_output     = capture_stdout { $runtime->on_runtime_setup };
+    my $namespace_output = capture_stdout { $runtime->on_runtime_namespace_start('Recorder::') };
 
-    is( $setup_output, "Second on_setup\nFirst on_setup\n", 'on_setup' );
+    is( $setup_output, "Second on_runtime_setup\nFirst on_runtime_setup\n", 'on_runtime_setup' );
     is( $namespace_output,
-        "Second on_namespace_start Recorder::\nFirst on_namespace_start Recorder::\n",
-        'on_namespace_start, given the namespace'
+        "Second on_runtime_namespace_start Recorder::\nFirst on_runtime_namespace_start Recorder::\n",
+        'on_runtime_namespace_start, given the namespace'
       );
 };
 
@@ -126,13 +126,13 @@ subtest 'hooks call only the plugins listing them in runtime_hooks' => sub {
 
     my $runtime = App::perlc::Runtime->new(
         lib_dir => $recorder_lib_dir,
-        hooks   => [qw(on_setup on_namespace_start)],
+        hooks   => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins => [ bless( { config => [] }, 'Recorder::Unlisted' ), bless( { config => [] }, 'Recorder::First' ) ],
     );
 
-    my $setup_output = capture_stdout { $runtime->on_setup };
+    my $setup_output = capture_stdout { $runtime->on_runtime_setup };
 
-    is( $setup_output, "First on_setup\n", 'not the plugin leaving it out' );
+    is( $setup_output, "First on_runtime_setup\n", 'not the plugin leaving it out' );
 };
 
 # Plugin Recorder::$name, printing each runtime hook it's given; $extra_code
@@ -147,8 +147,8 @@ package Recorder::$name;
 use strict;
 use warnings;
 use parent 'App::perlc::Plugin';
-sub on_setup { print "$name on_setup\\n" }
-sub on_namespace_start { print "$name on_namespace_start \@{[ \$_[1]->pkg ]}\\n" }
+sub on_runtime_setup { print "$name on_runtime_setup\\n" }
+sub on_runtime_namespace_start { print "$name on_runtime_namespace_start \@{[ \$_[1]->pkg ]}\\n" }
 $extra_code
 1;
 END_OF_PM

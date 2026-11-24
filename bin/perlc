@@ -152,7 +152,7 @@ Experimental.  With --isolated-namespace, also fail as soon as any code requires
 
 Isolated namespaces using each other are caught in either direction in a single compile check, as the check is made on every require, even of a package that is already loaded.  Packages outside the isolated namespaces are still compile checked first, which is what lets each of their uses of an isolated namespace be caught.  A package left out with --ignore is never used by the script itself, so its use of an isolated namespace is caught only when it is first loaded by a package outside that namespace.
 
-It is implemented with the experimental on_require hook, so it overrides CORE::GLOBAL::require, with the costs described under on_require in L<App::perlc::Plugin>.  As it is experimental, it cannot be saved in the .perlcrc, so that the compile check can always be run without it.
+It is implemented with the experimental on_runtime_require hook, so it overrides CORE::GLOBAL::require, with the costs described under on_runtime_require in L<App::perlc::Plugin>.  As it is experimental, it cannot be saved in the .perlcrc, so that the compile check can always be run without it.
 
 =item --lib E<lt>directoryE<gt>
 

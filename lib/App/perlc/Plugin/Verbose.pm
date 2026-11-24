@@ -6,7 +6,7 @@ use warnings;
 use parent 'App::perlc::Plugin';
 
 # Display the title
-sub on_preprocess_use {
+sub on_runtime_preprocess_use {
     my ( $self, $file_being_checked ) = @_;
 
     print "    @{[ $file_being_checked->pkg ]}\n";

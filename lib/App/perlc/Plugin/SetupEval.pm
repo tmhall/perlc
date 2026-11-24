@@ -12,7 +12,7 @@ use parent 'App::perlc::Plugin';
 # starts, before any package used.  Command runs from lib dir, only then, never
 # at build: checking the code would mean running it twice.
 
-sub on_setup {
+sub on_runtime_setup {
     my $self = shift;
 
     for my $cmd ( @{ $self->config } ) {
