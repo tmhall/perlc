@@ -147,7 +147,7 @@ These are called by perlc while it builds the compile check script, so they deci
 
 Called once for each package found in the lib directory.  Returns true if the package should be used.  A package is used only if every plugin returns true for it.
 
-To filter by namespace, use subsumes: C<< $namespace->subsumes( $relative_file ) >> is true for everything beneath that namespace.
+To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
 =item on_sort( $relative_file_a, $relative_file_b )
 
@@ -215,13 +215,13 @@ The script is written to the shared temporary directory, so a plugin whose confi
 
 =item new
 
-Returns a new instance.  Override it to set up state, calling C<< $class->SUPER::new >> first.  perlc calls it once for each plugin class; a plugin does not need to call it.
+Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPER::new> first.  perlc calls it once for each plugin class; a plugin does not need to call it.
 
 =item add_config( $configuration )
 
 Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.
 
-Override it to parse and validate the configuration, so that a bad value fails before the compile check script is built.  Die with a message that says what to fix, ending in a newline, and call C<< $self->SUPER::add_config( $configuration ) >> to store it.
+Override it to parse and validate the configuration, so that a bad value fails before the compile check script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::add_config( $configuration )> to store it.
 
 =item config
 
