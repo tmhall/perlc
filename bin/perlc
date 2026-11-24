@@ -49,6 +49,8 @@ Lazily loading modules saves memory and startup time, but it also means a servic
 
 Compile checking each package on its own finds them, but loads much of the code base all over again for every package.  perlc instead builds a single startup file that uses every module in the repository, and runs C<perl -wc> on it, so the repository is checked in one pass.
 
+The single process hides one kind of error that a check per file finds.  A package that uses Some::Util without a use line of its own still compiles when a package loaded earlier pulled Some::Util in.  Checking each file in its own process, as L<Test::Compile> does, catches that, at the cost described above: on a code base of 4000 interdependent packages, 30 minutes against seconds for perlc.  --isolated-namespace closes the gap for a namespace that the rest of the code should not depend on, as the namespace is loaded after everything outside it, so nothing in it is loaded yet to hide a missing use in that code.
+
 The name is C<perl -c>: perlc does what C<perl -c> does, for every module in the repository at once.
 
 From anywhere inside a repository, perlc finds the lib directory to check: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the git repository.  Use --lib to name it.

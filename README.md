@@ -21,6 +21,18 @@ Tools such as `use_ok` didn't make it easy to trace where a syntax error or
 warning came from. perlc keeps that simple, with options to show each package
 as it loads and to add a stack trace to warnings.
 
+## What one process can miss
+
+perlc loads every module in one process, so a module that uses `Some::Util`
+without a `use` line of its own still passes when a module loaded earlier
+pulled `Some::Util` in. Checking each file in its own process, as
+`Test::Compile` does, catches that. perlc gives it up for speed: the 30
+minutes above become seconds.
+
+`--isolated-namespace` closes the gap for a namespace that the rest of the
+code should not depend on. The namespace is loaded after everything outside
+it, so nothing in it is loaded yet to hide a missing `use` in that code.
+
 ## Install
 
 ```bash
