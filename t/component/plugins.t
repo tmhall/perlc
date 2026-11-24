@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 11;
+plan 13;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -310,6 +310,99 @@ subtest 'on_build_sort_setup' => sub {
 
         is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
     }
+};
+
+# Lib dir: Aaa.pm with aaa_source, and Zzz.pm, which it may use; natural sort is
+# Aaa, Zzz, so Zzz first shows the use counted
+subtest 'SortMostUsed: what counts as a use' => sub {
+    my @cases = (
+        {   test_name        => 'use',
+            aaa_source       => "package Aaa;\nuse Zzz;\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => 'use with an import list',
+            aaa_source       => "package Aaa;\nuse Zzz qw(zap);\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => 'require, indented',
+            aaa_source       => "package Aaa;\nsub load {\n    require Zzz;\n}\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => 'use parent',
+            aaa_source       => "package Aaa;\nuse parent -norequire, 'Zzz';\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => 'use base',
+            aaa_source       => "package Aaa;\nuse base qw(Zzz);\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => "Moose's extends",
+            aaa_source       => "package Aaa;\nextends 'Zzz';\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => "Moose's with, over several lines",
+            aaa_source       => "package Aaa;\nwith qw(\n    Other::Role\n    Zzz\n);\n1;\n",
+            expected_ordered => [qw(Zzz Aaa)],
+        },
+        {   test_name        => 'not in a comment',
+            aaa_source       => "package Aaa;\n# use Zzz;\n1;\n",
+            expected_ordered => [qw(Aaa Zzz)],
+        },
+        {   test_name        => 'not in POD',
+            aaa_source       => "package Aaa;\n1;\n\n=head1 SYNOPSIS\n\n    use Zzz;\n\n=cut\n",
+            expected_ordered => [qw(Aaa Zzz)],
+        },
+        {   test_name        => 'not after __END__',
+            aaa_source       => "package Aaa;\n1;\n__END__\nuse Zzz;\n",
+            expected_ordered => [qw(Aaa Zzz)],
+        },
+        {   test_name        => 'not a package outside the lib directory',
+            aaa_source       => "package Aaa;\nuse strict;\nuse Zzz::Missing;\n1;\n",
+            expected_ordered => [qw(Aaa Zzz)],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $aaa_source       = delete $case->{aaa_source}       // confess 'aaa_source is required';
+        my $expected_ordered = delete $case->{expected_ordered} // confess 'expected_ordered is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $use_lib_dir = make_lib_dir(
+            {   'Aaa.pm' => $aaa_source,
+                'Zzz.pm' => "package Zzz;\n1;\n",
+            }
+        );
+
+        my $perlc = new_perlc($use_lib_dir);
+        $perlc->process_plugin('App::perlc::Plugin::SortMostUsed');
+
+        is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
+    }
+};
+
+subtest 'SortMostUsed: most users first' => sub {
+    plan 1;
+
+    # Util used by 3 (Model counted once), View by 2, Model by 1; App and
+    # Script by none, so natural sort between them.  Natural sort alone is
+    # App Model Script Util View
+    my $users_lib_dir = make_lib_dir(
+        {   'App.pm'    => "package App;\nuse Model;\nuse View;\nuse Util;\n1;\n",
+            'Model.pm'  => "package Model;\nuse Util ();\nuse parent -norequire, 'Util';\n1;\n",
+            'Script.pm' => "package Script;\nuse View;\n1;\n",
+            'Util.pm'   => "package Util;\n1;\n",
+            'View.pm'   => "package View;\nuse Util;\n1;\n",
+        }
+    );
+
+    my $perlc = new_perlc($users_lib_dir);
+    $perlc->process_plugin('App::perlc::Plugin::SortMostUsed');
+
+    is( pkgs_to_compile_check($perlc), [qw(Util View Model App Script)], 'most used first, then natural sort' );
 };
 
 subtest 'process_plugin reuses the instance' => sub {

@@ -188,14 +188,21 @@ sub subsumes {
     return $subsumes;
 }
 
+# Absolute: lib dir path, then file
+sub full_path {
+    my $self = shift;
+
+    my $full_path = App::perlc::Runtime->lib_path . '/' . $self->file;
+
+    return $full_path;
+}
+
 sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confused with the builtin
     my $self = shift;
 
     return 0 if !$self->is_valid_pkg;
 
-    my $target = App::perlc::Runtime->lib_path . '/' . $self->file;
-
-    my $exists = $self->is_namespace ? -d $target : -f $target;
+    my $exists = $self->is_namespace ? -d $self->full_path : -f $self->full_path;
 
     return $exists;
 }
@@ -248,6 +255,10 @@ Returns the last component of file: Bar.pm for a package, or Bar for a namespace
 =item dirname
 
 Returns all but the last component of file: Foo for Foo/Bar.pm and for Foo/Bar, or "." for Foo.pm.
+
+=item full_path
+
+Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_sort_setup.
 
 =item namespaces
 

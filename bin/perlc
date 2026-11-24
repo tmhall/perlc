@@ -183,6 +183,18 @@ The plugin is loaded with the lib directory in @INC, so it can live in the repos
 
 Many of perlc's own options, such as --ignore and --isolated-namespace, are plugins too.
 
+perlc also comes with plugins that have no option of their own, named for what they do.  A sort order is usually chosen once for a repository, so save it with perlc config add, as a default or behind a custom option.  See L</SAVED CONFIGURATION>.
+
+=over 4
+
+=item App::perlc::Plugin::SortMostUsed
+
+Compile check the packages used directly by the most other packages first, so that a failure in a core package comes first, with a short stack trace, rather than behind a facade that loads it.  See L<App::perlc::Plugin::SortMostUsed>.
+
+    perlc config add --plugin App::perlc::Plugin::SortMostUsed
+
+=back
+
 =item --script-id E<lt>idE<gt>
 
 Name the generated script perlc_E<lt>idE<gt>.pl, in the system's temp directory, to tell it apart from the scripts of other runs.  It may only contain letters, numbers, underscores, dashes, and dots.

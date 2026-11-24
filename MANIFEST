@@ -18,6 +18,7 @@ lib/App/perlc/Plugin/Ignore.pm
 lib/App/perlc/Plugin/IsolatedNamespace.pm
 lib/App/perlc/Plugin/SetupDo.pm
 lib/App/perlc/Plugin/SetupEval.pm
+lib/App/perlc/Plugin/SortMostUsed.pm
 lib/App/perlc/Plugin/UseStrict.pm
 lib/App/perlc/Plugin/Verbose.pm
 lib/App/perlc/Plugin/WarnWithStackTrace.pm
@@ -53,6 +54,7 @@ t/e2e/namespaces.t
 t/e2e/on_runtime_require.t
 t/e2e/setup_do.t
 t/e2e/setup_eval.t
+t/e2e/sort_most_used.t
 t/lib/Local/CodeAudit.pm
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t
