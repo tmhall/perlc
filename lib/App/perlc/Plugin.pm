@@ -150,6 +150,10 @@ Called once for each package found in the lib directory.  Returns true if the pa
 
 To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
+=item on_build_sort_setup( @relative_files )
+
+Called once, after on_build_filter and before sorting, with the packages that are about to be sorted.  They are in no particular order, so a plugin that depends on their order sorts them itself.  on_build_sort is called many times and sees only two packages each time, so an order that depends on the whole list, such as a count, a rank or a shuffled position, is worked out here.  on_build_sort then only looks up the two packages it is given.
+
 =item on_build_sort( $relative_file_a, $relative_file_b )
 
 Compares any two packages that are used, returning -1, 0 or 1 like cmp.

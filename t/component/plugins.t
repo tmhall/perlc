@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 9;
+plan 10;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -233,6 +233,39 @@ subtest 'IsolatedNamespace ahead of the default build_sort_priority' => sub {
     is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'isolated namespace still sorts last' );
 };
 
+subtest 'on_build_sort_setup' => sub {
+    my @cases = (
+        {   test_name        => 'sorts from what it saw of every package',
+            filtered_out     => [],
+            expected_ordered => [qw(Legacy::Old QA::Helper A B Z2 Z10)],
+        },
+        {   test_name        => 'sees only the packages kept by on_build_filter',
+            filtered_out     => [qw(A B Z2)],
+            expected_ordered => [qw(Z10 Legacy::Old QA::Helper)],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
+        my $filtered_out     = delete $case->{filtered_out}     // confess 'filtered_out is required';
+        my $expected_ordered = delete $case->{expected_ordered} // confess 'expected_ordered is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $perlc = new_perlc($lib_dir);
+
+        for my $filtered_out_pkg (@$filtered_out) {
+            push @{ $perlc->plugins }, Local::TestPlugin->new( filtered_out_pkg => $filtered_out_pkg );
+        }
+
+        push @{ $perlc->plugins }, Local::FewestInDirFirstPlugin->new;
+
+        is( pkgs_to_compile_check($perlc), $expected_ordered, $test_name );
+    }
+};
+
 subtest 'process_plugin reuses the instance' => sub {
     plan 3;
 
@@ -294,4 +327,35 @@ sub on_build_sort {
     my $first_pkg_cmp = ( $relative_file_b->pkg eq $first_pkg ) <=> ( $relative_file_a->pkg eq $first_pkg );
 
     return $first_pkg_cmp;
+}
+
+# Plugin sorting packages in dirs with the fewest packages first, counted in
+# on_build_sort_setup
+package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages) second test plugin, beside the first
+
+use parent -norequire, 'App::perlc::Plugin';
+
+sub on_build_sort_setup {
+    my ( $self, @relative_files ) = @_;
+
+    my %pkg_count_for_dir;
+
+    for my $relative_file (@relative_files) {
+        $pkg_count_for_dir{ $relative_file->dirname }++;
+    }
+
+    $self->{pkg_count_for_dir} = \%pkg_count_for_dir;
+
+    return;
+}
+
+sub on_build_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $pkg_count_for_dir = $self->{pkg_count_for_dir};
+
+    my $fewest_in_dir_cmp
+        = $pkg_count_for_dir->{ $relative_file_a->dirname } <=> $pkg_count_for_dir->{ $relative_file_b->dirname };
+
+    return $fewest_in_dir_cmp;
 }
