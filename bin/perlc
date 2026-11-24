@@ -152,6 +152,12 @@ Isolated namespaces using each other are caught in either direction in a single 
 
 It is implemented with the experimental on_require hook, so it overrides CORE::GLOBAL::require, with the costs described under --plugin.  As it is experimental, it cannot be saved in the .perlcrc, so that the compile check can always be run without it.
 
+=item --lib E<lt>directoryE<gt>
+
+The lib directory to compile check.
+
+When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
+
 =item --name E<lt>Name for the generated scriptE<gt>
 
 Suffix for the generated script that is compile checked.  It may only contain letters, numbers, underscores, dashes, and dots.
@@ -177,12 +183,6 @@ A plugin uses the runtime hooks that its class implements: on_setup, on_namespac
 The on_filter and on_sort hooks are called while perlc builds the compile check script.  The others are called by the script itself, in the process that compile checks the repository, which does not load perlc's own dependencies, such as Moose.  A plugin implementing any of them is written into the script as it was configured, with Data::Dump, so its state must be plain data.  Anything a plugin loads, such as a module it uses, is loaded into that process too, before the repository's modules.  A plugin whose configuration leads to something that should not be saved, such as the output of a command, should store only the configuration and work out the rest in on_setup, as the script is written to the shared temporary directory.
 
 The plugin architecture is also how many of the hardcoded features in perlc are implemented.
-
-=item --lib E<lt>directoryE<gt>
-
-The lib directory to compile check.
-
-When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
 
 =item --setup-do E<lt>fileE<gt>
 
