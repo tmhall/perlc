@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 8;
+plan 9;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
@@ -315,6 +315,13 @@ subtest 'new(pkg => ?)' => sub {
 
     is_relative_file(%$_) for @cases;
     confesses_like(%$_)   for @error_cases;
+};
+
+subtest full_path => sub {
+    plan 2;
+
+    is( App::perlc::RelativeFile->new( pkg => 'Foo::Bar' )->full_path,   "$lib_path/Foo/Bar.pm", 'package: its file' );
+    is( App::perlc::RelativeFile->new( pkg => 'Foo::Baz::' )->full_path, "$lib_path/Foo/Baz",    'namespace: its dir' );
 };
 
 subtest 'is_valid_pkg' => sub {
