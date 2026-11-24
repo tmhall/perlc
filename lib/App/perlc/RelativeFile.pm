@@ -203,3 +203,72 @@ sub exists {    ## no critic (ProhibitBuiltinHomonyms) a method, so never confus
 1;
 
 __END__
+
+=head1 NAME
+
+App::perlc::RelativeFile - A package or namespace in the lib directory, as perlc plugins see it
+
+=head1 SYNOPSIS
+
+    sub on_filter {
+        my ( $self, $relative_file ) = @_;
+
+        # Leave out everything beneath a namespace named Test, such as Foo::Test::Bar
+        my $is_in_test_namespace = grep { $_->basename eq 'Test' } $relative_file->namespaces;
+
+        return !$is_in_test_namespace;
+    }
+
+=head1 DESCRIPTION
+
+perlc gives plugin hooks each package or namespace in the lib directory as an App::perlc::RelativeFile.  See L<App::perlc::Plugin>.
+
+A package is a ".pm" file, such as Foo::Bar for Foo/Bar.pm.  A namespace is a directory, written with a trailing "::", such as Foo::Bar:: for Foo/Bar; it holds the packages beneath it, however deep.  A package and a namespace can share a name, as Foo::Bar and Foo::Bar:: do, and are different things.
+
+=head1 METHODS
+
+=over 4
+
+=item pkg
+
+Returns the package name, such as Foo::Bar, or Foo::Bar:: for a namespace.
+
+=item file
+
+Returns the path relative to the lib directory, with "/" separators: Foo/Bar.pm for a package, or Foo/Bar for a namespace.
+
+=item is_namespace
+
+Returns true for a namespace, false for a package.
+
+=item basename
+
+Returns the last component of file: Bar.pm for a package, or Bar for a namespace.
+
+=item dirname
+
+Returns all but the last component of file: Foo for Foo/Bar.pm and for Foo/Bar, or "." for Foo.pm.
+
+=item namespaces
+
+Returns an App::perlc::RelativeFile for each namespace holding it, outermost first: Foo:: and Foo::Bar:: for Foo::Bar::Baz, and for Foo::Bar::Baz:: too.
+
+=item subsumes( $relative_file )
+
+For a namespace, returns true if $relative_file is that namespace, or anything beneath it: Foo:: subsumes Foo::, Foo::Bar and Foo::Bar::, but not Foo.  For a package, returns true only for that package.
+
+=item exists
+
+Returns true if the package's file, or the namespace's directory, exists in the lib directory.
+
+=back
+
+=head1 SEE ALSO
+
+L<App::perlc::Plugin>
+
+=head1 AUTHOR
+
+Miller Hall
+
+=cut
