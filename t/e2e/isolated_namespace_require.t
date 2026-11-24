@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 3;
+plan 4;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -184,4 +184,28 @@ subtest 'require is overridden only with --isolated-namespace-require' => sub {
         is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden$/m ? 1 : 0,
             $expected_overridden, "$test_name: overridden only with it" );
     }
+};
+
+subtest 'an isolated package loaded before require is overridden' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir(
+        {   'App.pm'       => module_source('App'),
+            'QA/Helper.pm' => module_source('QA::Helper'),
+        }
+    );
+
+    # Loaded into every perl, before perlc overrides require
+    local $ENV{PERL5OPT} = "-I$lib_dir -MQA::Helper";
+
+    my $result = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::', '--isolated-namespace-require' );
+
+    isnt( $result->{exit}, 0, 'fails' );
+
+    my $expected_error
+        = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
+        . "Only code in QA:: may use it.  Loaded:\n"
+        . "    QA::Helper\n";
+
+    like( $result->{stderr}, qr/^\Q$expected_error\E(?!Rerun)/m, 'lists what was loaded, not suggesting the option in use' );
 };

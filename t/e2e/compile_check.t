@@ -157,7 +157,8 @@ subtest '--isolated-namespace' => sub {
     my $expected_error
         = "--isolated-namespace QA:: was incorrectly loaded by other code.\n"
         . "Only code in QA:: may use it.  Loaded:\n"
-        . "    QA::Helper\n";
+        . "    QA::Helper\n"
+        . "Rerun with --isolated-namespace-require to see the code that used it.\n";
 
     like( $result->{stderr}, qr/^\Q$expected_error\E/m, 'explains why' );
 };

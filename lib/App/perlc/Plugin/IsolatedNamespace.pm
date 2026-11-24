@@ -74,7 +74,10 @@ sub on_sort {
     return $isolated_count_cmp;
 }
 
-# Nothing in an isolated namespace may load before it starts
+# Nothing in an isolated namespace may load before it starts.  Without
+# require_override, the error suggests it, to find who used it.  With it,
+# on_require would have failed first, unless loaded before the override (-M,
+# PERL5OPT), so no hint.
 sub on_namespace_start {
     my ( $self, $namespace ) = @_;
 
@@ -87,9 +90,13 @@ sub on_namespace_start {
     if ( my @loaded = sort grep { index( $_, "$file/" ) == 0 } keys %INC ) {
         my $loaded_pkgs = join "\n    ", map { perl_file_to_pkg($_) } @loaded;
 
+        my $require_hint
+            = $self->require_override ? '' : "Rerun with --isolated-namespace-require to see the code that used it.\n";
+
         die "--isolated-namespace $isolated_pkg was incorrectly loaded by other code.\n"
             . "Only code in $isolated_pkg may use it.  Loaded:\n"
-            . "    $loaded_pkgs\n";
+            . "    $loaded_pkgs\n"
+            . $require_hint;
     }
 
     return;
