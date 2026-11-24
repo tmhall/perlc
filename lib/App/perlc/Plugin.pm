@@ -158,7 +158,7 @@ Called once, after on_build_filter and before sorting, with the packages that ar
 
 Compares any two packages that are used, returning -1, 0 or 1 like cmp.
 
-The on_build_sort hooks are called by L</build_sort_priority>, highest first, and the first non-zero result decides the order.  Plugins with the same priority are called in the order they were added.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
+The on_build_sort hooks are called in order of L</build_sort_priority>, highest first, and the first non-zero result decides the order.  Two plugins with on_build_sort may not have the same priority, as which one decides would then be ambiguous: perlc dies before sorting.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
 
 =back
 
@@ -235,6 +235,8 @@ Returns an array reference of each configuration string added, in the order give
 =item build_sort_priority
 
 Returns a static integer: the order in which on_build_sort hooks are called, highest first.  It is 0 by default.  --isolated-namespace uses 100, so that isolated namespaces stay last.
+
+No two plugins with on_build_sort may have the same priority, so perlc dies if they do, naming both.  Two plugins that keep the default of 0 hit this, as which one should decide is a choice to make: drop one, or give one a different priority.
 
 =item runtime_hooks
 

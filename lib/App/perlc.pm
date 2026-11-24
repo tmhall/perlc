@@ -594,12 +594,23 @@ sub packages_to_compile_check {
 
     # Always, as natural sort is the fallback
     {
-        my @sort_plugins = grep { $_->can('on_build_sort') } @{ $self->plugins };
+        # One per build_sort_priority, as a tie would leave the order ambiguous
+        my %sort_plugin_for_priority;
 
-        # By build_sort_priority descending; ties in order added
-        my %order_for = map { $sort_plugins[$_] => $_ } 0 .. $#sort_plugins;
-        @sort_plugins
-            = sort { $b->build_sort_priority <=> $a->build_sort_priority || $order_for{$a} <=> $order_for{$b} } @sort_plugins;
+        for my $sort_plugin ( grep { $_->can('on_build_sort') } @{ $self->plugins } ) {
+            my $priority = $sort_plugin->build_sort_priority;
+
+            if ( my $same_priority_plugin = $sort_plugin_for_priority{$priority} ) {
+                die "The plugins @{[ ref $same_priority_plugin ]} and @{[ ref $sort_plugin ]}"
+                    . " both have build_sort_priority $priority, so their sort order is ambiguous.\n"
+                    . "Drop one, or give one a different build_sort_priority.\n";
+            }
+
+            $sort_plugin_for_priority{$priority} = $sort_plugin;
+        }
+
+        # Highest build_sort_priority first
+        my @sort_plugins = map { $sort_plugin_for_priority{$_} } sort { $b <=> $a } keys %sort_plugin_for_priority;
 
         # First plugin returning non-zero decides, else natural sort
         my $compare_sub = sub {
