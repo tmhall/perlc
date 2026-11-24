@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 13;
+plan 15;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -403,6 +403,44 @@ subtest 'SortMostUsed: most users first' => sub {
     $perlc->process_plugin('App::perlc::Plugin::SortMostUsed');
 
     is( pkgs_to_compile_check($perlc), [qw(Util View Model App Script)], 'most used first, then natural sort' );
+};
+
+subtest 'SortShuffle: a seed gives one order' => sub {
+    plan 2;
+
+    my @seeds = 1 .. 5;
+
+    my %pkgs_for_seed;
+
+    for my $seed (@seeds) {
+        my $perlc = new_perlc($lib_dir);
+        $perlc->process_plugin( 'App::perlc::Plugin::SortShuffle', $seed );
+
+        $pkgs_for_seed{$seed} = pkgs_to_compile_check($perlc);
+    }
+
+    my $perlc = new_perlc($lib_dir);
+    $perlc->process_plugin( 'App::perlc::Plugin::SortShuffle', 3 );
+
+    is( pkgs_to_compile_check($perlc), $pkgs_for_seed{3}, 'same seed, same order' );
+
+    my %is_seen_order = map { join( ' ', @{ $pkgs_for_seed{$_} } ) => 1 } @seeds;
+
+    ok( keys %is_seen_order > 1, 'other seeds, other orders' ) or diag join "\n", keys %is_seen_order;
+};
+
+subtest 'SortShuffle below the default build_sort_priority' => sub {
+    my @seeds = 1 .. 5;
+
+    plan scalar @seeds;
+
+    for my $seed (@seeds) {
+        my $perlc = new_perlc($lib_dir);
+        $perlc->process_plugin( 'App::perlc::Plugin::SortShuffle', $seed );
+        push @{ $perlc->plugins }, Local::TestPlugin->new( first_pkg => 'Z10' );
+
+        is( pkgs_to_compile_check($perlc)->[0], 'Z10', "seed $seed: the plugin at 0 still puts its package first" );
+    }
 };
 
 subtest 'process_plugin reuses the instance' => sub {
