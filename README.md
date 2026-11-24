@@ -1,6 +1,9 @@
 # perlc
 
-Compile check a whole Perl repository in one go.
+Compile check a whole Perl repository with a single perl -c.
+
+The name is `perl -c`: perlc does what `perl -c` does, for every module in the
+repository at once.
 
 ## Why
 
