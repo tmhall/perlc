@@ -24,7 +24,7 @@ sub new {
 }
 
 # Validated as each added (a RelativeFile must exist), so a bad option fails
-# before test script built
+# before generated script built
 sub add_config {
     my ( $self, $ignore ) = @_;
 

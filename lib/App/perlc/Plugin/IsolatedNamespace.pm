@@ -113,7 +113,7 @@ sub runtime_hooks {
 }
 
 # With require_override.  A file in an isolated namespace required while the
-# test script checks a package outside it, or before it checks any, such as
+# generated script checks a package outside it, or before it checks any, such as
 # during --setup-do: other code uses it, the stack says which.  Only the
 # package being checked decides, so code outside each isolated namespace must
 # be checked first, as on_build_sort does.

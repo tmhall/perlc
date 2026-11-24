@@ -127,19 +127,29 @@ has 'lib_dir' => (
     documentation => 'The lib directory to compile check.',
 );
 
-has 'name' => (
-    is            => 'ro',
-    isa           => 'Str',
-    traits        => [qw(Getopt Savable)],
-    documentation => 'Suffix for the generated script that is compile checked.',
-);
-
 has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
     traits        => [qw(Getopt Savable)],
-    documentation => 'Add a Plugin to the compile check script, as Module=Optional String Configuration.',
+    documentation => 'Add a Plugin to the generated script, as Module=Optional String Configuration.',
+);
+
+has 'script_id' => (
+    is            => 'ro',
+    isa           => 'Str',
+    traits        => [qw(Getopt Savable)],
+    cmd_flag      => 'script-id',
+    documentation => 'Name the generated script perlc_<id>.pl, to tell it apart from other runs.',
+);
+
+has 'script_only' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    default       => 0,
+    traits        => ['Getopt'],
+    cmd_flag      => 'script-only',
+    documentation => 'Write the generated script and print its full path, without running the compile check.',
 );
 
 has 'setup_do' => (
@@ -149,7 +159,7 @@ has 'setup_do' => (
     traits        => [qw(Getopt Plugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
-    documentation => 'A Perl file to run with do as the test script starts, before any package is used.',
+    documentation => 'A Perl file to run with do as the generated script starts, before any package is used.',
 );
 
 has 'setup_eval_cmd' => (
@@ -159,16 +169,7 @@ has 'setup_eval_cmd' => (
     traits        => [qw(Getopt Plugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
-    documentation => 'A command that prints Perl code to eval as the test script starts, before any package is used.',
-);
-
-has 'test_script' => (
-    is            => 'ro',
-    isa           => 'Bool',
-    default       => 0,
-    traits        => ['Getopt'],
-    cmd_flag      => 'test-script',
-    documentation => 'Print the fully qualified path of the generated test script.',
+    documentation => 'A command that prints Perl code to eval as the generated script starts, before any package is used.',
 );
 
 has 'verbose' => (
