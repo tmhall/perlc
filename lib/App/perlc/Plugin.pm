@@ -3,6 +3,8 @@ package App::perlc::Plugin;
 use strict;
 use warnings;
 
+use App::perlc::Runtime;
+
 # Plugin: a subclass of this class, added with --plugin Module=Optional String
 # Configuration.  Each --plugin for one Module calls add_config on the same
 # instance, so repeats accumulate configuration.  State is plain data in the
@@ -23,6 +25,8 @@ use warnings;
 #                                          namespace, or beneath it, is used
 #   on_preprocess_use( $relative_file )    Before the package is used
 #   on_postprocess_use( $relative_file )   After the package is used
+#   on_require( $relative_file )           Before a .pm file of the lib dir
+#                                          is required; die to reject it
 #
 # $relative_file: an App::perlc::RelativeFile for the namespace or used package.
 #
@@ -36,6 +40,10 @@ use warnings;
 #
 # on_namespace_start: once per namespace with a package used.  Not all its
 # packages need come next: on_sort may mix those of different namespaces.
+#
+# on_require: experimental.  Each require of the lib dir's .pm files, by any
+# code, even one already loaded.  Only plugins listing it in runtime_hooks make
+# perlc override CORE::GLOBAL::require.
 
 # Singleton of each plugin class
 my %instance_for_class;
@@ -91,6 +99,16 @@ sub add_config {
 # Default for on_sort implementers; see above
 sub sort_priority {
     return 0;
+}
+
+# Runtime hooks this plugin uses: by default, those its class implements.
+# Override when one depends on the configuration.
+sub runtime_hooks {
+    my $self = shift;
+
+    my @runtime_hooks = grep { $self->can($_) } App::perlc::Runtime::RUNTIME_HOOKS();
+
+    return @runtime_hooks;
 }
 
 1;

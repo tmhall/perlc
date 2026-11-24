@@ -14,18 +14,21 @@ use App::perlc::Util qw(perl_pkg_to_file);
 # Checked process's side of perlc, without App::perlc: the lib dir the build
 # sets, and the test script's hooks
 #
-#     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, plugins => \@plugins );
+#     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, hooks => \@hooks, plugins => \@plugins );
 #     $perlc->on_setup;
 
 my $lib_path;
 
-# Hooks the test script calls; plugins with one are written into it
+# Hooks the checked process calls; plugins listing one are written into the
+# test script.  on_require called by the require override, installed only when
+# a plugin lists it.
 sub RUNTIME_HOOKS {
     return qw(
         on_setup
         on_namespace_start
         on_preprocess_use
         on_postprocess_use
+        on_require
     );
 }
 
@@ -42,12 +45,14 @@ sub lib_path {
     return $lib_path // confess 'App::perlc::Runtime lib_path is read before the build sets it';
 }
 
-# plugins: instances the build stored, in hook call order; each becomes its
-# class's instance
+# hooks: those the plugins list, as the build found them, since their classes
+# load only here.  plugins: instances the build stored, in hook call order;
+# each becomes its class's instance
 sub new {
     my ( $class, %args ) = @_;
 
     my $lib_dir = delete $args{lib_dir} // confess 'lib_dir is required';
+    my $hooks   = delete $args{hooks}   // confess 'hooks is required';
     my $plugins = delete $args{plugins} // confess 'plugins is required';
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
@@ -57,6 +62,25 @@ sub new {
     # Lib dir in @INC, so custom plugins load
     lib->import( Cwd::abs_path( $class->lib_path ) );
 
+    my $runtime = bless { plugins_for_hook => { map { $_ => [] } RUNTIME_HOOKS() } }, $class;
+
+    my %is_listed_hook = map { $_ => 1 } @$hooks;
+
+    # Before plugins load, so what they load, such as parent.pm, compiles with it
+    if ( $is_listed_hook{on_require} ) {
+        if ( defined &CORE::GLOBAL::require ) {
+            die "A plugin's on_require hook can't be called, as something already overrides CORE::GLOBAL::require.\n";
+        }
+
+        *CORE::GLOBAL::require = sub {
+            my ($file) = @_;
+
+            $runtime->on_require($file);
+
+            return CORE::require($file);
+        };
+    }
+
     for my $plugin (@$plugins) {
         my $plugin_class = ref $plugin;
 
@@ -64,7 +88,11 @@ sub new {
         $plugin_class->set_instance($plugin);
     }
 
-    my $runtime = bless { plugins => $plugins }, $class;
+    for my $plugin (@$plugins) {
+        for my $hook ( $plugin->runtime_hooks ) {
+            push @{ $runtime->{plugins_for_hook}{$hook} }, $plugin;
+        }
+    }
 
     return $runtime;
 }
@@ -110,11 +138,25 @@ sub on_postprocess_use {
     return;
 }
 
-# Call hook on each plugin implementing it
+# Each require, from the override.  $file as given: Foo/Bar.pm, a version, any
+# path.  Only lib dir's .pm files are for plugins.
+sub on_require {
+    my ( $self, $file ) = @_;
+
+    if ( $file =~ /\.pm\z/ && -f $self->lib_path . "/$file" ) {
+        my $relative_file = App::perlc::RelativeFile->new( file => $file );
+
+        $self->dispatch_hook( 'on_require', $relative_file );
+    }
+
+    return;
+}
+
+# Call hook on each plugin listing it
 sub dispatch_hook {
     my ( $self, $hook, @args ) = @_;
 
-    for my $plugin ( grep { $_->can($hook) } @{ $self->{plugins} } ) {
+    for my $plugin ( @{ $self->{plugins_for_hook}{$hook} } ) {
         $plugin->$hook(@args);
     }
 
