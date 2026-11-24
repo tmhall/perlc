@@ -76,9 +76,9 @@ sub on_sort {
 
 # Nothing in an isolated namespace may load before it starts
 sub on_namespace_start {
-    my ( $self, $relative_file ) = @_;
+    my ( $self, $namespace ) = @_;
 
-    my ($isolated_namespace) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} }
+    my ($isolated_namespace) = grep { $_->pkg eq $namespace->pkg } @{ $self->{isolated} }
         or return;
 
     my $isolated_pkg = $isolated_namespace->pkg;
@@ -111,16 +111,16 @@ sub runtime_hooks {
 # package being checked decides, so code outside each isolated namespace must
 # be checked first, as on_sort does.
 sub on_require {
-    my ( $self, $relative_file, $checked_file ) = @_;
+    my ( $self, $file_being_checked, $required_file ) = @_;
 
-    for my $isolated_namespace ( grep { $_->subsumes($relative_file) } @{ $self->{isolated} } ) {
-        next if $checked_file && $isolated_namespace->subsumes($checked_file);
+    for my $isolated_namespace ( grep { $_->subsumes($required_file) } @{ $self->{isolated} } ) {
+        next if $file_being_checked && $isolated_namespace->subsumes($file_being_checked);
 
         my $isolated_pkg = $isolated_namespace->pkg;
 
         my $when
-            = $checked_file
-            ? "while checking @{[ $checked_file->pkg ]}"
+            = $file_being_checked
+            ? "while checking @{[ $file_being_checked->pkg ]}"
             : 'before any package was checked';
 
         # Report at the require, not in the hook or Runtime calling it
@@ -130,7 +130,7 @@ sub on_require {
         ## use critic
 
         confess "--isolated-namespace $isolated_pkg was used by other code, $when.\n"
-            . "Only code in $isolated_pkg may use it.  Required @{[ $relative_file->pkg ]}";
+            . "Only code in $isolated_pkg may use it.  Required @{[ $required_file->pkg ]}";
     }
 
     return;

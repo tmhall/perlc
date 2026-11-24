@@ -7,9 +7,9 @@ use parent 'App::perlc::Plugin';
 
 # Display the title
 sub on_preprocess_use {
-    my ( $self, $relative_file ) = @_;
+    my ( $self, $file_being_checked ) = @_;
 
-    print "    @{[ $relative_file->pkg ]}\n";
+    print "    @{[ $file_being_checked->pkg ]}\n";
 
     return;
 }
