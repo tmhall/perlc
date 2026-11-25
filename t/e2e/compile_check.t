@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 17;
+plan 18;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -213,7 +213,33 @@ END_OF_PM
     like( $result->{stderr}, qr/must be a json hash/, 'explains why' );
 };
 
-subtest 'the checked process loads no Moose or Path::Tiny' => sub {
+subtest '--env-override-json options apply in order, null deleting a key' => sub {
+    plan 1;
+
+    my $lib_dir = make_lib_dir(
+        {   'NeedsEnv.pm' => <<'END_OF_PM',
+package NeedsEnv;
+use strict;
+use warnings;
+BEGIN { die "PERLC_TEST_LATER is not 'second'\n" if ( $ENV{PERLC_TEST_LATER} // '' ) ne 'second' }
+BEGIN { die "PERLC_TEST_KEPT is not 'kept'\n" if ( $ENV{PERLC_TEST_KEPT} // '' ) ne 'kept' }
+BEGIN { die "PERLC_TEST_DELETED exists\n" if exists $ENV{PERLC_TEST_DELETED} }
+1;
+END_OF_PM
+        }
+    );
+
+    local $ENV{PERLC_TEST_DELETED} = 'set';
+
+    my $result = run_perlc(
+        '--lib', $lib_dir,
+        '--env-override-json' => '{"PERLC_TEST_LATER":"first","PERLC_TEST_KEPT":"kept","PERLC_TEST_DELETED":"first"}',
+        '--env-override-json' => '{"PERLC_TEST_LATER":"second","PERLC_TEST_DELETED":null}',
+    );
+    is( $result->{exit}, 0, 'later options win, and null deletes' ) or diag $result->{stderr};
+};
+
+subtest "the checked process loads none of perlc's dependencies" => sub {
     my @cases = (
         {   test_name => 'no options',
             options   => [],
@@ -233,8 +259,9 @@ subtest 'the checked process loads no Moose or Path::Tiny' => sub {
 
     plan scalar @cases;
 
-    # Either loaded by perlc would hide one a module forgot; Moose could also
-    # clash with Moo or Mouse
+    # Any loaded by perlc would hide one a module forgot; Moose could also
+    # clash with Moo or Mouse.  JSON::PP and List::Util: --env-override-json
+    # decodes at build time.
     my $lib_dir = make_lib_dir(
         {   'NoPerlcDependencies.pm' => <<'END_OF_PM',
 package NoPerlcDependencies;
@@ -242,6 +269,8 @@ use strict;
 use warnings;
 BEGIN { die "Moose is loaded\n" if $INC{'Moose.pm'} }
 BEGIN { die "Path::Tiny is loaded\n" if $INC{'Path/Tiny.pm'} }
+BEGIN { die "JSON::PP is loaded\n" if $INC{'JSON/PP.pm'} }
+BEGIN { die "List::Util is loaded\n" if $INC{'List/Util.pm'} }
 1;
 END_OF_PM
             'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",

@@ -3,18 +3,26 @@ package App::perlc::Plugin::EnvOverrideJson;
 use strict;
 use warnings;
 
-use JSON::PP qw(decode_json);
-
 use App::perlc::Util qw(lazy_pod2usage);
 
 use parent 'App::perlc::Plugin';
 
-# Validate each json hash as added, so a bad option fails before generated
-# script built
+sub new {
+    my $class = shift;
+
+    my $plugin = $class->SUPER::new;
+
+    $plugin->{overrides_of_each_json} = [];
+
+    return $plugin;
+}
+
+# Decode and validate each json hash as added, so a bad option fails before
+# generated script built, and the checked process needs no JSON::PP
 sub add_config {
     my ( $self, $json ) = @_;
 
-    _overrides_for_json($json);
+    push @{ $self->{overrides_of_each_json} }, _overrides_for_json($json);
 
     return $self->SUPER::add_config($json);
 }
@@ -23,9 +31,7 @@ sub add_config {
 sub on_runtime_setup {
     my $self = shift;
 
-    for my $json ( @{ $self->config } ) {
-        my $overrides = _overrides_for_json($json);
-
+    for my $overrides ( @{ $self->{overrides_of_each_json} } ) {
         for my $key ( sort keys %$overrides ) {
             if ( defined $overrides->{$key} ) {
                 $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
@@ -38,11 +44,14 @@ sub on_runtime_setup {
     return;
 }
 
-# Env overrides of one json hash, validated
+# Env overrides of one json hash, validated: hash of key to string, number or
+# undef.  JSON::PP loaded here, at build time only.
 sub _overrides_for_json {
     my $json = shift;
 
-    my $overrides = eval { decode_json($json) };
+    require JSON::PP;
+
+    my $overrides = eval { JSON::PP::decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
         lazy_pod2usage( -msg => "--env-override-json $json must be a json hash", -verbose => 0 );
@@ -58,5 +67,4 @@ sub _overrides_for_json {
 }
 
 1;
-
 __END__
