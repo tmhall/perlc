@@ -186,7 +186,7 @@ Experimental.  Called whenever any code requires a ".pm" file in the lib directo
 
 $file_being_checked is the package that the script is using, whose loading led to the require, as given to on_runtime_preprocess_use and on_runtime_postprocess_use.  It is undef for a require outside those uses, such as one in an on_runtime_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.
 
-perlc implements this hook by overriding CORE::GLOBAL::require before any plugin is loaded, and only when a plugin uses it, so that otherwise the repository's code loads as usual.  While it is overridden, an error from a failed require names perlc's override as where the require happened, and a module calling caller at file level sees one more frame.  perlc fails if something else, such as a debugger or a profiler, has already overridden CORE::GLOBAL::require.
+perlc implements this hook by overriding CORE::GLOBAL::require before any plugin is loaded, and only when a plugin uses it, so that otherwise the repository's code loads as usual.  While it is overridden, an error from a failed require names perlc's override as where the require happened, and a module calling caller at file level sees one more frame.  Before Perl 5.16, a require with no argument, which requires the file named in C<$_>, may crash perl while CORE::GLOBAL::require is overridden (perl #78260).  perlc fails if something else, such as a debugger or a profiler, has already overridden CORE::GLOBAL::require.
 
 =item on_runtime_postprocess_use( $file_being_checked )
 
