@@ -28,8 +28,8 @@ sub new {
     return $plugin;
 }
 
-# Experimental: also catch use of an isolated namespace as it happens, by
-# overriding CORE::GLOBAL::require
+# True: also catch use of an isolated namespace as it happens, by overriding
+# CORE::GLOBAL::require
 sub require_override {
     my ( $self, @require_override ) = @_;
 

@@ -153,19 +153,41 @@ Compile the specified namespace after everything outside it, and throw an except
 
 A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
 
-The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  The error lists the packages already loaded, not the code that used them, and suggests rerunning with --isolated-namespace-require to see that code.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.  The experimental --isolated-namespace-require catches them.
+The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  The error lists the packages already loaded, not the code that used them, and suggests rerunning with --isolated-namespace-require to see that code.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.  --isolated-namespace-require catches them.
 
 The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA is the same as Foo/QA/.  The package Foo::QA itself is not isolated, and a path ending in ".pm" is an error.  Otherwise it is given and validated the same way as --ignore.
 
 =item --isolated-namespace-require
 
-Experimental.  With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the generated script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
+With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the generated script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
 
     --isolated-namespace QA:: --isolated-namespace Billing:: --isolated-namespace-require
 
+Turn it on when isolated namespaces must not use each other, which --isolated-namespace alone misses, or to find the code that used an isolated namespace.  It is off unless given, and can be saved in the .perlcrc.  --no-isolated-namespace-require switches a saved one off, such as to compare with the compile check without it.
+
 Isolated namespaces using each other are caught in either direction in a single compile check, as the check is made on every require, even of a package that is already loaded.  Packages outside the isolated namespaces are still compile checked first, which is what lets each of their uses of an isolated namespace be caught.  A package left out with --ignore is never used by the script itself, so its use of an isolated namespace is caught only when it is first loaded by a package outside that namespace.
 
-It is implemented with the experimental on_runtime_require hook, so it overrides CORE::GLOBAL::require, with the costs described under on_runtime_require in L<App::perlc::Plugin>.  As it is experimental, it cannot be saved in the .perlcrc, so that the compile check can always be run without it.
+Code that loads a package through L<Module::Runtime> or L<Class::Load>, or anything built on them, is not seen, as they call CORE::require directly.  An isolated package loaded that way is still caught when its namespace is compile checked, but without the code that used it.
+
+It overrides CORE::GLOBAL::require, which has costs:
+
+=over 4
+
+=item *
+
+A failed require, such as of a missing module, is reported at perlc's override and not at the C<use> line.  The "BEGIN failed" line that follows still names the right file and line.
+
+=item *
+
+A module calling caller at file level sees one more frame.
+
+=item *
+
+Every require takes a little longer, even of a package that is already loaded.
+
+=back
+
+See on_runtime_require in L<App::perlc::Plugin>, the hook it uses, for more.
 
 =item --lib E<lt>directoryE<gt>
 
