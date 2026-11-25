@@ -56,7 +56,7 @@ jobs:
       - name: Run the tests
         run: |
           status=0
-          prove -lr t 2> "$RUNNER_TEMP/stderr.txt" || status=$?
+          prove -lr t xt 2> "$RUNNER_TEMP/stderr.txt" || status=$?
           cat "$RUNNER_TEMP/stderr.txt" >&2
           if [ "$status" -ne 0 ]; then
               exit "$status"

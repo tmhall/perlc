@@ -33,9 +33,6 @@ README.md
 t/00-report.t
 t/01-compile.t
 t/02-pod.t
-t/code_audit/local_namespace.t
-t/code_audit/runtime_without_perlc_dependencies.t
-t/code_audit/temp_dirs.t
 t/component/cli.t
 t/component/find_lib_dir.t
 t/component/git.t
@@ -57,7 +54,6 @@ t/e2e/setup_do.t
 t/e2e/setup_eval.t
 t/e2e/sort_most_used.t
 t/e2e/sort_shuffle.t
-t/lib/Local/CodeAudit.pm
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t
 t/unit/lib_entry_namespaces.t
