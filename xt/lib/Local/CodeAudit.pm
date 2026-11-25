@@ -16,14 +16,14 @@ use List::Util qw(any);
 use Path::Tiny qw(path);
 use Test2::V0;
 
-# Framework for tests under t/code_audit/, checking the distribution's source,
-# not what perlc does.  Load with:
+# Framework for tests under xt/code_audit/, checking the distribution's
+# source, not what perlc does.  Load with:
 #
 #     use FindBin qw($Bin);
 #     use lib "$Bin/../lib";
 #     use Local::CodeAudit qw(audit_lines);
 #
-# Files from the MANIFEST, not git, so audits run from the CPAN tarball too.
+# Files from the MANIFEST, not git, so audits check what the distribution ships.
 
 my $ROOT = path(__FILE__)->parent(4)->realpath;
 
