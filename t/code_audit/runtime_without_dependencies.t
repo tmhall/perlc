@@ -16,7 +16,8 @@ use Local::CodeAudit qw(manifest_files);
 # loaded in a fresh perl, from the MANIFEST's plugins.  perlc's own modules
 # (App::perlc::...) always allowed.
 
-# Loaded today; sub-issues of #285 remove them
+# Loaded today on some supported perl (core modules' own needs vary by
+# version); sub-issues of #285 remove them
 my @allowed_modules = qw(
     Carp
     Config
@@ -31,6 +32,7 @@ my @allowed_modules = qw(
     overloading
     parent
     strict
+    vars
     warnings
     warnings::register
 );
@@ -45,7 +47,7 @@ my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } manifest_fil
 my $runtime_load    = load_after_runtime();
 my @runtime_plugins = grep { $_->{has_runtime_hook} } map { load_after_runtime($_) } @plugins;
 
-plan 4 + @runtime_plugins;
+plan 3 + @runtime_plugins;
 
 ok( scalar @runtime_plugins, 'some plugins have a runtime hook' );
 
@@ -66,32 +68,12 @@ for my $runtime_plugin (@runtime_plugins) {
     is( \@unexpected_modules, [], "$plugin loads only allowed modules" );
 }
 
-# Stale allowances would cover a module loaded again later
-my %is_loaded_module = map { $_ => 1 } map { @{ $_->{loaded_modules} } } $runtime_load, @runtime_plugins;
+# Stale allowance would cover a plugin added later under that name
+my %is_runtime_plugin = map { $_->{plugin} => 1 } @runtime_plugins;
 
-my @stale_allowed_modules = grep { !$is_loaded_module{$_} } @allowed_modules;
+my @stale_plugin_allowances = grep { !$is_runtime_plugin{$_} } sort keys %allowed_modules_for_plugin;
 
-is( \@stale_allowed_modules, [], 'every allowed module is loaded' );
-
-my %runtime_plugin_named = map { $_->{plugin} => $_ } @runtime_plugins;
-
-my @stale_plugin_allowances;
-
-for my $plugin ( sort keys %allowed_modules_for_plugin ) {
-    my $runtime_plugin = $runtime_plugin_named{$plugin};
-
-    if ( !$runtime_plugin ) {
-        push @stale_plugin_allowances, "$plugin: not a plugin with a runtime hook";
-        next;
-    }
-
-    my %is_loaded_by_plugin = map { $_ => 1 } @{ $runtime_plugin->{loaded_modules} };
-
-    push @stale_plugin_allowances,
-        map {"$plugin: $_ not loaded"} grep { !$is_loaded_by_plugin{$_} } @{ $allowed_modules_for_plugin{$plugin} };
-}
-
-is( \@stale_plugin_allowances, [], 'every plugin allowance names a runtime plugin and modules it loads' );
+is( \@stale_plugin_allowances, [], 'every plugin allowance names a plugin with a runtime hook' );
 
 # Load App::perlc::Runtime, then $plugin if given, in a fresh perl
 sub load_after_runtime {
