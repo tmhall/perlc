@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 4;
+plan 5;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -146,6 +146,50 @@ subtest 'code in an isolated namespace may use it' => sub {
     my $result = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::', '--isolated-namespace-require' );
 
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+};
+
+# A bare require, of the file named in $_.  Perl 5.14 passes the override no
+# argument for it.
+subtest 'a bare require is checked like any other' => sub {
+    my @cases = (
+        {   test_name      => 'of a package outside the isolated namespace',
+            required_file  => 'App/Used.pm',
+            expected_error => undef,
+        },
+        {   test_name      => 'of an isolated package',
+            required_file  => 'QA/Helper.pm',
+            expected_error => "--isolated-namespace QA:: was used by other code, while checking App.\n"
+                . 'Only code in QA:: may use it.  Required QA::Helper',
+        },
+    );
+
+    plan 2 * @cases;
+
+    for my $case (@cases) {
+        my $test_name      = delete $case->{test_name}     // confess 'test_name is required';
+        my $required_file  = delete $case->{required_file} // confess 'required_file is required';
+        my $expected_error = delete $case->{expected_error};
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $lib_dir = make_lib_dir(
+            {   'App.pm'       => module_source( 'App', "BEGIN { local \$_ = '$required_file'; require; }" ),
+                'App/Used.pm'  => module_source('App::Used'),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+            }
+        );
+
+        my $result = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'QA::', '--isolated-namespace-require' );
+
+        is( $result->{exit} ? 0 : 1, defined $expected_error ? 0 : 1, "$test_name: fails only when isolated" )
+            or diag $result->{stderr};
+
+        if ( defined $expected_error ) {
+            like( $result->{stderr}, qr/^\Q$expected_error\E at /m, "$test_name: names the package required" );
+        } else {
+            unlike( $result->{stderr}, qr/^Use of uninitialized value/m, "$test_name: no warning of a missing file name" );
+        }
+    }
 };
 
 subtest 'require is overridden only with --isolated-namespace-require' => sub {

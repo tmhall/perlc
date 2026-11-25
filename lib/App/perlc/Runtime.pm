@@ -74,7 +74,7 @@ sub new {
         }
 
         *CORE::GLOBAL::require = sub {
-            my ($file) = @_;
+            my $file = @_ ? $_[0] : $_;    # Bare require: 5.14 passes no argument, later Perls pass $_
 
             $runtime->on_runtime_require($file);
 
