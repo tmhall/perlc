@@ -164,7 +164,7 @@ The on_build_sort hooks are called in order of L</build_sort_priority>, highest 
 
 =head2 Runtime hooks
 
-Using a runtime hook changes the compile check only by what the plugin does in it.  Most are called at points the script reaches anyway, to observe it.  on_runtime_setup gives the plugin control as the script starts, but one that does nothing changes nothing.  The exception is on_runtime_require: to call it, perlc overrides CORE::GLOBAL::require, which changes the compile check even when the hook does nothing.
+Using a runtime hook changes the compile check only by what the plugin does in it.  Most are called at points the script reaches anyway, to observe it.  on_runtime_setup gives the plugin control as the script starts, but one that does nothing changes nothing.  The exception is on_runtime_require: to call it, perlc overrides CORE::GLOBAL::require, which changes the compile check even when the hook does nothing.  perlc overrides it only when a plugin lists on_runtime_require in L</runtime_hooks>, which by default lists every hook the plugin's class implements, so a plugin that needs it only sometimes lists it only then.
 
 These are called by the generated script itself, in the process that compile checks the repository, in this order:
 
