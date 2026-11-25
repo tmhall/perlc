@@ -17,6 +17,8 @@ use Local::PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
+plan 5;
+
 # Generated script's id, from the git checkout's dir and branch when no
 # --script-id
 
@@ -31,29 +33,31 @@ my @cases = (
     { name => 'a branch within the dir', branch => 'DIR',         script_id => 'DIR' },
 );
 
-plan @cases + 4;
+subtest 'script ids from the branch' => sub {
+    plan scalar @cases;
 
-for my $case (@cases) {
-    my $name            = delete $case->{name}      // confess 'name is required';
-    my $branch_template = delete $case->{branch}    // confess 'branch is required';
-    my $id_template     = delete $case->{script_id} // confess 'script_id is required';
+    for my $case (@cases) {
+        my $name            = delete $case->{name}      // confess 'name is required';
+        my $branch_template = delete $case->{branch}    // confess 'branch is required';
+        my $id_template     = delete $case->{script_id} // confess 'script_id is required';
 
-    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-    subtest $name => sub {
-        plan 1;
+        subtest $name => sub {
+            plan 1;
 
-        my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
-        my $dir  = $repo->basename;
+            my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
+            my $dir  = $repo->basename;
 
-        ( my $branch = $branch_template ) =~ s/DIR/$dir/;
-        ( my $want   = $id_template )     =~ s/DIR/$dir/;
+            ( my $branch = $branch_template ) =~ s/DIR/$dir/;
+            ( my $want   = $id_template )     =~ s/DIR/$dir/;
 
-        git_in( $repo, 'symbolic-ref', 'HEAD', "refs/heads/$branch" );
+            git_in( $repo, 'symbolic-ref', 'HEAD', "refs/heads/$branch" );
 
-        is( script_id($repo), $want, "on $branch" );
-    };
-}
+            is( script_id($repo), $want, "on $branch" );
+        };
+    }
+};
 
 subtest 'a detached HEAD leaves out the branch' => sub {
     plan 1;
