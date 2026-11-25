@@ -25,7 +25,7 @@ sub new {
 
 # Validated as each added (a RelativeFile must exist), so a bad option fails
 # before generated script built
-sub add_config {
+sub build_add_config {
     my ( $self, $ignore ) = @_;
 
     my $relative_file = App::perlc::RelativeFile->new(
@@ -35,7 +35,7 @@ sub add_config {
 
     push @{ $self->{ignored} }, $relative_file;
 
-    return $self->SUPER::add_config($ignore);
+    return $self->SUPER::build_add_config($ignore);
 }
 
 sub on_build_filter {

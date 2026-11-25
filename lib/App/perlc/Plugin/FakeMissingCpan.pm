@@ -38,7 +38,7 @@ sub quiet {
 
 # Validate each package as added, so a bad option fails before generated script
 # built
-sub add_config {
+sub build_add_config {
     my ( $self, $pkg ) = @_;
 
     if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
@@ -60,7 +60,7 @@ sub add_config {
         );
     }
 
-    return $self->SUPER::add_config($pkg);
+    return $self->SUPER::build_add_config($pkg);
 }
 
 # Define fakes before any package used
@@ -82,7 +82,7 @@ sub fake_package {
     my $file  = perl_pkg_to_file($pkg);
     my $quiet = $self->quiet ? 1 : 0;
 
-    # add_config validated the package name, so safe to interpolate
+    # build_add_config validated the package name, so safe to interpolate
     my $code = <<"END_OF_FAKE";
 package $pkg;
 

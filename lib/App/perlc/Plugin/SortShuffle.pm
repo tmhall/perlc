@@ -15,7 +15,7 @@ use parent 'App::perlc::Plugin';
 my $MAX_SEED = 4_294_967_295;
 
 # Validated as each added, so a bad seed fails before generated script built
-sub add_config {
+sub build_add_config {
     my ( $self, $seed ) = @_;
 
     if ( $seed !~ /\A\d+\z/ || $seed > $MAX_SEED ) {
@@ -25,7 +25,7 @@ sub add_config {
         );
     }
 
-    return $self->SUPER::add_config($seed);
+    return $self->SUPER::build_add_config($seed);
 }
 
 # Last of all, as a shuffle never finds two packages equal: any sort plugin
