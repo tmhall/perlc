@@ -22,7 +22,6 @@ use Local::CodeAudit qw(manifest_files);
 # version and platform); sub-issues of #285 remove them.  * matches one
 # name part, such as File::Spec's module for the platform.
 my @allowed_modules = qw(
-    Carp
     Config
     Cwd
     Exporter

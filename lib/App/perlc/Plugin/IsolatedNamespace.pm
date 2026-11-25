@@ -3,10 +3,11 @@ package App::perlc::Plugin::IsolatedNamespace;
 use strict;
 use warnings;
 
-use Carp qw(confess);
-
 use App::perlc::RelativeFile;
-use App::perlc::Util qw(perl_file_to_pkg);
+use App::perlc::Util qw(
+    lazy_confess
+    perl_file_to_pkg
+);
 
 use parent 'App::perlc::Plugin';
 
@@ -136,8 +137,10 @@ sub on_runtime_require {
         local $Carp::Internal{'App::perlc::Runtime'} = 1;
         ## use critic
 
-        confess "--isolated-namespace $isolated_pkg was used by other code, $when.\n"
+        my $isolated_use_message = "--isolated-namespace $isolated_pkg was used by other code, $when.\n"
             . "Only code in $isolated_pkg may use it.  Required @{[ $required_file->pkg ]}";
+
+        lazy_confess($isolated_use_message);
     }
 
     return;

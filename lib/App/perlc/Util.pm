@@ -6,7 +6,9 @@ use warnings;
 BEGIN {
     our @EXPORT_OK = qw(
         cmd_output
+        lazy_confess
         lazy_decode_json
+        lazy_longmess
         lazy_pod2usage
         lib_root_for_module
         natural_sort_cmp
@@ -35,6 +37,12 @@ sub lazy_decode_json {
     require JSON::PP;
 
     goto &JSON::PP::decode_json;
+}
+
+sub lazy_longmess {
+    require Carp;
+
+    goto &Carp::longmess;
 }
 
 # Validation runs at build, never in compile check, so Pod::Usage never loads there
