@@ -222,7 +222,7 @@ A plugin with only build hooks never runs during the compile check, so it can us
 
 A plugin with runtime hooks runs during the compile check, so it loads as little as it can.  Its build-time methods, new and those named build_ or on_build_, require their modules lazily, so none load when the generated script calls its runtime hooks.  L<App::perlc::Plugin::EnvOverrideJson> decodes its JSON in build_add_config, so JSON::PP never loads during the compile check.
 
-App::perlc::Plugin is a plain blessed hash with no dependencies, so it loads nothing into the compile check.  Build a runtime plugin the same way, not with Moose or Moo.  perlc holds its own plugins to this in xt/code_audit/runtime_without_dependencies.t.
+App::perlc::Plugin is a plain blessed hash with no dependencies, so it loads nothing into the compile check.  Build a runtime plugin the same way, not with Moose or Moo.  perlc holds its own plugins to this in xt/author/runtime_without_dependencies.t.
 
 =head1 METHODS
 
