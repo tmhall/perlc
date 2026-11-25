@@ -148,9 +148,10 @@ subtest 'code in an isolated namespace may use it' => sub {
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
 };
 
-# A bare require, of the file named in $_.  Perl 5.14 passes the override no
-# argument for it.
+# A bare require, of the file named in $_
 subtest 'a bare require is checked like any other' => sub {
+    skip_all 'a bare require may crash perl before 5.16 while require is overridden (perl #78260)' if $] < 5.016;
+
     my @cases = (
         {   test_name      => 'of a package outside the isolated namespace',
             required_file  => 'App/Used.pm',
