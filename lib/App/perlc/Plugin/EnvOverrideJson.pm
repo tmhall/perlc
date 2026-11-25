@@ -3,46 +3,20 @@ package App::perlc::Plugin::EnvOverrideJson;
 use strict;
 use warnings;
 
-use JSON::PP qw(decode_json);
-
-use App::perlc::Util qw(lazy_pod2usage);
+use App::perlc::Util qw(
+    lazy_decode_json
+    lazy_pod2usage
+);
 
 use parent 'App::perlc::Plugin';
 
-# Validate each json hash as added, so a bad option fails before generated
-# script built
+# Store each json hash decoded, validated as added, so a bad option fails
+# before generated script built, and the checked process needs no JSON::PP.
+# Each: hash of key to string, number or undef.
 sub add_config {
     my ( $self, $json ) = @_;
 
-    _overrides_for_json($json);
-
-    return $self->SUPER::add_config($json);
-}
-
-# Set %ENV before any package used
-sub on_runtime_setup {
-    my $self = shift;
-
-    for my $json ( @{ $self->config } ) {
-        my $overrides = _overrides_for_json($json);
-
-        for my $key ( sort keys %$overrides ) {
-            if ( defined $overrides->{$key} ) {
-                $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
-            } else {
-                delete $ENV{$key};
-            }
-        }
-    }
-
-    return;
-}
-
-# Env overrides of one json hash, validated
-sub _overrides_for_json {
-    my $json = shift;
-
-    my $overrides = eval { decode_json($json) };
+    my $overrides = eval { lazy_decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
         lazy_pod2usage( -msg => "--env-override-json $json must be a json hash", -verbose => 0 );
@@ -54,7 +28,24 @@ sub _overrides_for_json {
         }
     }
 
-    return $overrides;
+    return $self->SUPER::add_config($overrides);
+}
+
+# Set %ENV before any package used
+sub on_runtime_setup {
+    my $self = shift;
+
+    for my $overrides ( @{ $self->config } ) {
+        for my $key ( sort keys %$overrides ) {
+            if ( defined $overrides->{$key} ) {
+                $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
+            } else {
+                delete $ENV{$key};
+            }
+        }
+    }
+
+    return;
 }
 
 1;
