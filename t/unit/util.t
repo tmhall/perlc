@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 11;
+plan 12;
 
 use Capture::Tiny qw(
     capture
@@ -18,6 +18,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
     cmd_output
+    lazy_decode_json
     lib_root_for_module
     natural_sort_cmp
     perl_file_to_pkg
@@ -372,6 +373,13 @@ subtest shell_quote => sub {
     is( shell_quote(q{it's}),             q{'it'\''s'},        'single quote is escaped' );
     is( shell_quote('{"A":1}'),           q{'{"A":1}'},        'json is quoted' );
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
+};
+
+subtest lazy_decode_json => sub {
+    plan 2;
+
+    is( lazy_decode_json('{"A":"a","B":1,"C":null}'), { A => 'a', B => 1, C => undef }, 'decodes json' );
+    ok( dies { lazy_decode_json('{not json') }, 'dies on bad json' );
 };
 
 # Exits, so runs in a script of its own, with the POD it prints from

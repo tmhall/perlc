@@ -3,7 +3,10 @@ package App::perlc::Plugin::EnvOverrideJson;
 use strict;
 use warnings;
 
-use App::perlc::Util qw(lazy_pod2usage);
+use App::perlc::Util qw(
+    lazy_decode_json
+    lazy_pod2usage
+);
 
 use parent 'App::perlc::Plugin';
 
@@ -45,13 +48,11 @@ sub on_runtime_setup {
 }
 
 # Env overrides of one json hash, validated: hash of key to string, number or
-# undef.  JSON::PP loaded here, at build time only.
+# undef
 sub _overrides_for_json {
     my $json = shift;
 
-    require JSON::PP;
-
-    my $overrides = eval { JSON::PP::decode_json($json) };
+    my $overrides = eval { lazy_decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
         lazy_pod2usage( -msg => "--env-override-json $json must be a json hash", -verbose => 0 );
