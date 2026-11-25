@@ -164,6 +164,10 @@ The on_build_sort hooks are called in order of L</build_sort_priority>, highest 
 
 =head2 Runtime hooks
 
+Using a runtime hook changes the compile check only by what the plugin does in it.  Most are called at points the script reaches anyway, to observe it.  on_runtime_setup gives the plugin control as the script starts, but one that does nothing changes nothing.
+
+The exception is on_runtime_require: to call it, perlc overrides CORE::GLOBAL::require, which changes the compile check even when the hook does nothing.  To minimize this impact, perlc overrides it only when a plugin lists on_runtime_require in L</runtime_hooks>.
+
 These are called by the generated script itself, in the process that compile checks the repository, in this order:
 
 =over 4
@@ -182,7 +186,7 @@ Called before each package is used.
 
 =item on_runtime_require( $file_being_checked, $required_file )
 
-Experimental.  Called whenever any code requires a ".pm" file in the lib directory, including through C<use parent>, and even when the file is already loaded.  It is called before the file is loaded, and dies to reject it.
+Using this hook changes the compile check itself, as described below.  Called whenever any code requires a ".pm" file in the lib directory, including through C<use parent>, and even when the file is already loaded.  It is called before the file is loaded, and dies to reject it.
 
 $file_being_checked is the package that the script is using, whose loading led to the require, as given to on_runtime_preprocess_use and on_runtime_postprocess_use.  It is undef for a require outside those uses, such as one in an on_runtime_setup hook or a --setup-do file.  Requires of anything else, such as a CPAN module or a version, are not passed to it.
 
@@ -240,7 +244,7 @@ No two plugins with on_build_sort may have the same priority, so perlc dies if t
 
 =item runtime_hooks
 
-Returns the names of the runtime hooks this plugin uses.  By default, that is every runtime hook its class implements.  A plugin that uses one only in some configurations, such as on_runtime_require, overrides it to return only those it uses, so that perlc does not override CORE::GLOBAL::require when it does not need to.
+Returns the names of the runtime hooks this plugin uses.  By default, that is every runtime hook its class implements.  A plugin that uses one only in some configurations, such as on_runtime_require, overrides it to return only those it uses, so that perlc does not override CORE::GLOBAL::require when it does not need to.  --isolated-namespace is an example: it implements on_runtime_require, but lists it only with --isolated-namespace-require.
 
 =back
 
