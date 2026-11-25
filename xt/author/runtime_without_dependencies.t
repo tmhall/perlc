@@ -48,7 +48,7 @@ my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } manifest_fil
 my $runtime_load    = load_after_runtime();
 my @runtime_plugins = grep { $_->{has_runtime_hook} } map { load_after_runtime($_) } @plugins;
 
-plan 3 + @runtime_plugins;
+plan 4;
 
 ok( scalar @runtime_plugins, 'some plugins have a runtime hook' );
 
@@ -58,16 +58,20 @@ my @unexpected_runtime_modules = grep { $_ !~ $allowed_module_pattern } @{ $runt
 
 is( \@unexpected_runtime_modules, [], 'App::perlc::Runtime loads only allowed modules' );
 
-for my $runtime_plugin (@runtime_plugins) {
-    my $plugin = $runtime_plugin->{plugin};
+subtest 'plugins with a runtime hook load only allowed modules' => sub {
+    plan scalar @runtime_plugins;
 
-    my $allowed_for_plugin_pattern = module_name_pattern( @{ $allowed_modules_for_plugin{$plugin} // [] } );
+    for my $runtime_plugin (@runtime_plugins) {
+        my $plugin = $runtime_plugin->{plugin};
 
-    my @unexpected_modules
-        = grep { $_ !~ $allowed_module_pattern && $_ !~ $allowed_for_plugin_pattern } @{ $runtime_plugin->{loaded_modules} };
+        my $allowed_for_plugin_pattern = module_name_pattern( @{ $allowed_modules_for_plugin{$plugin} // [] } );
 
-    is( \@unexpected_modules, [], "$plugin loads only allowed modules" );
-}
+        my @unexpected_modules
+            = grep { $_ !~ $allowed_module_pattern && $_ !~ $allowed_for_plugin_pattern } @{ $runtime_plugin->{loaded_modules} };
+
+        is( \@unexpected_modules, [], "$plugin loads only allowed modules" );
+    }
+};
 
 # Stale allowance would cover a plugin added later under that name
 my %is_runtime_plugin = map { $_->{plugin} => 1 } @runtime_plugins;
