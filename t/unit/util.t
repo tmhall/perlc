@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 12;
+plan 14;
 
 use Capture::Tiny qw(
     capture
@@ -18,7 +18,9 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
     cmd_output
+    lazy_confess
     lazy_decode_json
+    lazy_longmess
     lib_root_for_module
     natural_sort_cmp
     perl_file_to_pkg
@@ -375,11 +377,33 @@ subtest shell_quote => sub {
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
 };
 
+subtest lazy_confess => sub {
+    plan 2;
+
+    my $error = dies { lazy_confess('bad call') };
+
+    my ($message) = split /\n/, $error;
+
+    like( $message, qr{\Abad[ ]call[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]\z}x, "confesses at the caller's line" );
+    like( $error,   qr{^\s+main::__ANON__\(\)}mx,                      'with a stack trace' );
+};
+
 subtest lazy_decode_json => sub {
     plan 2;
 
     is( lazy_decode_json('{"A":"a","B":1,"C":null}'), { A => 'a', B => 1, C => undef }, 'decodes json' );
     ok( dies { lazy_decode_json('{not json') }, 'dies on bad json' );
+};
+
+subtest lazy_longmess => sub {
+    plan 2;
+
+    my $longmess_from_helper = sub { return lazy_longmess() };
+
+    my $longmess = $longmess_from_helper->();
+
+    like( $longmess, qr{\A[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]$}mx,       "starts at the helper's caller" );
+    like( $longmess, qr{^\s+main::__ANON__\(\)[ ]called[ ]at[ ]}mx, 'with a stack trace' );
 };
 
 # Exits, so runs in a script of its own, with the POD it prints from

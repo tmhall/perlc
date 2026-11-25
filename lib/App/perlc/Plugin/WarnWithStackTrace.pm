@@ -3,7 +3,7 @@ package App::perlc::Plugin::WarnWithStackTrace;
 use strict;
 use warnings;
 
-use Carp ();
+use App::perlc::Util qw(lazy_longmess);
 
 use parent 'App::perlc::Plugin';
 
@@ -14,7 +14,7 @@ sub on_runtime_preprocess_use {
     # Full override.  Not local
     $SIG{__WARN__} = sub {    ## no critic (RequireLocalizedPunctuationVars)
         my $warning  = "@_";
-        my $longmess = Carp::longmess();
+        my $longmess = lazy_longmess();
         print STDERR "$warning - $longmess\n";
     };
 

@@ -3,13 +3,15 @@ package App::perlc::Runtime;
 use strict;
 use warnings;
 
-use Carp qw(confess);
 use Cwd        ();
 use File::Spec ();
 use lib        ();
 
 use App::perlc::RelativeFile;
-use App::perlc::Util qw(perl_pkg_to_file);
+use App::perlc::Util qw(
+    lazy_confess
+    perl_pkg_to_file
+);
 
 # Checked process's side of perlc, without App::perlc: the lib dir the build
 # sets, and the generated script's hooks
@@ -43,7 +45,7 @@ sub set_lib_path {
 }
 
 sub lib_path {
-    return $lib_path // confess 'App::perlc::Runtime lib_path is read before the build sets it';
+    return $lib_path // lazy_confess('App::perlc::Runtime lib_path is read before the build sets it');
 }
 
 # hooks: those the plugins list, as the build found them, since their classes
@@ -52,11 +54,11 @@ sub lib_path {
 sub new {
     my ( $class, %args ) = @_;
 
-    my $lib_dir = delete $args{lib_dir} // confess 'lib_dir is required';
-    my $hooks   = delete $args{hooks}   // confess 'hooks is required';
-    my $plugins = delete $args{plugins} // confess 'plugins is required';
+    my $lib_dir = delete $args{lib_dir} // lazy_confess('lib_dir is required');
+    my $hooks   = delete $args{hooks}   // lazy_confess('hooks is required');
+    my $plugins = delete $args{plugins} // lazy_confess('plugins is required');
 
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+    lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
     $class->set_lib_path($lib_dir);
 

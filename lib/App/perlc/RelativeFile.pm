@@ -3,12 +3,12 @@ package App::perlc::RelativeFile;
 use strict;
 use warnings;
 
-use Carp qw(confess);
 use File::Basename ();
 use File::Spec     ();
 
 use App::perlc::Runtime;
 use App::perlc::Util qw(
+    lazy_confess
     lazy_pod2usage
     perl_file_to_pkg
     perl_pkg_to_file
@@ -34,14 +34,14 @@ sub new {
     my $pkg          = delete $args{pkg};
     my $is_namespace = delete $args{is_namespace};
 
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+    lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
     my $given_count = grep {defined} $value, $file, $pkg;
 
-    confess 'one and only one value, file or pkg is required' if $given_count != 1;
+    lazy_confess('one and only one value, file or pkg is required') if $given_count != 1;
 
     if ( defined $value ) {
-        confess 'option is required with value' if !defined $option;
+        lazy_confess('option is required with value') if !defined $option;
 
         # A "/" or ".pm" ending makes a path, else a package
         if ( $value =~ m{/|\.pm\z} ) {
@@ -92,7 +92,7 @@ sub new {
             lazy_pod2usage( -msg => $no_match_message, -verbose => 0 );
         }
 
-        confess "pkg @{[ $relative_file->pkg ]} (file @{[ $relative_file->file ]}) does not match anything in $lib_path";
+        lazy_confess("pkg @{[ $relative_file->pkg ]} (file @{[ $relative_file->file ]}) does not match anything in $lib_path");
     }
 
     return $relative_file;

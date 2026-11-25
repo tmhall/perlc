@@ -3,10 +3,11 @@ package App::perlc::Plugin::IsolatedNamespace;
 use strict;
 use warnings;
 
-use Carp qw(confess);
-
 use App::perlc::RelativeFile;
-use App::perlc::Util qw(perl_file_to_pkg);
+use App::perlc::Util qw(
+    lazy_confess
+    perl_file_to_pkg
+);
 
 use parent 'App::perlc::Plugin';
 
@@ -84,8 +85,8 @@ sub on_runtime_namespace_start {
     my ($isolated_namespace) = grep { $_->pkg eq $namespace->pkg } @{ $self->{isolated} }
         or return;
 
-    my $isolated_pkg = $isolated_namespace->pkg;
-    my $file         = $isolated_namespace->file;
+    my $isolated_namespace_name = $isolated_namespace->pkg;
+    my $file                    = $isolated_namespace->file;
 
     if ( my @loaded = sort grep { index( $_, "$file/" ) == 0 } keys %INC ) {
         my $loaded_pkgs = join "\n    ", map { perl_file_to_pkg($_) } @loaded;
@@ -93,8 +94,8 @@ sub on_runtime_namespace_start {
         my $require_hint
             = $self->require_override ? '' : "Rerun with --isolated-namespace-require to see the code that used it.\n";
 
-        die "--isolated-namespace $isolated_pkg was incorrectly loaded by other code.\n"
-            . "Only code in $isolated_pkg may use it.  Loaded:\n"
+        die "--isolated-namespace $isolated_namespace_name was incorrectly loaded by other code.\n"
+            . "Only code in $isolated_namespace_name may use it.  Loaded:\n"
             . "    $loaded_pkgs\n"
             . $require_hint;
     }
@@ -123,7 +124,7 @@ sub on_runtime_require {
     for my $isolated_namespace ( grep { $_->subsumes($required_file) } @{ $self->{isolated} } ) {
         next if $file_being_checked && $isolated_namespace->subsumes($file_being_checked);
 
-        my $isolated_pkg = $isolated_namespace->pkg;
+        my $isolated_namespace_name = $isolated_namespace->pkg;
 
         my $when
             = $file_being_checked
@@ -136,8 +137,10 @@ sub on_runtime_require {
         local $Carp::Internal{'App::perlc::Runtime'} = 1;
         ## use critic
 
-        confess "--isolated-namespace $isolated_pkg was used by other code, $when.\n"
-            . "Only code in $isolated_pkg may use it.  Required @{[ $required_file->pkg ]}";
+        my $isolated_use_message = "--isolated-namespace $isolated_namespace_name was used by other code, $when.\n"
+            . "Only code in $isolated_namespace_name may use it.  Required @{[ $required_file->pkg ]}";
+
+        lazy_confess($isolated_use_message);
     }
 
     return;
