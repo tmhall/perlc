@@ -234,7 +234,7 @@ Override it to parse and validate the configuration, so that a bad value fails b
 
 =item config
 
-Returns an array reference of each configuration string added, in the order given.
+Returns an array reference of each configuration added, in the order given.
 
 =item build_sort_priority
 

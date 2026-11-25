@@ -10,37 +10,11 @@ use App::perlc::Util qw(
 
 use parent 'App::perlc::Plugin';
 
-# Decode and validate each json hash as added, so a bad option fails before
-# generated script built, and the checked process needs no JSON::PP
+# Store each json hash decoded, validated as added, so a bad option fails
+# before generated script built, and the checked process needs no JSON::PP.
+# Each: hash of key to string, number or undef.
 sub add_config {
     my ( $self, $json ) = @_;
-
-    push @{ $self->{overrides_of_each_json} //= [] }, _overrides_for_json($json);
-
-    return $self->SUPER::add_config($json);
-}
-
-# Set %ENV before any package used
-sub on_runtime_setup {
-    my $self = shift;
-
-    for my $overrides ( @{ $self->{overrides_of_each_json} // [] } ) {
-        for my $key ( sort keys %$overrides ) {
-            if ( defined $overrides->{$key} ) {
-                $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
-            } else {
-                delete $ENV{$key};
-            }
-        }
-    }
-
-    return;
-}
-
-# Env overrides of one json hash, validated: hash of key to string, number or
-# undef
-sub _overrides_for_json {
-    my $json = shift;
 
     my $overrides = eval { lazy_decode_json($json) };
 
@@ -54,8 +28,26 @@ sub _overrides_for_json {
         }
     }
 
-    return $overrides;
+    return $self->SUPER::add_config($overrides);
+}
+
+# Set %ENV before any package used
+sub on_runtime_setup {
+    my $self = shift;
+
+    for my $overrides ( @{ $self->config } ) {
+        for my $key ( sort keys %$overrides ) {
+            if ( defined $overrides->{$key} ) {
+                $ENV{$key} = $overrides->{$key};    ## no critic (RequireLocalizedPunctuationVars) the overrides are meant to last
+            } else {
+                delete $ENV{$key};
+            }
+        }
+    }
+
+    return;
 }
 
 1;
+
 __END__
