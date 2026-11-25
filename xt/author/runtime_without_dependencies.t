@@ -5,6 +5,8 @@ use warnings;
 
 use Test2::V0;
 
+plan 4;
+
 use Capture::Tiny qw(capture);
 use FindBin qw($Bin);
 
@@ -47,8 +49,6 @@ my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } manifest_fil
 
 my $runtime_load    = load_after_runtime();
 my @runtime_plugins = grep { $_->{has_runtime_hook} } map { load_after_runtime($_) } @plugins;
-
-plan 4;
 
 ok( scalar @runtime_plugins, 'some plugins have a runtime hook' );
 
