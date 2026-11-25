@@ -218,6 +218,12 @@ The script is written to the shared temporary directory, so a plugin whose confi
 
 =back
 
+A plugin with no runtime hook is not written into the generated script, so nothing it loads reaches the compile check: L<App::perlc::Plugin::Ignore> can use List::Util.
+
+A runtime plugin keeps its dependencies out of the compile check by doing its heavy work at build time, in add_config or a build hook, and storing the result as plain data.  It requires a module only inside the runtime hook that needs it.  L<App::perlc::Plugin::EnvOverrideJson> is an example: it decodes its JSON in add_config, so JSON::PP is loaded only while the script is built.
+
+App::perlc::Plugin is deliberately a plain blessed hash with no dependencies, so a plugin's base class adds nothing to the compile check.  Keep it that way: do not build a plugin as a Moose or Moo subclass.  perlc holds itself to the same rule, in t/code_audit/runtime_without_perlc_dependencies.t.
+
 =head1 METHODS
 
 =over 4
