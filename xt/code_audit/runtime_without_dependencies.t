@@ -17,7 +17,8 @@ use Local::CodeAudit qw(manifest_files);
 # (App::perlc::...) always allowed.
 
 # Loaded today on some supported perl (core modules' own needs vary by
-# version); sub-issues of #285 remove them
+# version and platform); sub-issues of #285 remove them.  * matches one
+# name part, such as File::Spec's module for the platform.
 my @allowed_modules = qw(
     Carp
     Config
@@ -25,7 +26,7 @@ my @allowed_modules = qw(
     Exporter
     File::Basename
     File::Spec
-    File::Spec::Unix
+    File::Spec::*
     XSLoader
     constant
     lib
@@ -51,19 +52,19 @@ plan 3 + @runtime_plugins;
 
 ok( scalar @runtime_plugins, 'some plugins have a runtime hook' );
 
-my %is_allowed_module = map { $_ => 1 } @allowed_modules;
+my $allowed_module_pattern = module_name_pattern(@allowed_modules);
 
-my @unexpected_runtime_modules = grep { !$is_allowed_module{$_} } @{ $runtime_load->{loaded_modules} };
+my @unexpected_runtime_modules = grep { $_ !~ $allowed_module_pattern } @{ $runtime_load->{loaded_modules} };
 
 is( \@unexpected_runtime_modules, [], 'App::perlc::Runtime loads only allowed modules' );
 
 for my $runtime_plugin (@runtime_plugins) {
     my $plugin = $runtime_plugin->{plugin};
 
-    my %is_allowed_for_plugin = map { $_ => 1 } @{ $allowed_modules_for_plugin{$plugin} // [] };
+    my $allowed_for_plugin_pattern = module_name_pattern( @{ $allowed_modules_for_plugin{$plugin} // [] } );
 
     my @unexpected_modules
-        = grep { !$is_allowed_module{$_} && !$is_allowed_for_plugin{$_} } @{ $runtime_plugin->{loaded_modules} };
+        = grep { $_ !~ $allowed_module_pattern && $_ !~ $allowed_for_plugin_pattern } @{ $runtime_plugin->{loaded_modules} };
 
     is( \@unexpected_modules, [], "$plugin loads only allowed modules" );
 }
@@ -106,4 +107,15 @@ END_OF_CODE
     };
 
     return $load;
+}
+
+# Matches any of @module_names, with * as one name part
+sub module_name_pattern {
+    my @module_names = @_;
+
+    my $alternatives = join '|', map { quotemeta =~ s{\\\*}{\\w+}gxr } @module_names;
+
+    my $module_name_pattern = qr{\A(?:$alternatives)\z}x;
+
+    return $module_name_pattern;
 }
