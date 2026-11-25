@@ -16,7 +16,7 @@ use List::Util qw(any);
 use Path::Tiny qw(path);
 use Test2::V0;
 
-# Framework for tests under xt/code_audit/, checking the distribution's
+# Framework for tests under xt/author/, checking the distribution's
 # source, not what perlc does.  Load with:
 #
 #     use FindBin qw($Bin);
