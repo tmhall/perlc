@@ -84,6 +84,7 @@
 ^\.perlcriticrc$
 ^\.perltidyrc$
 ^tools/
+^xt/
 ^lib/\.perlcrc$
 
 # Build output
