@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -229,6 +229,39 @@ subtest 'require is overridden only with --isolated-namespace-require' => sub {
         is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden$/m ? 1 : 0,
             $expected_overridden, "$test_name: overridden only with it" );
     }
+};
+
+subtest 'saved in the .perlcrc, and switched off on the command line' => sub {
+    plan 9;
+
+    my $lib_dir = make_lib_dir(
+        {   'NotOverridden.pm' => module_source(
+                'NotOverridden', q{BEGIN { die "CORE::GLOBAL::require is overridden\n" if defined &CORE::GLOBAL::require }}
+            ),
+            'QA/Helper.pm' => module_source('QA::Helper'),
+        }
+    );
+
+    my $result = run_perlc( qw(config add), '--lib', $lib_dir, '--isolated-namespace', 'QA::', '--isolated-namespace-require' );
+    is( $result->{exit},   0,                                                           'perlc config add exits 0' );
+    is( $result->{stdout}, "--isolated-namespace QA::\n--isolated-namespace-require\n", 'prints it saved, as a flag' );
+
+    $result = run_perlc( '--lib', $lib_dir );
+    isnt( $result->{exit}, 0, 'the saved one overrides require' );
+    like( $result->{stderr}, qr/^CORE::GLOBAL::require is overridden$/m, 'as the module sees' );
+
+    $result = run_perlc( '--lib', $lib_dir, '--no-isolated-namespace-require' );
+    is( $result->{exit}, 0, '--no-isolated-namespace-require switches it off' ) or diag $result->{stderr};
+
+    $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--no-isolated-namespace-require' );
+    like( $result->{stderr}, qr/^--no-isolated-namespace-require is not saved$/m, 'deleting the opposite is not saved' );
+
+    $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--isolated-namespace-require' );
+    is( $result->{exit},   0,                             'perlc config delete exits 0' );
+    is( $result->{stdout}, "--isolated-namespace QA::\n", 'leaving the rest saved' );
+
+    $result = run_perlc( '--lib', $lib_dir );
+    is( $result->{exit}, 0, 'and require is no longer overridden' ) or diag $result->{stderr};
 };
 
 subtest 'an isolated package loaded before require is overridden' => sub {

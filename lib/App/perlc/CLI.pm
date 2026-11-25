@@ -106,17 +106,16 @@ has 'isolated_namespace' => (
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
-# Experimental, so not savable: a saved Bool couldn't be switched off to
-# compare with the check without it
+# Savable Bool: no default, so undef until given.  --no-isolated-namespace-require
+# gives 0, which counts as given, so it switches a saved one off
 has 'isolated_namespace_require' => (
     is               => 'ro',
     isa              => 'Bool',
-    default          => 0,
-    traits           => [qw(Getopt Plugin)],
+    traits           => [qw(Getopt Plugin Savable)],
     plugin_module    => 'App::perlc::Plugin::IsolatedNamespace',
     plugin_attribute => 'require_override',
     cmd_flag         => 'isolated-namespace-require',
-    documentation    => 'Experimental: also fail on each require of an isolated namespace by code outside it.',
+    documentation    => 'Also fail on each require of an isolated namespace by code outside it.',
 );
 
 has 'lib_dir' => (
@@ -410,7 +409,7 @@ sub remove_cli {
                 :                              ();
 
             if ( !any { $_ eq $remove } @values ) {
-                pod2usage( -msg => "--@{[ $self->option_name($attr) ]} $remove is not saved", -verbose => 0 );
+                pod2usage( -msg => $self->_format_option( $attr, $remove ) . ' is not saved', -verbose => 0 );
             }
 
             if ( ref $present eq 'ARRAY' ) {
@@ -436,11 +435,28 @@ sub format_savable {
         my $value = $attr->get_value($self);
 
         for my $one_value ( ref $value eq 'ARRAY' ? @$value : $value ) {
-            $output .= "--@{[ $self->option_name($attr) ]} @{[ shell_quote($one_value) ]}\n";
+            $output .= $self->_format_option( $attr, $one_value ) . "\n";
         }
     }
 
     return $output;
+}
+
+# Option $attr given $value, as on the command line: a Bool is a flag, --no-
+# when false; else the flag, then the value shell quoted
+sub _format_option {
+    my ( $self, $attr, $value ) = @_;
+
+    my $flag = $self->option_name($attr);
+
+    if ( $attr->type_constraint->is_a_type_of('Bool') ) {
+        my $formatted_bool = $value ? "--$flag" : "--no-$flag";
+        return $formatted_bool;
+    }
+
+    my $formatted_option = "--$flag @{[ shell_quote($value) ]}";
+
+    return $formatted_option;
 }
 
 # Savable options given, by attribute name, for .perlcrc
