@@ -15,6 +15,8 @@ use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
+plan 4;
+
 # Finding the lib dir by walking up from cwd, without --lib
 
 my @cases = (
@@ -116,29 +118,31 @@ my @cases = (
     },
 );
 
-plan @cases + 3;
+subtest 'lib directories found from the cwd' => sub {
+    plan scalar @cases;
 
-for my $case (@cases) {
-    my $name     = delete $case->{name}     // confess 'name is required';
-    my $files    = delete $case->{files}    // confess 'files is required';
-    my $from     = delete $case->{from}     // confess 'from is required';
-    my $expected = delete $case->{expected} // confess 'expected is required';
+    for my $case (@cases) {
+        my $name     = delete $case->{name}     // confess 'name is required';
+        my $files    = delete $case->{files}    // confess 'files is required';
+        my $from     = delete $case->{from}     // confess 'from is required';
+        my $expected = delete $case->{expected} // confess 'expected is required';
 
-    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-    subtest $name => sub {
-        plan 1;
+        subtest $name => sub {
+            plan 1;
 
-        my $repo = make_git_repo($files);
+            my $repo = make_git_repo($files);
 
-        my ( $git_root, @lib_dirs ) = @$expected;
+            my ( $git_root, @lib_dirs ) = @$expected;
 
-        is( search( $repo->child($from) ),
-            [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @lib_dirs ) ],
-            "found from $from",
-          );
-    };
-}
+            is( search( $repo->child($from) ),
+                [ ( defined $git_root ? real( $repo->child($git_root) ) : undef ), real( map { $repo->child($_) } @lib_dirs ) ],
+                "found from $from",
+              );
+        };
+    }
+};
 
 subtest 'untracked modules are not counted' => sub {
     plan 1;

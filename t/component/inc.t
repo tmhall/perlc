@@ -5,6 +5,8 @@ use warnings;
 
 use Test2::V0;
 
+plan 4;
+
 use Carp qw(confess);
 use Config;
 use File::Spec;
@@ -94,8 +96,6 @@ my @cases = (
     },
 );
 
-plan @cases + 3;
-
 # Older Perls, such as 5.14, load parts of themselves from @INC on first use (as
 # utf8_heavy.pl for slurp_utf8).  Run once with the real @INC, as each case
 # replaces it.  Its warnings, about this machine's @INC, dropped.
@@ -108,44 +108,49 @@ plan @cases + 3;
     new_perlc(undef)->get_inc_lib_dirs( cwd_lib_dirs => [$dir] );
 }
 
-for my $case (@cases) {
-    my $name                       = delete $case->{name}                       // confess 'name is required';
-    my $dir_files                  = delete $case->{dirs}                       // confess 'dirs is required';
-    my $expected_indexes           = delete $case->{expected_indexes}           // confess 'expected_indexes is required';
-    my $missing                    = delete $case->{missing}                    // 0;
-    my $twice                      = delete $case->{twice}                      // 0;
-    my $cwd_lib_dir_indexes        = delete $case->{cwd_lib_dir_indexes}        // [];
-    my $ignored_reason_by_index    = delete $case->{ignored_reason_by_index}    // {};
-    my $unloadable_reason_by_index = delete $case->{unloadable_reason_by_index} // {};
+subtest 'lib directories found from @INC' => sub {
+    plan scalar @cases;
 
-    confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+    for my $case (@cases) {
+        my $name                       = delete $case->{name}                       // confess 'name is required';
+        my $dir_files                  = delete $case->{dirs}                       // confess 'dirs is required';
+        my $expected_indexes           = delete $case->{expected_indexes}           // confess 'expected_indexes is required';
+        my $missing                    = delete $case->{missing}                    // 0;
+        my $twice                      = delete $case->{twice}                      // 0;
+        my $cwd_lib_dir_indexes        = delete $case->{cwd_lib_dir_indexes}        // [];
+        my $ignored_reason_by_index    = delete $case->{ignored_reason_by_index}    // {};
+        my $unloadable_reason_by_index = delete $case->{unloadable_reason_by_index} // {};
 
-    subtest $name => sub {
-        plan 2;
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-        my @dirs = map { make_dir($_) } @$dir_files;
-        # Missing dir first, so passed over before the others are looked at
-        my @inc
-            = map {"$_"} ( $missing ? $dirs[0]->child('no-such-dir') : (), @dirs, $twice ? $dirs[0]->child( 'App', '..' ) : (), );
+        subtest $name => sub {
+            plan 2;
 
-        my $perlc = new_perlc(undef);
+            my @dirs = map { make_dir($_) } @$dir_files;
+            # Missing dir first, so passed over before the others are looked at
+            my @inc
+                = map {"$_"}
+                ( $missing ? $dirs[0]->child('no-such-dir') : (), @dirs, $twice ? $dirs[0]->child( 'App', '..' ) : (), );
 
-        my @lib_dirs;
-        my $warnings = warnings {
-            local @INC = @inc;
-            @lib_dirs = $perlc->get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
+            my $perlc = new_perlc(undef);
+
+            my @lib_dirs;
+            my $warnings = warnings {
+                local @INC = @inc;
+                @lib_dirs = $perlc->get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
+            };
+
+            is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
+            my @unloadable_warnings
+                = map {"Ignoring @{[ $dirs[$_]->child('.perlcrc') ]} in \@INC, as $unloadable_reason_by_index->{$_}.\n"}
+                sort { $a <=> $b } keys %$unloadable_reason_by_index;
+            my @ignored_warnings = map { ignored_warning( $dirs[$_], $ignored_reason_by_index->{$_} ) }
+                sort { $a <=> $b } keys %$ignored_reason_by_index;
+
+            is( $warnings, [ @unloadable_warnings, @ignored_warnings ], 'a warning for each ignored, saying why' );
         };
-
-        is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
-        my @unloadable_warnings
-            = map {"Ignoring @{[ $dirs[$_]->child('.perlcrc') ]} in \@INC, as $unloadable_reason_by_index->{$_}.\n"}
-            sort { $a <=> $b } keys %$unloadable_reason_by_index;
-        my @ignored_warnings = map { ignored_warning( $dirs[$_], $ignored_reason_by_index->{$_} ) }
-            sort { $a <=> $b } keys %$ignored_reason_by_index;
-
-        is( $warnings, [ @unloadable_warnings, @ignored_warnings ], 'a warning for each ignored, saying why' );
-    };
-}
+    }
+};
 
 # Lib dir found from cwd gets a note when @INC holds a copy (same namespace), not
 # this one.  perlc runs in its own process, so other lib dirs go in its @INC via PERL5LIB.
