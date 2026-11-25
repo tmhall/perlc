@@ -495,7 +495,7 @@ sub process_plugin {
     };
 
     if ( defined $config ) {
-        $plugin->add_config($config);
+        $plugin->build_add_config($config);
     }
 
     return $plugin;

@@ -49,7 +49,7 @@ sub config {
     return $self->{config};
 }
 
-sub add_config {
+sub build_add_config {
     my ( $self, $value ) = @_;
 
     push @{ $self->{config} }, $value;
@@ -90,14 +90,14 @@ App::perlc::Plugin - Base class for perlc plugins
     use parent 'App::perlc::Plugin';
 
     # Each config NAME=value, set in %ENV before any package is used
-    sub add_config {
+    sub build_add_config {
         my ( $self, $assignment ) = @_;
 
         if ( $assignment !~ /\A\w+=/ ) {
             die "My::Plugin::SetEnv: '$assignment' is not NAME=value\n";
         }
 
-        return $self->SUPER::add_config($assignment);
+        return $self->SUPER::build_add_config($assignment);
     }
 
     sub on_runtime_setup {
@@ -126,9 +126,9 @@ The lib directory being checked is in @INC when plugins are loaded, so a plugin 
 
 =head1 CONFIGURATION
 
-A plugin is given as C<--plugin Module=configuration>.  Everything after the first "=" is one string, passed to add_config, described under L</METHODS>.  With no "=", the plugin is added with no configuration, and add_config is not called.
+A plugin is given as C<--plugin Module=configuration>.  Everything after the first "=" is one string, passed to build_add_config, described under L</METHODS>.  With no "=", the plugin is added with no configuration, and build_add_config is not called.
 
-perlc makes one instance of each plugin class.  Giving --plugin again for the same module calls add_config on the same instance, so its configuration accumulates, in the order given.
+perlc makes one instance of each plugin class.  Giving --plugin again for the same module calls build_add_config on the same instance, so its configuration accumulates, in the order given.
 
 One string for each --plugin is all the configuration a plugin gets.  A plugin needing structure parses the string itself, as --env-override-json does with JSON, or takes one value per --plugin, as --ignore does.  Some of perlc's own plugins also have flag options of their own, such as --fake-missing-cpan-quiet; a plugin added with --plugin cannot.
 
@@ -220,7 +220,7 @@ The script is written to the shared temporary directory, so a plugin whose confi
 
 A plugin with only build hooks never runs during the compile check, so it can use any module it likes.  L<App::perlc::Plugin::Ignore> uses List::Util.
 
-A plugin with runtime hooks runs during the compile check, so it keeps its dependencies as few as it can.  Its build-time work, in add_config or a build hook, requires its modules lazily, so that when the generated script loads the plugin and calls only its runtime hooks, none of them load.  L<App::perlc::Plugin::EnvOverrideJson> decodes its JSON in add_config, loading JSON::PP only then, so its runtime hook loads nothing.
+A plugin with runtime hooks runs during the compile check, so it keeps its dependencies as few as it can.  Its build-time work, in build_add_config or a build hook, requires its modules lazily, so that when the generated script loads the plugin and calls only its runtime hooks, none of them load.  L<App::perlc::Plugin::EnvOverrideJson> decodes its JSON in build_add_config, loading JSON::PP only then, so its runtime hook loads nothing.
 
 App::perlc::Plugin is a plain blessed hash with no dependencies, so it adds nothing to the compile check.  Plugins keep it that way: no Moose or Moo subclasses.  perlc holds itself to this in t/code_audit/runtime_without_perlc_dependencies.t.
 
@@ -230,13 +230,13 @@ App::perlc::Plugin is a plain blessed hash with no dependencies, so it adds noth
 
 =item new
 
-Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPER::new> first.  perlc calls it once for each plugin class; a plugin does not need to call it.
+Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPER::new> first.  perlc calls it once for each plugin class; a plugin does not need to call it.  It runs only at build time: the generated script rebuilds each plugin from its serialized hash.
 
-=item add_config( $configuration )
+=item build_add_config( $configuration )
 
 Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.
 
-Override it to parse and validate the configuration, so that a bad value fails before the generated script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::add_config( $configuration )> to store it.
+Override it to parse and validate the configuration, so that a bad value fails before the generated script is built.  Die with a message that says what to fix, ending in a newline, and call C<$self-E<gt>SUPER::build_add_config( $configuration )> to store it.
 
 =item config
 

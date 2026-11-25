@@ -42,7 +42,7 @@ sub require_override {
 
 # Validated as each added (a RelativeFile must exist).  Always a namespace:
 # Foo::QA is Foo::QA::, Foo/QA is Foo/QA/; a .pm file is an error
-sub add_config {
+sub build_add_config {
     my ( $self, $isolated ) = @_;
 
     my $relative_file = App::perlc::RelativeFile->new(
@@ -53,7 +53,7 @@ sub add_config {
 
     push @{ $self->{isolated} }, $relative_file;
 
-    return $self->SUPER::add_config($isolated);
+    return $self->SUPER::build_add_config($isolated);
 }
 
 # Ahead of other orderings, as isolation is a requirement

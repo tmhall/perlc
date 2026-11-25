@@ -13,7 +13,7 @@ use parent 'App::perlc::Plugin';
 # Store each json hash decoded, validated as added, so a bad option fails
 # before generated script built, and the checked process needs no JSON::PP.
 # Each: hash of key to string, number or undef.
-sub add_config {
+sub build_add_config {
     my ( $self, $json ) = @_;
 
     my $overrides = eval { lazy_decode_json($json) };
@@ -28,7 +28,7 @@ sub add_config {
         }
     }
 
-    return $self->SUPER::add_config($overrides);
+    return $self->SUPER::build_add_config($overrides);
 }
 
 # Set %ENV before any package used
