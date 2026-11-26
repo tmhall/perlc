@@ -411,7 +411,7 @@ sub process_custom_argv {
     my $is_valid_parse_of_custom_options = do {
         # Each custom option given adds its name to @given_options
         my @option_spec;
-        for my $name ( $perlcrc->config_options ) {
+        for my $name ( $perlcrc->custom_options->names ) {
             push @option_spec, $name => sub { push @given_options, $name };
         }
 
@@ -426,7 +426,7 @@ sub process_custom_argv {
         my $getopt_warnings   = join '', @warnings;
         my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
         my $config_hint   = ( any { $_ eq 'config' } @extra_argv ) ? "The config subcommand comes first: perlc config ...\n" : '';
-        my @saved_options = map {"--$_"} $perlcrc->config_options;
+        my @saved_options = map {"--$_"} $perlcrc->custom_options->names;
         my $saved_options = @saved_options ? join( ', ', @saved_options ) : 'none';
 
         pod2usage(
@@ -439,7 +439,7 @@ sub process_custom_argv {
     # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default_cli );
-    $cli_final->merge_cli( $perlcrc->config_option_cli($_) ) for @given_options;
+    $cli_final->merge_cli( $perlcrc->custom_options->get($_)->default_cli ) for @given_options;
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 
