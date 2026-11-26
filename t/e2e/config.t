@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 11;
+plan 12;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -127,6 +127,69 @@ subtest 'custom options' => sub {
     like( $result->{stderr}, qr/^Saved custom options: --no-soap$/m, 'listing the custom options saved' );
 };
 
+subtest 'a custom option that takes a value' => sub {
+    plan 16;
+
+    my $lib_dir = make_lib_dir( \%files );
+
+    my $result = run_perlc(
+        qw(config add skip=NAMESPACE),
+        '--lib',    $lib_dir, '--description', 'Skip a namespace',
+        '--ignore', 'NAMESPACE::'
+    );
+    is( $result->{exit},   0, 'saved, though NAMESPACE:: matches nothing' ) or diag $result->{stderr};
+    is( $result->{stdout}, "--skip=NAMESPACE  # Skip a namespace\n    --ignore NAMESPACE::\n", 'listed as taking a value' );
+
+    $result = run_script_only( $lib_dir, '--skip', 'Soap', '--skip', 'Legacy' );
+    is( $result->{exit}, 0,       'given twice' );
+    is( $result->{used}, ['Foo'], 'fills in each value, each use merged separately' );
+
+    $result = run_perlc( '--lib', $lib_dir, '--skip', 'Nope' );
+    is( $result->{exit}, 2, 'a value filled in is checked' );
+    like( $result->{stderr}, qr/\A--ignore Nope:: does not match anything/, 'as if given itself' );
+
+    $result = run_perlc( '--lib', $lib_dir, '--skip' );
+    is( $result->{exit}, 2, 'the value is required' );
+    like( $result->{stderr}, qr/\AOption skip requires an argument\n.*Saved custom options: --skip=NAMESPACE\n/s, 'says so' );
+
+    $result = run_perlc( qw(config add skip), '--lib', $lib_dir, '--ignore', 'Foo' );
+    is( $result->{stdout},
+        "--skip=NAMESPACE  # Skip a namespace\n    --ignore NAMESPACE::\n    --ignore Foo\n",
+        'the plain name adds to it as saved'
+      );
+
+    $result = run_perlc( qw(config add skip=PACKAGE), '--lib', $lib_dir, '--ignore', 'PACKAGE' );
+    is( $result->{exit}, 2, 'its value token is set only when created' );
+    my $expected_message = 'The custom option skip is saved as --skip=NAMESPACE.  To change that, delete it and add it again.';
+    like( $result->{stderr}, qr/\A\Q$expected_message\E/, 'says how to change it' );
+
+    $result = run_perlc( qw(config add skip=NAMESPACE), '--lib', $lib_dir, '--ignore', 'NAMESPACE' );
+    is( $result->{stdout},
+        "--skip=NAMESPACE  # Skip a namespace\n    --ignore NAMESPACE::\n    --ignore Foo\n    --ignore NAMESPACE\n",
+        'the same value token again adds to it'
+      );
+
+    $result
+        = run_perlc( qw(config delete skip=NAMESPACE), '--lib', $lib_dir, '--ignore', 'NAMESPACE::', '--ignore', 'NAMESPACE' );
+    is( $result->{exit},   0,                                                          'deleting every use of the value token' );
+    is( $result->{stdout}, "--skip=NAMESPACE  # Skip a namespace\n    --ignore Foo\n", 'is allowed' );
+
+    $result = run_perlc(
+        qw(config add shuffle=SEED),
+        '--lib',    $lib_dir, '--description', 'Shuffle with a seed',
+        '--plugin', 'App::perlc::Plugin::NotThere=SEED'
+    );
+    like( $result->{stderr}, qr/\ACould not load --plugin App::perlc::Plugin::NotThere:/, 'a plugin is still loaded when saved' );
+
+    run_perlc(
+        qw(config add shuffle=SEED),
+        '--lib',    $lib_dir, '--description', 'Shuffle with a seed',
+        '--plugin', 'App::perlc::Plugin::SortShuffle=SEED'
+    );
+    $result = run_perlc( '--lib', $lib_dir, '--shuffle', 'x' );
+    like( $result->{stderr}, qr/the seed must be a whole number/, 'but its configuration is checked once filled in' );
+};
+
 subtest 'a custom option with only a description' => sub {
     plan 2;
 
@@ -189,6 +252,23 @@ subtest 'mistakes in a config subcommand are explained' => sub {
             args             => [qw(config add --no-soap)],
             expected_message => "Unknown argument: --no-soap\n"
                 . "A custom option is named without dashes, right after the action: perlc config add no-soap\n",
+        },
+        {   test_name        => 'a name taking a value given with dashes',
+            args             => [qw(config add --db=DATABASE)],
+            expected_message => "Unknown argument: --db=DATABASE\n"
+                . "A custom option is named without dashes, right after the action: perlc config add db=DATABASE\n",
+        },
+        {   test_name        => 'a value token that is not all caps',
+            args             => [qw(config add db=database --description x)],
+            expected_message => 'In db=database, the value token must be an all-caps word, such as VALUE.',
+        },
+        {   test_name        => 'a value token left out',
+            args             => [qw(config add db= --description x)],
+            expected_message => 'In db=, the value token must be an all-caps word, such as VALUE.',
+        },
+        {   test_name        => 'a value token no option saved uses, as when mistyped',
+            args             => [ qw(config add db=DATABASE --description x --env-override-json), q({"DB":"DATBASE"}) ],
+            expected_message => 'No option saved behind --db=DATABASE uses DATABASE.',
         },
         {   test_name        => 'a name after the options',
             args             => [qw(config add --ignore Foo no-soap)],
@@ -335,14 +415,20 @@ sub out_of_date {
     return "The .perlcrc in $lib_dir is out of date, as $reason.\n" . "Run perlc config add --lib $lib_dir to update it.\n\n";
 }
 
-# run_perlc on $lib_dir up to building the generated script, which is removed
+# run_perlc on $lib_dir, given @args, up to building the generated script, which
+# is removed.  Result also has used: the packages the script uses
 sub run_script_only {
-    my $lib_dir = shift;
+    my ( $lib_dir, @args ) = @_;
 
-    my $result = run_perlc( '--lib', $lib_dir, '--script-only', '--script-id', "config_$$" );
+    my $result = run_perlc( '--lib', $lib_dir, @args, '--script-only', '--script-id', "config_$$" );
 
     chomp( my $script_path = $result->{stdout} );
-    Path::Tiny::path($script_path)->remove if length $script_path;
+
+    if ( length $script_path ) {
+        my $script = Path::Tiny::path($script_path);
+        $result->{used} = [ $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg ];
+        $script->remove;
+    }
 
     return $result;
 }

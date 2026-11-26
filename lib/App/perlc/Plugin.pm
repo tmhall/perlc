@@ -132,6 +132,14 @@ perlc makes one instance of each plugin class.  Giving --plugin again for the sa
 
 One string for each --plugin is all the configuration a plugin gets.  A plugin needing structure parses the string itself, as --env-override-json does with JSON, or takes one value per --plugin, as --ignore does.  Some of perlc's own plugins also have flag options of their own, such as --fake-missing-cpan-quiet; a plugin added with --plugin cannot.
 
+A user can still give a plugin an option of its own, saved with perlc config add as a custom option.  One that takes a value fills it in for its token; a fixed configuration string can stand for a setting.  These recreate --isolated-namespace and --isolated-namespace-require for a plugin Foo::Bar whose build_add_config takes (require) as the setting:
+
+    perlc config add foobar=NAMESPACE --description 'Compile NAMESPACE last' --plugin 'Foo::Bar=NAMESPACE'
+    perlc config add foobar-require --description 'Also fail on requires of isolated namespaces' --plugin 'Foo::Bar=(require)'
+    perlc --foobar My::Legacy --foobar-require
+
+See L<perlc/SAVED CONFIGURATION>.
+
 =head1 HOOKS
 
 Each hook is a method a plugin may implement.  Plugins are called in the order they were added: perlc's own plugins by option name, then each --plugin in the order given.  on_build_sort is the exception; see below.

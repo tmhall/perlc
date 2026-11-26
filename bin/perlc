@@ -39,7 +39,7 @@ perlc - Compile check a whole Perl repository with a single perl -c
 =head1 SYNOPSIS
 
     perlc [options]
-    perlc config add [<name>] [--description <text>] [options to save]
+    perlc config add [<name>[=<TOKEN>]] [--description <text>] [options to save]
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
@@ -286,7 +286,7 @@ The full documentation.
 
 =head1 SAVED CONFIGURATION
 
-    perlc config add [<name>] [--description <text>] [options to save]
+    perlc config add [<name>[=<TOKEN>]] [--description <text>] [options to save]
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
@@ -298,7 +298,7 @@ The configuration is saved in yaml format in the .perlcrc file in the lib direct
 
 =over 4
 
-=item perlc config add [E<lt>nameE<gt>]
+=item perlc config add [E<lt>nameE<gt>[=E<lt>TOKENE<gt>]]
 
 Save the given options as defaults for the lib directory.
 
@@ -327,13 +327,20 @@ The saved options then apply only when the custom option is given, the same as t
 
 The name may only contain letters, numbers, underscores, and dashes.  It cannot be config, an existing option, or an abbreviation of one, such as verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
+Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.  Each use applies separately, so --db twice adds two --plugin options here:
+
+    perlc config add db=DATABASE --description 'Check against this database' --plugin 'My::Setup=DATABASE'
+    perlc --db reporting
+
+Options holding TOKEN are validated once the value is filled in, when the compile check runs; a --plugin module is still loaded when saved.  At least one option saved must use TOKEN, to catch a mistyped one.  The plain name then means the custom option as saved, such as to add options to it.  TOKEN is set only when the custom option is created; to change it, delete the custom option and add it again.  --help and perlc config list show it as --db=DATABASE.
+
 =item perlc config delete [E<lt>nameE<gt>]
 
 Delete only the given options from the saved defaults.  Each value must already be saved.
 
     perlc config delete --ignore Legacy::
 
-Given a name, this deletes from that custom option instead.  Given only the name, the whole custom option is deleted.
+Given a name, this deletes from that custom option instead.  Given only the name, the whole custom option is deleted.  A name with =TOKEN finds the custom option by its name.
 
     perlc config delete no-soap
 

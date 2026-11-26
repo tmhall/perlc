@@ -111,6 +111,10 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
             content  => "custom_options:\n  - name: testdb\n    description: d\n  - name: testdb\n    description: e\n",
             expected => 'has custom_options testdb more than once',
         },
+        {   name     => 'a value token that is not all caps',
+            content  => "custom_options:\n  - name: db\n    description: d\n    value_token: db\n",
+            expected => 'has custom_options db value_token db, which must be an all-caps word, such as VALUE',
+        },
     );
 
     plan scalar @cases;

@@ -41,6 +41,9 @@ use namespace::autoclean;
 #         description: Skip the slow Soap modules
 #         name: no-soap
 #
+# Saved with perlc config add <name>=<TOKEN>, one takes a value, filled in for
+# its value_token: see App::perlc::Perlcrc::CustomOption.
+#
 # Each class serializes its own fields: TO_HASH saves, FROM_HASH loads and
 # validates, so the file holds only plain yaml, not object internals.  No
 # FROM_HASH here: parts are built from their piece of the hash, but this is
@@ -256,11 +259,46 @@ sub _read_yaml {
     return $documents->[0];
 }
 
-# Custom option perlc config acts on, or undef for the lib dir's defaults
+# Custom option perlc config acts on, or undef for the lib dir's defaults: the
+# name before any =
 sub option_name {
     my $self = shift;
 
-    return $self->cli_initial->custom_option;
+    my $name_and_value_token = $self->cli_initial->custom_option // return;
+    my ($option_name)        = split /=/, $name_and_value_token, 2;
+
+    return $option_name;
+}
+
+# Value token after the = in the custom option perlc config acts on, or undef
+sub option_value_token {
+    my $self = shift;
+
+    my $name_and_value_token = $self->cli_initial->custom_option // return;
+    my ( undef, $option_value_token ) = split /=/, $name_and_value_token, 2;
+
+    return $option_value_token;
+}
+
+# True if $string holds the value token of the custom option perlc config add
+# saves to, given or saved
+sub does_string_hold_value_token_being_added {
+    my ( $self, $string ) = @_;
+
+    return 0 if !$self->cli_initial->is_config_action('add');
+
+    my $name        = $self->option_name // return 0;
+    my $value_token = $self->option_value_token;
+
+    if ( !defined $value_token && $self->custom_options->is_saved($name) ) {
+        $value_token = $self->custom_options->get($name)->value_token;
+    }
+
+    return 0 if !defined $value_token;
+
+    my $value_token_regex = App::perlc::Perlcrc::CustomOption->value_token_regex($value_token);
+
+    return scalar $string =~ $value_token_regex;
 }
 
 # Saved config listed as command line options: lib dir's defaults first, then
@@ -283,7 +321,7 @@ sub format_option {
 
     my $custom_option = $self->custom_options->get($name);
 
-    my $output = sprintf "--%s  # %s\n", $name, $custom_option->description;
+    my $output = sprintf "--%s  # %s\n", $custom_option->flag, $custom_option->description;
     $output .= $custom_option->default_cli->format_savable =~ s/^(?=.)/    /mgr;
 
     return $output;
@@ -309,7 +347,7 @@ sub validate_config_command {
         my $name_hint = '';
 
         if ( !defined $name ) {
-            if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*)\z/x} @extra_argv ) {
+            if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
                 $name_hint
                     = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
             }
@@ -334,6 +372,32 @@ sub validate_config_command {
 
         if ( !defined $cli->description ) {
             pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+        }
+    }
+
+    $self->validate_option_value_token if $cli->is_config_action('add');
+
+    return;
+}
+
+# perlc config add's value token, if given: an all-caps word, and set only when
+# its custom option is created; the same one again is fine, as when rerun
+sub validate_option_value_token {
+    my $self = shift;
+
+    my $name        = $self->option_name;
+    my $value_token = $self->option_value_token // return;
+
+    if ( my $error = App::perlc::Perlcrc::CustomOption->value_token_error($value_token) ) {
+        pod2usage( -msg => "In $name=$value_token, the value token $error.", -verbose => 0 );
+    }
+
+    if ( $self->custom_options->is_saved($name) ) {
+        if ( ( my $saved_flag = $self->custom_options->get($name)->flag ) ne "$name=$value_token" ) {
+            pod2usage(
+                -msg     => "The custom option $name is saved as --$saved_flag.  To change that, delete it and add it again.",
+                -verbose => 0,
+            );
         }
     }
 
@@ -409,13 +473,25 @@ sub process_config_add {
         if ( !$self->custom_options->is_saved($name) ) {
             # validate_config_command requires a new custom option to have a description
             $self->custom_options->add(
-                App::perlc::Perlcrc::CustomOption->new( name => $name, description => $cli->description ) );
+                App::perlc::Perlcrc::CustomOption->new(
+                    name        => $name,
+                    description => $cli->description,
+                    value_token => $self->option_value_token,
+                )
+            );
         } elsif ( defined $cli->description ) {
             $self->custom_options->get($name)->description( $cli->description );
         }
 
         my $custom_option = $self->custom_options->get($name);
+        my $value_token   = $self->option_value_token;
+
         $custom_option->default_cli->merge_cli($cli);
+
+        # A value token named is used, so a mistyped one is caught
+        if ( defined $value_token && !$custom_option->uses_value_token ) {
+            pod2usage( -msg => "No option saved behind --$name=$value_token uses $value_token.", -verbose => 0 );
+        }
 
         $self->save;
         print $self->format_option($name);
