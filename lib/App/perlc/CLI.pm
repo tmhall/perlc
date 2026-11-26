@@ -320,7 +320,11 @@ sub is_config_action {
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @allowed_traits = ( 'Savable', $args{allow_global_and_config_only} ? qw(Global ConfigOnly) : () );
+    my $allow_global_and_config_only = delete $args{allow_global_and_config_only};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my @allowed_traits = ( 'Savable', $allow_global_and_config_only ? qw(Global ConfigOnly) : () );
 
     my @unsavable = grep {
         my $cli_field = $_;
