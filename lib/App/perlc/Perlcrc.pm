@@ -12,7 +12,7 @@ use Pod::Usage qw(pod2usage);
 use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::LibEntry;
-use App::perlc::Perlcrc::ConfigOption;
+use App::perlc::Perlcrc::CustomOption;
 use App::perlc::Perlcrc::CustomOptions;
 
 use namespace::autoclean;
@@ -29,8 +29,8 @@ use namespace::autoclean;
 #     namespaces:
 #       - App::perlc
 #
-# Config options saved with perlc config add <name>: an
-# App::perlc::Perlcrc::CustomOptions, each a ConfigOption with description and
+# Custom options saved with perlc config add <name>: an
+# App::perlc::Perlcrc::CustomOptions, each a CustomOption with description and
 # own savable CLI object, merged only when its custom option is given:
 #
 #     custom_options:
@@ -80,7 +80,7 @@ has 'default_cli' => (
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
-# Config options, keyed by custom command line option name
+# Custom options, keyed by name
 has 'custom_options' => (
     is      => 'ro',
     isa     => 'App::perlc::Perlcrc::CustomOptions',
@@ -103,7 +103,7 @@ sub path {
     return $self->dir->child($BASENAME);
 }
 
-# Command line the config options act on
+# Command line the custom options act on
 sub cli_initial {
     return App::perlc->instance->cli_initial;
 }
@@ -259,11 +259,11 @@ sub _read_yaml {
 sub option_name {
     my $self = shift;
 
-    return $self->cli_initial->config_option;
+    return $self->cli_initial->custom_option;
 }
 
 # Saved config listed as command line options: lib dir's defaults first, then
-# each config option as custom option and description, its defaults indented
+# each custom option with its description, its defaults indented
 sub format_config {
     my $self = shift;
 
@@ -276,7 +276,7 @@ sub format_config {
     return join "\n", grep {length} @sections;
 }
 
-# Listing of config option $name
+# Listing of custom option $name
 sub format_option {
     my ( $self, $name ) = @_;
 
@@ -406,8 +406,8 @@ sub process_config_add {
     if ( defined( my $name = $self->option_name ) ) {
         # Custom option: created, or given only a new description
         if ( !$self->custom_options->is_saved($name) ) {
-            # validate_config_command requires a new config option to have a description
-            $self->custom_options->set( $name => App::perlc::Perlcrc::ConfigOption->new( description => $cli->description ) );
+            # validate_config_command requires a new custom option to have a description
+            $self->custom_options->set( $name => App::perlc::Perlcrc::CustomOption->new( description => $cli->description ) );
         } elsif ( defined $cli->description ) {
             $self->custom_options->get($name)->description( $cli->description );
         }

@@ -7,12 +7,12 @@ use Carp qw(confess);
 use Moose;
 
 use App::perlc::CLI;
-use App::perlc::Perlcrc::ConfigOption;
+use App::perlc::Perlcrc::CustomOption;
 
 use namespace::autoclean;
 
-# Config options saved in .perlcrc with perlc config add <name>, each an
-# App::perlc::Perlcrc::ConfigOption keyed by custom option name, which applies it:
+# Custom options saved in .perlcrc with perlc config add <name>, each an
+# App::perlc::Perlcrc::CustomOption keyed by its name, which applies it:
 #
 #     no-soap:
 #       description: Skip the slow Soap modules
@@ -20,10 +20,10 @@ use namespace::autoclean;
 #         ignore:
 #           - Soap::
 
-has '_config_option' => (
+has '_custom_option' => (
     is       => 'ro',
-    init_arg => 'config_option',
-    isa      => 'HashRef[App::perlc::Perlcrc::ConfigOption]',
+    init_arg => 'custom_option',
+    isa      => 'HashRef[App::perlc::Perlcrc::CustomOption]',
     default  => sub { {} },
     traits   => ['Hash'],
     handles  => {
@@ -34,20 +34,20 @@ has '_config_option' => (
     },
 );
 
-# Config option names, sorted
+# Custom option names, sorted
 sub names {
     my $self = shift;
 
-    my @names = sort keys %{ $self->_config_option };
+    my @names = sort keys %{ $self->_custom_option };
 
     return @names;
 }
 
-# Config option $name, which must be saved
+# Custom option $name, which must be saved
 sub get {
     my ( $self, $name ) = @_;
 
-    return $self->_config_option->{$name} // confess("No config option $name is saved");
+    return $self->_custom_option->{$name} // confess("No custom option $name is saved");
 }
 
 # Why $name can't be a custom option, if so: no option Getopt::Long recognizes,
@@ -71,14 +71,14 @@ sub name_error {
     return;
 }
 
-# Each config option by name, for .perlcrc
+# Each custom option by name, for .perlcrc
 sub TO_HASH {
     my $self = shift;
 
     return { map { $_ => $self->get($_)->TO_HASH } $self->names };
 }
 
-# Config options TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
+# Custom options TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
@@ -86,17 +86,17 @@ sub FROM_HASH {
         die "$path must have $field as a yaml hash\n";
     }
 
-    my %config_option;
+    my %custom_option;
 
     for my $name ( sort keys %$hash ) {
         if ( my $error = $class->name_error($name) ) {
             die "$path has $field $name, which $error\n";
         }
 
-        $config_option{$name} = App::perlc::Perlcrc::ConfigOption->FROM_HASH( $hash->{$name}, $path, "$field $name" );
+        $custom_option{$name} = App::perlc::Perlcrc::CustomOption->FROM_HASH( $hash->{$name}, $path, "$field $name" );
     }
 
-    return $class->new( config_option => \%config_option );
+    return $class->new( custom_option => \%custom_option );
 }
 
 __PACKAGE__->meta->make_immutable;

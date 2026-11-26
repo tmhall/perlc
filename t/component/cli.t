@@ -40,7 +40,7 @@ subtest 'unknown options pass through to extra_argv' => sub {
 
     my $cli = cli(qw(--no-soap --ignore Foo::));
 
-    is( $cli->extra_argv, ['--no-soap'], 'kept for the saved config options' );
+    is( $cli->extra_argv, ['--no-soap'], 'kept for the saved custom options' );
     is( $cli->ignore,     ['Foo::'],     'known options still parsed' );
 };
 
@@ -153,49 +153,49 @@ subtest 'the config subcommand takes its words before the options' => sub {
         {   test_name              => 'config alone lists',
             argv                   => [qw(config)],
             expected_config_action => 'list',
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [],
         },
         {   test_name              => 'an action',
             argv                   => [qw(config add --ignore A::)],
             expected_config_action => 'add',
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [],
         },
         {   test_name              => 'an action and a custom option name',
             argv                   => [qw(config delete no-soap --ignore A::)],
             expected_config_action => 'delete',
-            expected_config_option => 'no-soap',
+            expected_custom_option => 'no-soap',
             expected_extra_argv    => [],
         },
         {   test_name              => 'options, then list',
             argv                   => [qw(config --lib lib)],
             expected_config_action => 'list',
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [],
         },
         {   test_name              => 'a name after the options is left over',
             argv                   => [qw(config add --ignore A:: no-soap)],
             expected_config_action => 'add',
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => ['no-soap'],
         },
         {   test_name              => 'an unknown action is taken as given',
             argv                   => [qw(config frob)],
             expected_config_action => 'frob',
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [],
         },
         {   test_name              => 'config after an option is no subcommand',
             argv                   => [qw(--verbose config add)],
             expected_config_action => undef,
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [qw(config add)],
         },
         {   test_name              => 'config as an option value is no subcommand',
             argv                   => [qw(--ignore config)],
             expected_config_action => undef,
-            expected_config_option => undef,
+            expected_custom_option => undef,
             expected_extra_argv    => [],
         },
     );
@@ -206,7 +206,7 @@ subtest 'the config subcommand takes its words before the options' => sub {
         my $test_name              = delete $case->{test_name} // confess 'test_name is required';
         my $argv                   = delete $case->{argv}      // confess 'argv is required';
         my $expected_config_action = delete $case->{expected_config_action};
-        my $expected_config_option = delete $case->{expected_config_option};
+        my $expected_custom_option = delete $case->{expected_custom_option};
         my $expected_extra_argv    = delete $case->{expected_extra_argv} // confess 'expected_extra_argv is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
@@ -214,7 +214,7 @@ subtest 'the config subcommand takes its words before the options' => sub {
         my $cli = cli(@$argv);
 
         is( $cli->config_action,    $expected_config_action, "$test_name: config_action" );
-        is( $cli->config_option,    $expected_config_option, "$test_name: config_option" );
+        is( $cli->custom_option,    $expected_custom_option, "$test_name: custom_option" );
         is( $cli->extra_argv // [], $expected_extra_argv,    "$test_name: extra_argv" );
     }
 };

@@ -403,7 +403,7 @@ sub process_custom_argv {
 
     my $perlcrc = $self->perlcrc;
 
-    # Options unknown to CLI passed through: last check, each a config option in .perlcrc
+    # Options unknown to CLI passed through: last check, each a custom option in .perlcrc
     my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
     my @given_options;
     my @warnings;
@@ -430,12 +430,12 @@ sub process_custom_argv {
         my $saved_options = @saved_options ? join( ', ', @saved_options ) : 'none';
 
         pod2usage(
-            -msg     => $getopt_warnings . $unknown_arguments . $config_hint . "Saved config options: $saved_options\n",
+            -msg     => $getopt_warnings . $unknown_arguments . $config_hint . "Saved custom options: $saved_options\n",
             -verbose => 0,
         );
     }
 
-    # Defaults first, then each config option as given: command line replaces a
+    # Defaults first, then each custom option as given: command line replaces a
     # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default_cli );
