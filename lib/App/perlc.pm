@@ -449,10 +449,10 @@ sub process_plugins {
     my $self = shift;
 
     for my $cli_field ( $self->cli_final->options_implemented_by_plugins ) {
-        my $value = $cli_field->get_value( $self->cli_final )
-            or next;
+        next if !$self->cli_final->is_specified($cli_field);
 
         my $module = $cli_field->plugin_module;
+        my $value  = $cli_field->get_value( $self->cli_final );
 
         if ( $cli_field->is_plugin_setting ) {
             my $plugin_method = $cli_field->plugin_setting;
@@ -464,7 +464,8 @@ sub process_plugins {
             }
 
         } elsif ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
-            $self->process_plugin($module);
+            # --no-verbose given: no plugin
+            $self->process_plugin($module) if $value;
 
         } else {
             confess "No way to process --@{[ $self->cli_final->option_name($cli_field) ]}, "
@@ -472,7 +473,7 @@ sub process_plugins {
         }
     }
 
-    for my $module_and_config_string ( @{ $self->cli_final->plugin } ) {
+    for my $module_and_config_string ( @{ $self->cli_final->plugin // [] } ) {
         my ( $module, $config_string ) = split /=/, $module_and_config_string, 2;
 
         $self->process_plugin( $module, $config_string );
