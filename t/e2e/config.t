@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -134,9 +134,20 @@ subtest 'a custom option with only a description' => sub {
     my $result  = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
-        $HEADER . "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n" . $NAMESPACES,
+        $HEADER . "---\ncustom_options:\n  -\n    description: 'Point to the test db'\n    name: testdb\n" . $NAMESPACES,
         'saves no empty defaults'
       );
+};
+
+subtest 'custom options are saved sorted by name' => sub {
+    plan 1;
+
+    my $lib_dir = make_lib_dir( \%files );
+    run_perlc( qw(config add zeta),  '--lib', $lib_dir, '--description', 'Last' );
+    run_perlc( qw(config add alpha), '--lib', $lib_dir, '--description', 'First' );
+
+    my @saved_names = $lib_dir->child('.perlcrc')->slurp_utf8 =~ /^    name: (\S+)$/mg;
+    is( \@saved_names, [qw(alpha zeta)], 'whatever order they were added in' );
 };
 
 subtest 'a custom option named after the action' => sub {

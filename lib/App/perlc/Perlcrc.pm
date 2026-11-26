@@ -34,11 +34,12 @@ use namespace::autoclean;
 # own savable CLI object, merged only when its custom option is given:
 #
 #     custom_options:
-#       no-soap:
-#         description: Skip the slow Soap modules
+#       -
 #         default_cli:
 #           ignore:
 #             - Soap::
+#         description: Skip the slow Soap modules
+#         name: no-soap
 #
 # Each class serializes its own fields: TO_HASH saves, FROM_HASH loads and
 # validates, so the file holds only plain yaml, not object internals.  No
@@ -209,7 +210,7 @@ sub load {
 
     # Each validated before any set, so a badly formed .perlcrc sets none
     my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' );
-    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // {}, $path, 'custom_options' );
+    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // [], $path, 'custom_options' );
 
     $self->namespaces( [ sort @$namespaces ] );
     $self->_set_default_cli($default_cli);
@@ -327,7 +328,7 @@ sub validate_config_command {
             pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
         }
 
-        if ( my $error = $self->custom_options->name_error($name) ) {
+        if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
             pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
         }
 
@@ -366,7 +367,7 @@ sub process_config_list_and_delete {
                 );
             }
 
-            $self->custom_options->delete($name);
+            $self->custom_options->remove($name);
             $self->save;
             print $self->format_config;
             exit 0;
@@ -407,7 +408,8 @@ sub process_config_add {
         # Custom option: created, or given only a new description
         if ( !$self->custom_options->is_saved($name) ) {
             # validate_config_command requires a new custom option to have a description
-            $self->custom_options->set( $name => App::perlc::Perlcrc::CustomOption->new( description => $cli->description ) );
+            $self->custom_options->add(
+                App::perlc::Perlcrc::CustomOption->new( name => $name, description => $cli->description ) );
         } elsif ( defined $cli->description ) {
             $self->custom_options->get($name)->description( $cli->description );
         }

@@ -16,7 +16,7 @@ use Local::PerlcTest qw(make_lib_dir run_perlc run_perlc_in temp_dir);
 
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
-    '.perlcrc' => "---\ncustom_options:\n  testdb:\n    description: 'Point to the test db'\n",
+    '.perlcrc' => "---\ncustom_options:\n  - name: testdb\n    description: 'Point to the test db'\n",
 );
 
 subtest 'each spelling prints the help' => sub {
