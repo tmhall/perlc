@@ -448,35 +448,41 @@ sub process_custom_argv {
 sub process_plugins {
     my $self = shift;
 
-    for my $attr ( $self->cli_final->plugin_attributes ) {
-        my $module = $attr->plugin_module;
-        my $value  = $attr->get_value( $self->cli_final );
+    for my $cli_field ( $self->cli_final->options_implemented_by_plugins ) {
+        my $value = $cli_field->get_value( $self->cli_final )
+            or next;
 
-        if ( $attr->has_plugin_attribute ) {
-            if ($value) {
-                my $plugin_attribute = $attr->plugin_attribute;
-                $self->process_plugin($module)->$plugin_attribute($value);
+        my $module = $cli_field->plugin_module;
+
+        if ( $cli_field->is_plugin_setting ) {
+            my $plugin_method = $cli_field->plugin_setting;
+            $self->process_plugin($module)->$plugin_method($value);
+
+        } elsif ( $cli_field->type_constraint->is_a_type_of('ArrayRef') ) {
+            for my $config_string (@$value) {
+                $self->process_plugin( $module, $config_string );
             }
-        } elsif ( ref $value eq 'ARRAY' ) {
-            for my $config (@$value) {
-                $self->process_plugin( $module, $config );
-            }
-        } elsif ($value) {
+
+        } elsif ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
             $self->process_plugin($module);
+
+        } else {
+            confess "No way to process --@{[ $self->cli_final->option_name($cli_field) ]}, "
+                . "an option implemented by a plugin of type @{[ $cli_field->type_constraint->name ]}";
         }
     }
 
-    for my $plugin_arg ( @{ $self->cli_final->plugin } ) {
-        my ( $module, $config ) = split /=/, $plugin_arg, 2;
+    for my $module_and_config_string ( @{ $self->cli_final->plugin } ) {
+        my ( $module, $config_string ) = split /=/, $module_and_config_string, 2;
 
-        $self->process_plugin( $module, $config );
+        $self->process_plugin( $module, $config_string );
     }
 
     return;
 }
 
 sub process_plugin {
-    my ( $self, $module, $config ) = @_;
+    my ( $self, $module, $config_string ) = @_;
 
     my $plugin = $self->instance_for_plugin->{$module} ||= do {
         my $file = perl_pkg_to_file($module);
@@ -494,8 +500,8 @@ sub process_plugin {
         $instance;
     };
 
-    if ( defined $config ) {
-        $plugin->build_add_config($config);
+    if ( defined $config_string ) {
+        $plugin->build_add_config($config_string);
     }
 
     return $plugin;

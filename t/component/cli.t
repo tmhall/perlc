@@ -44,10 +44,10 @@ subtest 'unknown options pass through to extra_argv' => sub {
     is( $cli->ignore,     ['Foo::'],     'known options still parsed' );
 };
 
-subtest 'specified_savable_attributes' => sub {
+subtest 'specified_savable_options' => sub {
     plan 1;
 
-    my @names = map { $_->name } cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_attributes;
+    my @names = map { $_->name } cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_options;
 
     is( \@names, [qw(ignore script_id)], 'only the given savable options, by name' );
 };

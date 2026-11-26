@@ -6,7 +6,7 @@ lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
 lib/App/perlc/Meta/Attribute/Trait/ConfigOnly.pm
 lib/App/perlc/Meta/Attribute/Trait/Global.pm
-lib/App/perlc/Meta/Attribute/Trait/Plugin.pm
+lib/App/perlc/Meta/Attribute/Trait/ImplementedByPlugin.pm
 lib/App/perlc/Meta/Attribute/Trait/Savable.pm
 lib/App/perlc/Perlcrc.pm
 lib/App/perlc/Perlcrc/ConfigOption.pm
