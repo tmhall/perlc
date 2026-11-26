@@ -23,10 +23,9 @@ use namespace::autoclean;
 
 # True for .perlcrc defaults: only savable options; command line overrides them
 has 'is_savable' => (
-    is      => 'ro',
-    isa     => 'Bool',
-    default => 0,
-    traits  => ['NoGetopt'],
+    is     => 'ro',
+    isa    => 'Bool',
+    traits => ['NoGetopt'],
 );
 
 # perlc config's action: add, delete or list, as given, validated by
@@ -55,7 +54,6 @@ has 'description' => (
 has 'env_override_json' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
@@ -65,7 +63,6 @@ has 'env_override_json' => (
 has 'fake_missing_cpan' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
@@ -78,7 +75,6 @@ has 'fake_missing_cpan' => (
 has 'fake_missing_cpan_quiet' => (
     is             => 'ro',
     isa            => 'Bool',
-    default        => 0,
     traits         => [qw(Getopt ImplementedByPlugin)],
     plugin_module  => 'App::perlc::Plugin::FakeMissingCpan',
     plugin_setting => 'quiet',
@@ -89,7 +85,6 @@ has 'fake_missing_cpan_quiet' => (
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
@@ -99,15 +94,12 @@ has 'ignore' => (
 has 'isolated_namespace' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
 );
 
-# Savable Bool: no default, so undef until given.  --no-isolated-namespace-require
-# gives 0, which counts as given, so it switches a saved one off
 has 'isolated_namespace_require' => (
     is             => 'ro',
     isa            => 'Bool',
@@ -129,7 +121,6 @@ has 'lib_dir' => (
 has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt Savable)],
     documentation => 'Add a Plugin to the generated script, as Module=Optional String Configuration.',
 );
@@ -145,7 +136,6 @@ has 'script_id' => (
 has 'script_only' => (
     is            => 'ro',
     isa           => 'Bool',
-    default       => 0,
     traits        => ['Getopt'],
     cmd_flag      => 'script-only',
     documentation => 'Write the generated script and print its full path, without running the compile check.',
@@ -154,7 +144,6 @@ has 'script_only' => (
 has 'setup_do' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
@@ -164,7 +153,6 @@ has 'setup_do' => (
 has 'setup_eval_cmd' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    default       => sub { [] },
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
@@ -174,7 +162,6 @@ has 'setup_eval_cmd' => (
 has 'verbose' => (
     is            => 'ro',
     isa           => 'Bool',
-    default       => 0,
     traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
@@ -184,7 +171,6 @@ has 'verbose' => (
 has 'warn_with_stack_trace' => (
     is            => 'ro',
     isa           => 'Bool',
-    default       => 0,
     traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
@@ -194,7 +180,6 @@ has 'warn_with_stack_trace' => (
 has 'man' => (
     is            => 'ro',
     isa           => 'Bool',
-    default       => 0,
     traits        => ['Getopt'],
     documentation => 'Print the full documentation.',
 );
@@ -294,19 +279,17 @@ sub getopt_names {
     return @names;
 }
 
-# True if option given, not left as default
+# True if option given.  A field is set only when given; an empty list, as from
+# a hand-edited ignore: [], is not given
 sub is_specified {
     my ( $self, $cli_field ) = @_;
 
     return 0 if !$cli_field->has_value($self);
 
-    my $value = $cli_field->get_value($self);
+    my $value        = $cli_field->get_value($self);
+    my $is_specified = ref $value eq 'ARRAY' ? scalar @$value : defined $value;
 
-    if ( ref $value eq 'ARRAY' ) {
-        return scalar @$value;
-    }
-
-    return defined $value && ( !$cli_field->has_default || $value ne $cli_field->default($self) );
+    return $is_specified;
 }
 
 # Fields of the savable options given
@@ -381,7 +364,7 @@ sub merge_cli {
         my $value = $cli_field->get_value($other);
 
         if ( ref $value eq 'ARRAY' ) {
-            my @values     = @{ $cli_field->get_value($self) };
+            my @values     = $self->is_specified($cli_field) ? @{ $cli_field->get_value($self) } : ();
             my %is_present = map { $_ => 1 } @values;
 
             $value = [ @values, grep { !$is_present{$_}++ } @$value ];
@@ -404,18 +387,17 @@ sub remove_cli {
         for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
             my $present = $cli_field->get_value($self);
             my @values
-                = ref $present eq 'ARRAY'         ? @$present
-                : $self->is_specified($cli_field) ? $present
-                :                                   ();
+                = !$self->is_specified($cli_field) ? ()
+                : ref $present eq 'ARRAY'          ? @$present
+                :                                    $present;
 
             if ( !any { $_ eq $remove } @values ) {
                 pod2usage( -msg => $self->_format_option( $cli_field, $remove ) . ' is not saved', -verbose => 0 );
             }
 
-            if ( ref $present eq 'ARRAY' ) {
-                $cli_field->set_value( $self, [ grep { $_ ne $remove } @values ] );
-            } elsif ( $cli_field->has_default ) {
-                $cli_field->set_value( $self, $cli_field->default($self) );
+            # Only a list keeps values: a scalar's one value was removed
+            if ( my @kept_values = grep { $_ ne $remove } @values ) {
+                $cli_field->set_value( $self, \@kept_values );
             } else {
                 $cli_field->clear_value($self);
             }
