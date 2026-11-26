@@ -38,13 +38,13 @@ subtest 'each spelling prints the help' => sub {
     }
 };
 
-subtest 'lists the config options saved in the .perlcrc' => sub {
+subtest 'lists the custom options saved in the .perlcrc' => sub {
     plan 3;
 
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( '--lib', $lib_dir, '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-    like( $result->{stdout}, qr/^Config options saved in \Q$lib_dir\E\/\.perlcrc:$/m, 'under a heading naming the .perlcrc' );
+    like( $result->{stdout}, qr/^Custom options saved in \Q$lib_dir\E\/\.perlcrc:$/m, 'under a heading naming the .perlcrc' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m,               'with its description' );
 };
 
@@ -58,7 +58,7 @@ subtest 'perlc config has its own help' => sub {
     like( $result->{stdout}, qr/^\s+--description <value>\s+The description/m,                  'its --description' );
     like( $result->{stdout}, qr/^Options that can be saved:\n\n\s+--env-override-json/m,        'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
-    like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the config options saved' );
+    like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the custom options saved' );
 
     $result = run_perlc( '--lib', $lib_dir, '--help' );
     unlike( $result->{stdout}, qr/--description/, 'which the compile check help leaves out' );

@@ -97,13 +97,13 @@ subtest 'invalid options are not saved' => sub {
     is( $lib_dir->child('.perlcrc')->slurp_utf8, '', '.perlcrc is unchanged' );
 };
 
-subtest 'custom config options' => sub {
-    plan 7;
+subtest 'custom options' => sub {
+    plan 8;
 
     my $lib_dir = make_lib_dir( \%files );
 
     my $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore', 'Soap::' );
-    isnt( $result->{exit}, 0, 'a new config option requires a description' );
+    isnt( $result->{exit}, 0, 'a new custom option requires a description' );
     like( $result->{stderr}, qr/The custom option no-soap is new, so needs a --description\./, 'explains why' );
 
     $result
@@ -124,9 +124,10 @@ subtest 'custom config options' => sub {
 
     $result = run_perlc( '--lib', $lib_dir, '--no-soa' );
     isnt( $result->{exit}, 0, 'must be given in full' );
+    like( $result->{stderr}, qr/^Saved custom options: --no-soap$/m, 'listing the custom options saved' );
 };
 
-subtest 'a config option with only a description' => sub {
+subtest 'a custom option with only a description' => sub {
     plan 2;
 
     my $lib_dir = make_lib_dir( \%files );

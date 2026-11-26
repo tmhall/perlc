@@ -15,7 +15,7 @@ use App::perlc::Meta::Attribute::Trait::ImplementedByPlugin;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Util qw(shell_quote);
 
-# Unknown options pass through to extra_argv: may be config options in the
+# Unknown options pass through to extra_argv: may be custom options in the
 # .perlcrc, read only once lib dir known.  App::perlc process_custom_argv validates.
 with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
 
@@ -38,7 +38,7 @@ has 'config_action' => (
 
 # Custom option perlc config acts on, the word after its action; undef for the
 # lib dir's defaults
-has 'config_option' => (
+has 'custom_option' => (
     is     => 'ro',
     isa    => 'Maybe[Str]',
     traits => ['NoGetopt'],
@@ -184,7 +184,7 @@ has 'man' => (
     documentation => 'Print the full documentation.',
 );
 
-# --help deferred until lib dir known, so its .perlcrc config options list with the
+# --help deferred until lib dir known, so its .perlcrc custom options list with the
 # rest.  MooseX::Getopt prints usage and exits on parsing the help flag, so taken
 # out of argv here, given to constructor, acted on by App::perlc process_configuration.
 #
@@ -213,7 +213,7 @@ around new_with_options => sub {
         $config_words{config_action} = @argv && $argv[0] !~ /\A-/ ? shift @argv : 'list';
 
         if ( @argv && $argv[0] !~ /\A-/ ) {
-            $config_words{config_option} = shift @argv;
+            $config_words{custom_option} = shift @argv;
         }
     }
 
@@ -315,12 +315,12 @@ sub is_config_action {
     return defined $self->config_action && $self->config_action eq $action;
 }
 
-# Error on given options that can't be saved.  With allow_config_options, also
-# those perlc config takes besides: Global and ConfigOnly
+# Error on given options that can't be saved.  With allow_global_and_config_only,
+# also the Global and ConfigOnly ones, which perlc config takes but doesn't save
 sub _validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my @allowed_traits = ( 'Savable', $args{allow_config_options} ? qw(Global ConfigOnly) : () );
+    my @allowed_traits = ( 'Savable', $args{allow_global_and_config_only} ? qw(Global ConfigOnly) : () );
 
     my @unsavable = grep {
         my $cli_field = $_;
@@ -344,7 +344,7 @@ sub _operand_options {
     my ( $self, $other ) = @_;
 
     if ( $self->is_savable ) {
-        $other->_validate_only_savable( allow_config_options => 1 );
+        $other->_validate_only_savable( allow_global_and_config_only => 1 );
 
         return $other->specified_savable_options;
     }
@@ -472,7 +472,7 @@ sub FROM_HASH {
 }
 
 # Short summary for --help, from the options' docs; full descriptions left to
-# --man.  perlc config gets its own.  .perlcrc config options follow when its
+# --man.  perlc config gets its own.  .perlcrc custom options follow when its
 # App::perlc::Perlcrc is given (lib dir known).
 sub print_help {
     my ( $self, $perlcrc ) = @_;
@@ -549,7 +549,7 @@ sub print_help {
 
     if ( $perlcrc && ( my @names = $perlcrc->custom_options->names ) ) {
         push @sections, {    #
-            heading => "Config options saved in @{[ $perlcrc->path ]}:",
+            heading => "Custom options saved in @{[ $perlcrc->path ]}:",
             rows    => [ map { [ "--$_", $perlcrc->custom_options->get($_)->description ] } @names ],
         };
     }

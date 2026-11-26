@@ -9,7 +9,7 @@ lib/App/perlc/Meta/Attribute/Trait/Global.pm
 lib/App/perlc/Meta/Attribute/Trait/ImplementedByPlugin.pm
 lib/App/perlc/Meta/Attribute/Trait/Savable.pm
 lib/App/perlc/Perlcrc.pm
-lib/App/perlc/Perlcrc/ConfigOption.pm
+lib/App/perlc/Perlcrc/CustomOption.pm
 lib/App/perlc/Perlcrc/CustomOptions.pm
 lib/App/perlc/Plugin.pm
 lib/App/perlc/Plugin/EnvOverrideJson.pm

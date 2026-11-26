@@ -274,7 +274,7 @@ This can help with tracking down their source, especially if the warning is comi
 
 A short summary of the options.  Use --man for their full descriptions.
 
-When the lib directory is known, the config options saved in its .perlcrc are listed after the others, with their descriptions.
+When the lib directory is known, the custom options saved in its .perlcrc are listed after the others, with their descriptions.
 
 With perlc config, the summary is of the config subcommands and the options they take.
 

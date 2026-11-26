@@ -1,4 +1,4 @@
-package App::perlc::Perlcrc::ConfigOption;
+package App::perlc::Perlcrc::CustomOption;
 
 use strict;
 use warnings;
@@ -9,7 +9,7 @@ use App::perlc::CLI;
 
 use namespace::autoclean;
 
-# Config option saved in .perlcrc with perlc config add <name>; defaults
+# Custom option saved in .perlcrc with perlc config add <name>; defaults
 # merged only when its custom option is given.  Saved under its name, the
 # custom option, so App::perlc::Perlcrc::CustomOptions holds the name, not this:
 #
@@ -44,7 +44,7 @@ sub TO_HASH {
     return \%hash;
 }
 
-# Config option TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
+# Custom option TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
