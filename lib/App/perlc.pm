@@ -408,12 +408,13 @@ sub process_custom_argv {
     my @given_options;
     my @warnings;
 
-    my @option_spec;
-    for my $name ( $perlcrc->config_options ) {
-        push @option_spec, $name => sub { push @given_options, $name };
-    }
+    my $is_valid_parse_of_custom_options = do {
+        # Each custom option given adds its name to @given_options
+        my @option_spec;
+        for my $name ( $perlcrc->config_options ) {
+            push @option_spec, $name => sub { push @given_options, $name };
+        }
 
-    my $is_valid = do {
         local $SIG{__WARN__} = sub { push @warnings, @_ };
 
         # Own parser, as Getopt::Long::Descriptive changes global config
@@ -421,7 +422,7 @@ sub process_custom_argv {
             ->getoptionsfromarray( \@extra_argv, @option_spec );
     };
 
-    if ( !$is_valid || @extra_argv ) {
+    if ( !$is_valid_parse_of_custom_options || @extra_argv ) {
         my $getopt_warnings   = join '', @warnings;
         my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
         my $config_hint   = ( any { $_ eq 'config' } @extra_argv ) ? "The config subcommand comes first: perlc config ...\n" : '';
