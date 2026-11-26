@@ -10,7 +10,6 @@ use List::Util qw(
 );
 use Moose;
 
-use App::perlc::CLI;
 use App::perlc::Perlcrc::CustomOption;
 
 use namespace::autoclean;
@@ -83,27 +82,6 @@ sub remove {
     return;
 }
 
-# Why $name can't be a custom option, if so: no option Getopt::Long recognizes,
-# even abbreviated, as those are parsed first
-sub name_error {
-    my ( $class, $name ) = @_;
-
-    if ( $name !~ /\A[a-zA-Z0-9][\w-]*\z/x ) {
-        return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
-    }
-
-    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->getopt_names ) {
-        return "conflicts with the existing --$builtin";
-    }
-
-    # perlc --config would read as perlc config
-    if ( lc $name eq 'config' ) {
-        return 'conflicts with the perlc config subcommand';
-    }
-
-    return;
-}
-
 # Each custom option sorted by name, for .perlcrc: a list, though named
 # TO_HASH like every class's
 sub TO_HASH {
@@ -128,10 +106,6 @@ sub FROM_HASH {
     for my $hash (@$list) {
         my $custom_option = App::perlc::Perlcrc::CustomOption->FROM_HASH( $hash, $path, $field );
         my $name          = $custom_option->name;
-
-        if ( my $error = $class->name_error($name) ) {
-            die "$path has $field $name, which $error\n";
-        }
 
         if ( $custom_options->is_saved($name) ) {
             die "$path has $field $name more than once\n";

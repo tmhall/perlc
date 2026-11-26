@@ -328,7 +328,7 @@ sub validate_config_command {
             pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
         }
 
-        if ( my $error = $self->custom_options->name_error($name) ) {
+        if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
             pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
         }
 

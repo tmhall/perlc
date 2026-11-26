@@ -18,8 +18,8 @@ use namespace::autoclean;
 #     description: Skip the slow Soap modules
 #     name: no-soap
 
-# Given on the command line as --<name>; validated by
-# App::perlc::Perlcrc::CustomOptions, which keeps each name once
+# Given on the command line as --<name>; checked by name_error, and kept once
+# by App::perlc::Perlcrc::CustomOptions
 has 'name' => (
     is       => 'ro',
     isa      => 'Str',
@@ -39,6 +39,27 @@ has 'default_cli' => (
     isa     => 'App::perlc::CLI',
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
+
+# Why $name can't be a custom option, if so: no option Getopt::Long recognizes,
+# even abbreviated, as those are parsed first
+sub name_error {
+    my ( $class, $name ) = @_;
+
+    if ( $name !~ /\A[a-zA-Z0-9][\w-]*\z/x ) {
+        return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
+    }
+
+    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->getopt_names ) {
+        return "conflicts with the existing --$builtin";
+    }
+
+    # perlc --config would read as perlc config
+    if ( lc $name eq 'config' ) {
+        return 'conflicts with the perlc config subcommand';
+    }
+
+    return;
+}
 
 # Fields, for .perlcrc; empty default left out, loaded as empty by FROM_HASH
 sub TO_HASH {
@@ -68,6 +89,10 @@ sub FROM_HASH {
 
     if ( !defined $name || ref \$name ne 'SCALAR' ) {
         die "$path must have each of $field with a name as a string\n";
+    }
+
+    if ( my $error = $class->name_error($name) ) {
+        die "$path has $field $name, which $error\n";
     }
 
     my $field_with_name = "$field $name";
