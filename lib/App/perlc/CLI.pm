@@ -547,10 +547,10 @@ sub print_help {
         $footer = "Run $script config --help for saving options in the .perlcrc,\n" . "or --man for the full documentation.\n";
     }
 
-    if ( $perlcrc && ( my @names = $perlcrc->config_options ) ) {
+    if ( $perlcrc && ( my @names = $perlcrc->custom_options->names ) ) {
         push @sections, {    #
             heading => "Config options saved in @{[ $perlcrc->path ]}:",
-            rows    => [ map { [ "--$_", $perlcrc->config_option_description($_) ] } @names ],
+            rows    => [ map { [ "--$_", $perlcrc->custom_options->get($_)->description ] } @names ],
         };
     }
 

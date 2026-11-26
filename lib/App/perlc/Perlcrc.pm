@@ -108,27 +108,6 @@ sub cli_initial {
     return App::perlc->instance->cli_initial;
 }
 
-# Config option names, sorted
-sub config_options {
-    my $self = shift;
-
-    return $self->custom_options->names;
-}
-
-# Description of config option $name
-sub config_option_description {
-    my ( $self, $name ) = @_;
-
-    return $self->custom_options->get($name)->description;
-}
-
-# Savable CLI object of config option $name's defaults
-sub config_option_cli {
-    my ( $self, $name ) = @_;
-
-    return $self->custom_options->get($name)->default_cli;
-}
-
 # How saved namespaces differ from those observed in dir, or nothing.  None
 # without .perlcrc: nothing saved to be out of date.  Observed as finely as
 # saved, so App::perlc saved is there beside App::Ack.
@@ -290,7 +269,7 @@ sub format_config {
 
     my @sections = ( $self->default_cli->format_savable );
 
-    for my $name ( $self->config_options ) {
+    for my $name ( $self->custom_options->names ) {
         push @sections, $self->format_option($name);
     }
 
@@ -301,8 +280,10 @@ sub format_config {
 sub format_option {
     my ( $self, $name ) = @_;
 
-    my $output = sprintf "--%s  # %s\n", $name, $self->config_option_description($name);
-    $output .= $self->config_option_cli($name)->format_savable =~ s/^(?=.)/    /mgr;
+    my $custom_option = $self->custom_options->get($name);
+
+    my $output = sprintf "--%s  # %s\n", $name, $custom_option->description;
+    $output .= $custom_option->default_cli->format_savable =~ s/^(?=.)/    /mgr;
 
     return $output;
 }
@@ -392,7 +373,9 @@ sub process_config_list_and_delete {
         }
 
         if ( defined $name ) {
-            $self->config_option_cli($name)->remove_cli($cli);
+            my $custom_option = $self->custom_options->get($name);
+            $custom_option->default_cli->remove_cli($cli);
+
             $self->save;
             print $self->format_option($name);
         } else {
@@ -429,7 +412,9 @@ sub process_config_add {
             $self->custom_options->get($name)->description( $cli->description );
         }
 
-        $self->config_option_cli($name)->merge_cli($cli);
+        my $custom_option = $self->custom_options->get($name);
+        $custom_option->default_cli->merge_cli($cli);
+
         $self->save;
         print $self->format_option($name);
 
