@@ -376,11 +376,11 @@ sub process_config_list_and_delete {
         my $name = $self->option_name;
 
         # No options to delete: only the whole custom option can go
-        if ( !$cli->specified_savable_attributes ) {
+        if ( !$cli->specified_savable_options ) {
             if ( !defined $name ) {
                 pod2usage(
                     -msg => 'perlc config delete needs a custom option name, or at least one of: '
-                        . join( ', ', map { '--' . $cli->option_name($_) } $cli->savable_attributes ),
+                        . join( ', ', map { '--' . $cli->option_name($_) } $cli->savable_options ),
                     -verbose => 0,
                 );
             }

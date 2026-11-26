@@ -11,7 +11,7 @@ use Pod::Usage qw(pod2usage);
 
 use App::perlc::Meta::Attribute::Trait::ConfigOnly;
 use App::perlc::Meta::Attribute::Trait::Global;
-use App::perlc::Meta::Attribute::Trait::Plugin;
+use App::perlc::Meta::Attribute::Trait::ImplementedByPlugin;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Util qw(shell_quote);
 
@@ -56,7 +56,7 @@ has 'env_override_json' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
     documentation => 'A json hash of key/value pairs to set in %ENV.',
@@ -66,31 +66,31 @@ has 'fake_missing_cpan' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
     documentation => 'Fake a missing CPAN package, warning whenever it is used.',
 );
 
-# Option with plugin_attribute: named as option with same plugin_module, plus
+# Option with plugin_setting: named as option with same plugin_module, plus
 # suffix for setting, so sorts beside it in --help and says what it configures.
 # Only changes display, so not savable
 has 'fake_missing_cpan_quiet' => (
-    is               => 'ro',
-    isa              => 'Bool',
-    default          => 0,
-    traits           => [qw(Getopt Plugin)],
-    plugin_module    => 'App::perlc::Plugin::FakeMissingCpan',
-    plugin_attribute => 'quiet',
-    cmd_flag         => 'fake-missing-cpan-quiet',
-    documentation    => 'Silence the warnings when a faked CPAN package is used.',
+    is             => 'ro',
+    isa            => 'Bool',
+    default        => 0,
+    traits         => [qw(Getopt ImplementedByPlugin)],
+    plugin_module  => 'App::perlc::Plugin::FakeMissingCpan',
+    plugin_setting => 'quiet',
+    cmd_flag       => 'fake-missing-cpan-quiet',
+    documentation  => 'Silence the warnings when a faked CPAN package is used.',
 );
 
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
     documentation => 'Ignore the specified file, directory, package, or namespace.',
@@ -100,7 +100,7 @@ has 'isolated_namespace' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
     documentation => 'Compile the specified namespace last, failing if it was already loaded.',
@@ -109,13 +109,13 @@ has 'isolated_namespace' => (
 # Savable Bool: no default, so undef until given.  --no-isolated-namespace-require
 # gives 0, which counts as given, so it switches a saved one off
 has 'isolated_namespace_require' => (
-    is               => 'ro',
-    isa              => 'Bool',
-    traits           => [qw(Getopt Plugin Savable)],
-    plugin_module    => 'App::perlc::Plugin::IsolatedNamespace',
-    plugin_attribute => 'require_override',
-    cmd_flag         => 'isolated-namespace-require',
-    documentation    => 'Also fail on each require of an isolated namespace by code outside it.',
+    is             => 'ro',
+    isa            => 'Bool',
+    traits         => [qw(Getopt ImplementedByPlugin Savable)],
+    plugin_module  => 'App::perlc::Plugin::IsolatedNamespace',
+    plugin_setting => 'require_override',
+    cmd_flag       => 'isolated-namespace-require',
+    documentation  => 'Also fail on each require of an isolated namespace by code outside it.',
 );
 
 has 'lib_dir' => (
@@ -155,7 +155,7 @@ has 'setup_do' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
     documentation => 'A Perl file to run with do as the generated script starts, before any package is used.',
@@ -165,7 +165,7 @@ has 'setup_eval_cmd' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     default       => sub { [] },
-    traits        => [qw(Getopt Plugin Savable)],
+    traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
     documentation => 'A command that prints Perl code to eval as the generated script starts, before any package is used.',
@@ -175,7 +175,7 @@ has 'verbose' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Plugin)],
+    traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
     documentation => 'Print each package name as it is compile checked.',
@@ -185,7 +185,7 @@ has 'warn_with_stack_trace' => (
     is            => 'ro',
     isa           => 'Bool',
     default       => 0,
-    traits        => [qw(Getopt Plugin)],
+    traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
     documentation => 'Trap perl warnings to add a stack trace to them.',
@@ -212,8 +212,8 @@ has 'man' => (
 around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
-    my $attr = $class->meta->find_attribute_by_name('help_flag');
-    my $spec = join '|', $attr->cmd_flag, @{ $attr->cmd_aliases };
+    my $cli_field = $class->meta->find_attribute_by_name('help_flag');
+    my $spec      = join '|', $cli_field->cmd_flag, @{ $cli_field->cmd_aliases };
 
     my @argv = @{ $params{argv} // \@ARGV };
     my $help;
@@ -246,31 +246,31 @@ sub BUILD {
     return;
 }
 
-# Options implemented as plugins, sorted by name
-sub plugin_attributes {
+# Fields of the options implemented by plugins, sorted by name
+sub options_implemented_by_plugins {
     my $self = shift;
 
-    my @attributes = sort { $a->name cmp $b->name }
-        grep { $_->does('Plugin') } $self->meta->get_all_attributes;
+    my @options_implemented_by_plugins = sort { $a->name cmp $b->name }
+        grep { $_->does('ImplementedByPlugin') } $self->meta->get_all_attributes;
 
-    return @attributes;
+    return @options_implemented_by_plugins;
 }
 
-# Options savable in .perlcrc, sorted by name
-sub savable_attributes {
+# Fields of the options savable in .perlcrc, sorted by name
+sub savable_options {
     my $self = shift;
 
-    my @attributes = sort { $a->name cmp $b->name }
+    my @savable_options = sort { $a->name cmp $b->name }
         grep { $_->does('Savable') } $self->meta->get_all_attributes;
 
-    return @attributes;
+    return @savable_options;
 }
 
 # Command line option without dashes, for messages
 sub option_name {
-    my ( $self, $attr ) = @_;
+    my ( $self, $cli_field ) = @_;
 
-    return $attr->can('has_cmd_flag') && $attr->has_cmd_flag ? $attr->cmd_flag : $attr->name;
+    return $cli_field->can('has_cmd_flag') && $cli_field->has_cmd_flag ? $cli_field->cmd_flag : $cli_field->name;
 }
 
 # Every name Getopt::Long recognizes for the options, with aliases and Bool negations
@@ -279,12 +279,12 @@ sub getopt_names {
 
     my @names;
 
-    for my $attr ( grep { $_->does('Getopt') } $class->meta->get_all_attributes ) {
-        my @flags = ( $class->option_name($attr), @{ $attr->cmd_aliases // [] } );
+    for my $cli_field ( grep { $_->does('Getopt') } $class->meta->get_all_attributes ) {
+        my @flags = ( $class->option_name($cli_field), @{ $cli_field->cmd_aliases // [] } );
 
         push @names, @flags;
 
-        if ( my $type = $attr->type_constraint ) {
+        if ( my $type = $cli_field->type_constraint ) {
             if ( $type->is_a_type_of('Bool') ) {
                 push @names, map { ( "no$_", "no-$_" ) } @flags;
             }
@@ -296,24 +296,24 @@ sub getopt_names {
 
 # True if option given, not left as default
 sub is_specified {
-    my ( $self, $attr ) = @_;
+    my ( $self, $cli_field ) = @_;
 
-    return 0 if !$attr->has_value($self);
+    return 0 if !$cli_field->has_value($self);
 
-    my $value = $attr->get_value($self);
+    my $value = $cli_field->get_value($self);
 
     if ( ref $value eq 'ARRAY' ) {
         return scalar @$value;
     }
 
-    return defined $value && ( !$attr->has_default || $value ne $attr->default($self) );
+    return defined $value && ( !$cli_field->has_default || $value ne $cli_field->default($self) );
 }
 
-# Savable options given
-sub specified_savable_attributes {
+# Fields of the savable options given
+sub specified_savable_options {
     my $self = shift;
 
-    return grep { $self->is_specified($_) } $self->savable_attributes;
+    return grep { $self->is_specified($_) } $self->savable_options;
 }
 
 # perlc config's actions
@@ -340,8 +340,8 @@ sub _validate_only_savable {
     my @allowed_traits = ( 'Savable', $args{allow_config_options} ? qw(Global ConfigOnly) : () );
 
     my @unsavable = grep {
-        my $attr = $_;
-        !any { $attr->does($_) } @allowed_traits;
+        my $cli_field = $_;
+        !any { $cli_field->does($_) } @allowed_traits;
     } grep { $_->does('Getopt') && $self->is_specified($_) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
@@ -354,22 +354,22 @@ sub _validate_only_savable {
     return;
 }
 
-# Options given to $other, for merge_cli and remove_cli to apply to $self.  $self
+# Fields of the options given to $other, for merge_cli and remove_cli to apply to $self.  $self
 # savable: $other given only savable options, Global and ConfigOnly skipped,
 # only savable applied.  Else every option given to $other applied.
-sub _operand_attributes {
+sub _operand_options {
     my ( $self, $other ) = @_;
 
     if ( $self->is_savable ) {
         $other->_validate_only_savable( allow_config_options => 1 );
 
-        return $other->specified_savable_attributes;
+        return $other->specified_savable_options;
     }
 
-    my @attributes = sort { $a->name cmp $b->name }
+    my @operand_options = sort { $a->name cmp $b->name }
         grep { $_->does('Getopt') && $other->is_specified($_) } $other->meta->get_all_attributes;
 
-    return @attributes;
+    return @operand_options;
 }
 
 # Merge options given to $other into $self, in place; returns $self.  Arrays:
@@ -377,17 +377,17 @@ sub _operand_attributes {
 sub merge_cli {
     my ( $self, $other ) = @_;
 
-    for my $attr ( $self->_operand_attributes($other) ) {
-        my $value = $attr->get_value($other);
+    for my $cli_field ( $self->_operand_options($other) ) {
+        my $value = $cli_field->get_value($other);
 
         if ( ref $value eq 'ARRAY' ) {
-            my @values     = @{ $attr->get_value($self) };
+            my @values     = @{ $cli_field->get_value($self) };
             my %is_present = map { $_ => 1 } @values;
 
             $value = [ @values, grep { !$is_present{$_}++ } @$value ];
         }
 
-        $attr->set_value( $self, $value );
+        $cli_field->set_value( $self, $value );
     }
 
     return $self;
@@ -398,26 +398,26 @@ sub merge_cli {
 sub remove_cli {
     my ( $self, $other ) = @_;
 
-    for my $attr ( $self->_operand_attributes($other) ) {
-        my $value = $attr->get_value($other);
+    for my $cli_field ( $self->_operand_options($other) ) {
+        my $value = $cli_field->get_value($other);
 
         for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
-            my $present = $attr->get_value($self);
+            my $present = $cli_field->get_value($self);
             my @values
-                = ref $present eq 'ARRAY'    ? @$present
-                : $self->is_specified($attr) ? $present
-                :                              ();
+                = ref $present eq 'ARRAY'         ? @$present
+                : $self->is_specified($cli_field) ? $present
+                :                                   ();
 
             if ( !any { $_ eq $remove } @values ) {
-                pod2usage( -msg => $self->_format_option( $attr, $remove ) . ' is not saved', -verbose => 0 );
+                pod2usage( -msg => $self->_format_option( $cli_field, $remove ) . ' is not saved', -verbose => 0 );
             }
 
             if ( ref $present eq 'ARRAY' ) {
-                $attr->set_value( $self, [ grep { $_ ne $remove } @values ] );
-            } elsif ( $attr->has_default ) {
-                $attr->set_value( $self, $attr->default($self) );
+                $cli_field->set_value( $self, [ grep { $_ ne $remove } @values ] );
+            } elsif ( $cli_field->has_default ) {
+                $cli_field->set_value( $self, $cli_field->default($self) );
             } else {
-                $attr->clear_value($self);
+                $cli_field->clear_value($self);
             }
         }
     }
@@ -431,25 +431,25 @@ sub format_savable {
 
     my $output = '';
 
-    for my $attr ( $self->specified_savable_attributes ) {
-        my $value = $attr->get_value($self);
+    for my $cli_field ( $self->specified_savable_options ) {
+        my $value = $cli_field->get_value($self);
 
         for my $one_value ( ref $value eq 'ARRAY' ? @$value : $value ) {
-            $output .= $self->_format_option( $attr, $one_value ) . "\n";
+            $output .= $self->_format_option( $cli_field, $one_value ) . "\n";
         }
     }
 
     return $output;
 }
 
-# Option $attr given $value, as on the command line: a Bool is a flag, --no-
+# Option $cli_field given $value, as on the command line: a Bool is a flag, --no-
 # when false; else the flag, then the value shell quoted
 sub _format_option {
-    my ( $self, $attr, $value ) = @_;
+    my ( $self, $cli_field, $value ) = @_;
 
-    my $flag = $self->option_name($attr);
+    my $flag = $self->option_name($cli_field);
 
-    if ( $attr->type_constraint->is_a_type_of('Bool') ) {
+    if ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
         my $formatted_bool = $value ? "--$flag" : "--no-$flag";
         return $formatted_bool;
     }
@@ -463,7 +463,7 @@ sub _format_option {
 sub TO_HASH {
     my $self = shift;
 
-    return { map { $_->name => $_->get_value($self) } $self->specified_savable_attributes };
+    return { map { $_->name => $_->get_value($self) } $self->specified_savable_options };
 }
 
 # Savable CLI object of defaults TO_HASH saved as $hash: only savable options,
@@ -475,13 +475,13 @@ sub FROM_HASH {
         die "$path must have $field as a yaml hash\n";
     }
 
-    my %attr_for_name = map { $_->name => $_ } $class->savable_attributes;
+    my %cli_field_for_name = map { $_->name => $_ } $class->savable_options;
 
     for my $name ( sort keys %$hash ) {
-        my $attr = $attr_for_name{$name}
+        my $cli_field = $cli_field_for_name{$name}
             or die "$path has $field $name, which cannot be saved\n";
 
-        if ( !$attr->type_constraint->check( $hash->{$name} ) ) {
+        if ( !$cli_field->type_constraint->check( $hash->{$name} ) ) {
             die "$path has an invalid value for $field $name\n";
         }
     }
@@ -495,30 +495,30 @@ sub FROM_HASH {
 sub print_help {
     my ( $self, $perlcrc ) = @_;
 
-    my @documented_attributes = sort { $a->insertion_order <=> $b->insertion_order }
+    my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
         grep { $_->does('Getopt') && $_->has_documentation } $self->meta->get_all_attributes;
 
     # Each option's flags, with any value it takes, and its doc
     my %row_for;
 
-    for my $attr (@documented_attributes) {
+    for my $cli_field (@documented_options) {
         my $flags = do {
             my @flags = (    #
-                $self->option_name($attr),
-                @{ $attr->cmd_aliases // [] }
+                $self->option_name($cli_field),
+                @{ $cli_field->cmd_aliases // [] }
             );
 
             join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
         };
 
-        if ( my $type = $attr->type_constraint ) {
+        if ( my $type = $cli_field->type_constraint ) {
             if ( !$type->is_a_type_of('Bool') ) {
                 $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
             }
         }
 
-        $row_for{ $attr->name } = [ $flags, $attr->documentation ];
+        $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
     }
 
     my $help_row = [ '--help -?', 'Print this summary of the options.' ];
@@ -528,8 +528,8 @@ sub print_help {
     my ( $usage, @sections, $footer );
 
     if ( defined $self->config_action ) {
-        my @global_and_config_only_attributes = grep { $_->does('Global') || $_->does('ConfigOnly') } @documented_attributes;
-        my @savable_attributes                = grep { $_->does('Savable') } @documented_attributes;
+        my @global_and_config_only_options = grep { $_->does('Global') || $_->does('ConfigOnly') } @documented_options;
+        my @savable_options                = grep { $_->does('Savable') } @documented_options;
 
         $usage
             = "Usage: $script config add [<name>] [--description <text>] [options to save]\n"
@@ -542,23 +542,23 @@ sub print_help {
 
         @sections = (
             {   heading => 'Options:',
-                rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_attributes ), $help_row ],
+                rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_options ), $help_row ],
             },
             {   heading => 'Options that can be saved:',
-                rows    => [ map { $row_for{ $_->name } } @savable_attributes ],
+                rows    => [ map { $row_for{ $_->name } } @savable_options ],
             },
         );
 
         $footer = "Run with --man for the full documentation.\n";
 
     } else {
-        my @run_attributes = grep { !$_->does('ConfigOnly') } @documented_attributes;
+        my @run_options = grep { !$_->does('ConfigOnly') } @documented_options;
 
         $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
 
         @sections = (
             {   heading => 'Options:',
-                rows    => [ ( map { $row_for{ $_->name } } @run_attributes ), $help_row ],
+                rows    => [ ( map { $row_for{ $_->name } } @run_options ), $help_row ],
             },
         );
 
