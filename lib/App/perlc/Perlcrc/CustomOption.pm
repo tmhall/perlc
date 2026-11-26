@@ -10,13 +10,21 @@ use App::perlc::CLI;
 use namespace::autoclean;
 
 # Custom option saved in .perlcrc with perlc config add <name>; defaults
-# merged only when its custom option is given.  Saved under its name, the
-# custom option, so App::perlc::Perlcrc::CustomOptions holds the name, not this:
+# merged only when it is given.  Saved as one of the list of custom options:
 #
-#     description: Skip the slow Soap modules
 #     default_cli:
 #       ignore:
 #         - Soap::
+#     description: Skip the slow Soap modules
+#     name: no-soap
+
+# Given on the command line as --<name>; validated by
+# App::perlc::Perlcrc::CustomOptions, which keeps each name once
+has 'name' => (
+    is       => 'ro',
+    isa      => 'Str',
+    required => 1,
+);
 
 # Listed with custom option by --help and perlc config list
 has 'description' => (
@@ -36,7 +44,10 @@ has 'default_cli' => (
 sub TO_HASH {
     my $self = shift;
 
-    my %hash = ( description => $self->description );
+    my %hash = (
+        name        => $self->name,
+        description => $self->description,
+    );
 
     my $default_cli = $self->default_cli->TO_HASH;
     $hash{default_cli} = $default_cli if %$default_cli;
@@ -44,30 +55,40 @@ sub TO_HASH {
     return \%hash;
 }
 
-# Custom option TO_HASH saved as $hash.  Errors name $field of .perlcrc at $path
+# Custom option TO_HASH saved as $hash, one of $field of .perlcrc at $path,
+# which errors name
 sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        die "$path must have $field as a yaml hash\n";
+        die "$path must have each of $field as a yaml hash\n";
     }
+
+    my $name = $hash->{name};
+
+    if ( !defined $name || ref \$name ne 'SCALAR' ) {
+        die "$path must have each of $field with a name as a string\n";
+    }
+
+    my $field_with_name = "$field $name";
 
     # Every attribute is saved
     my %is_field = map { $_->name => 1 } $class->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        die "$path has $field with unknown fields: @unknown\n";
+        die "$path has $field_with_name with unknown fields: @unknown\n";
     }
 
     my $description = $hash->{description};
 
     if ( !defined $description || ref \$description ne 'SCALAR' ) {
-        die "$path must have $field description as a string\n";
+        die "$path must have $field_with_name description as a string\n";
     }
 
     return $class->new(
+        name        => $name,
         description => $description,
-        default_cli => App::perlc::CLI->FROM_HASH( $hash->{default_cli} // {}, $path, "$field default_cli" ),
+        default_cli => App::perlc::CLI->FROM_HASH( $hash->{default_cli} // {}, $path, "$field_with_name default_cli" ),
     );
 }
 
