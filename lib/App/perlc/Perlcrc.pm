@@ -368,8 +368,9 @@ sub _validate_new_custom_option {
     return;
 }
 
-# perlc config add's value token, if given: an all-caps word, and set only when
-# its custom option is created; the same one again is fine, as when rerun
+# perlc config add's value token, if given: an all-caps word, set only when its
+# custom option is created (the same one again is fine, as when rerun), and
+# used by an option saved behind it, so a mistyped one is caught
 sub _validate_option_value_token {
     my $self = shift;
 
@@ -381,13 +382,27 @@ sub _validate_option_value_token {
         pod2usage( -msg => "In $name=$value_token, the value token $error.", -verbose => 0 );
     }
 
+    # Defaults as saved once added
+    my $default_cli_after_add = App::perlc::CLI->new( is_savable => 1 );
+
     if ( $self->custom_options->is_saved($name) ) {
-        if ( ( my $saved_flag = $self->custom_options->get($name)->flag ) ne "$name=$value_token" ) {
+        my $custom_option = $self->custom_options->get($name);
+
+        if ( ( my $saved_flag = $custom_option->flag ) ne "$name=$value_token" ) {
             pod2usage(
                 -msg     => "The custom option $name is saved as --$saved_flag.  To change that, delete it and add it again.",
                 -verbose => 0,
             );
         }
+
+        $default_cli_after_add->merge_cli( $custom_option->default_cli );
+    }
+
+    $default_cli_after_add->merge_cli($cli);
+
+    # Before plugins check a mistyped token as a literal value
+    if ( !$default_cli_after_add->holds_word($value_token) ) {
+        pod2usage( -msg => "No option saved behind --$name=$value_token uses $value_token.", -verbose => 0 );
     }
 
     return;
@@ -471,14 +486,7 @@ sub process_config_add {
         }
 
         my $custom_option = $self->custom_options->get($name);
-        my $value_token   = $cli->custom_option_value_token;
-
         $custom_option->default_cli->merge_cli($cli);
-
-        # A value token named is used, so a mistyped one is caught
-        if ( defined $value_token && !$custom_option->uses_value_token ) {
-            pod2usage( -msg => "No option saved behind --$name=$value_token uses $value_token.", -verbose => 0 );
-        }
 
         $self->save;
         print $self->format_option($name);

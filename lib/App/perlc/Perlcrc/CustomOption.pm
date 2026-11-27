@@ -3,7 +3,6 @@ package App::perlc::Perlcrc::CustomOption;
 use strict;
 use warnings;
 
-use List::Util qw(any);
 use Moose;
 
 use App::perlc::CLI;
@@ -107,16 +106,6 @@ sub value_token_regex {
     my $value_token_regex = whole_word_regex( $self->value_token );
 
     return $value_token_regex;
-}
-
-# True if any of the defaults' strings holds the value token
-sub uses_value_token {
-    my $self = shift;
-
-    my $value_token_regex = $self->value_token_regex;
-    my $uses_value_token  = any {/$value_token_regex/} map { ref eq 'ARRAY' ? @$_ : $_ } values %{ $self->default_cli->TO_HASH };
-
-    return $uses_value_token;
 }
 
 # Savable CLI object of defaults, the value token in each string replaced with
