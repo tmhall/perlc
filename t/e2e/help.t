@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -69,6 +69,20 @@ subtest 'perlc config has its own help' => sub {
 
     $result = run_perlc( '--lib', $lib_dir, '--help' );
     unlike( $result->{stdout}, qr/--description/, 'which the compile check help leaves out' );
+};
+
+subtest 'wraps the descriptions to an 80-column terminal' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+
+    my @too_wide_option_lines = grep { /^ {4}/ && length > 79 } split /\n/, $result->{stdout};
+    is( \@too_wide_option_lines, [], 'no option line is wider than 79 columns' );
+
+    my ( $first_line_up_to_description, $continuation_indent )
+        = $result->{stdout} =~ /^(\s+--setup-eval-cmd <value>\.\.\.\s+)A command.*\n(\s+)\S/m;
+    is( length $continuation_indent, length $first_line_up_to_description, 'continuing under the description' );
 };
 
 subtest 'wins over an unknown option' => sub {
