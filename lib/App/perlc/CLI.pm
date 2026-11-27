@@ -525,10 +525,8 @@ sub print_help {
             . "       $script config list [<name>]\n\n"
             . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
             . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
-            . "--description.  Given =<TOKEN>, an all-caps word, --<name> takes a value,\n"
-            . "filled in wherever the options saved behind it hold <TOKEN>.  Deleting a\n"
-            . "<name> without options deletes all of it, and $script config alone lists\n"
-            . "everything saved.\n";
+            . "--description.  Deleting a <name> without options deletes all of it, and\n"
+            . "$script config alone lists everything saved.\n";
 
         @sections = (
             {   heading => 'Options:',
