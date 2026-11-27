@@ -9,9 +9,7 @@ plan 4;
 
 use Capture::Tiny qw(capture);
 use FindBin qw($Bin);
-
-use lib "$Bin/../lib";
-use Local::CodeAudit qw(manifest_files);
+use Path::Tiny qw(path);
 
 # Checked process loads App::perlc::Runtime and plugins with a runtime hook,
 # nothing else, so a repository is checked as it runs in production.  Each
@@ -44,7 +42,9 @@ my %allowed_modules_for_plugin = ();
 
 my $lib_dir = "$Bin/../../lib";
 
-my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } manifest_files(qr{\Alib/App/perlc/Plugin/.+\.pm\z}x);
+my @manifest = map { m{\A(\S+)}x ? $1 : () } path("$Bin/../../MANIFEST")->lines_utf8( { chomp => 1 } );
+
+my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } grep {m{\Alib/App/perlc/Plugin/.+\.pm\z}x} @manifest;
 
 my $runtime_load    = load_after_runtime();
 my @runtime_plugins = grep { $_->{has_runtime_hook} } map { load_after_runtime($_) } @plugins;
