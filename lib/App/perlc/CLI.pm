@@ -277,6 +277,27 @@ sub is_config_action {
     return defined $self->config_action && $self->config_action eq $action;
 }
 
+# Custom option perlc config acts on, or undef for the lib dir's defaults: the
+# name before any =
+sub custom_option_name {
+    my $self = shift;
+
+    my $name_and_value_token = $self->custom_option // return;
+    my ($custom_option_name) = split /=/, $name_and_value_token, 2;
+
+    return $custom_option_name;
+}
+
+# Value token after the = in the custom option perlc config acts on, or undef
+sub custom_option_value_token {
+    my $self = shift;
+
+    my $name_and_value_token = $self->custom_option // return;
+    my ( undef, $custom_option_value_token ) = split /=/, $name_and_value_token, 2;
+
+    return $custom_option_value_token;
+}
+
 # Error on given options that can't be saved.  With allow_global_and_config_only,
 # also the Global and ConfigOnly ones, which perlc config takes but doesn't save
 sub validate_only_savable {

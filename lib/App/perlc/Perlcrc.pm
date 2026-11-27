@@ -260,36 +260,17 @@ sub _read_yaml {
     return $documents->[0];
 }
 
-# Custom option perlc config acts on, or undef for the lib dir's defaults: the
-# name before any =
-sub option_name {
-    my $self = shift;
-
-    my $name_and_value_token = $self->cli_initial->custom_option // return;
-    my ($option_name)        = split /=/, $name_and_value_token, 2;
-
-    return $option_name;
-}
-
-# Value token after the = in the custom option perlc config acts on, or undef
-sub option_value_token {
-    my $self = shift;
-
-    my $name_and_value_token = $self->cli_initial->custom_option // return;
-    my ( undef, $option_value_token ) = split /=/, $name_and_value_token, 2;
-
-    return $option_value_token;
-}
-
 # True if $string holds the value token of the custom option perlc config add
 # saves to, given or saved
 sub does_string_hold_value_token_being_added {
     my ( $self, $string ) = @_;
 
-    return 0 if !$self->cli_initial->is_config_action('add');
+    my $cli = $self->cli_initial;
 
-    my $name        = $self->option_name // return 0;
-    my $value_token = $self->option_value_token;
+    return 0 if !$cli->is_config_action('add');
+
+    my $name        = $cli->custom_option_name // return 0;
+    my $value_token = $cli->custom_option_value_token;
 
     if ( !defined $value_token && $self->custom_options->is_saved($name) ) {
         $value_token = $self->custom_options->get($name)->value_token;
@@ -334,7 +315,7 @@ sub validate_config_command {
 
     my $cli    = $self->cli_initial;
     my $action = $cli->config_action;
-    my $name   = $self->option_name;
+    my $name   = $cli->custom_option_name;
 
     if ( defined $action && !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
         pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
@@ -390,8 +371,9 @@ sub validate_config_command {
 sub validate_option_value_token {
     my $self = shift;
 
-    my $name        = $self->option_name;
-    my $value_token = $self->option_value_token // return;
+    my $cli         = $self->cli_initial;
+    my $name        = $cli->custom_option_name;
+    my $value_token = $cli->custom_option_value_token // return;
 
     if ( my $error = App::perlc::Perlcrc::CustomOption->value_token_error($value_token) ) {
         pod2usage( -msg => "In $name=$value_token, the value token $error.", -verbose => 0 );
@@ -419,12 +401,12 @@ sub process_config_list_and_delete {
     $self->validate_config_command;
 
     if ( $cli->is_config_action('list') ) {
-        print defined $self->option_name ? $self->format_option( $self->option_name ) : $self->format_config;
+        print defined $cli->custom_option_name ? $self->format_option( $cli->custom_option_name ) : $self->format_config;
         exit 0;
     }
 
     if ( $cli->is_config_action('delete') ) {
-        my $name = $self->option_name;
+        my $name = $cli->custom_option_name;
 
         # No options to delete: only the whole custom option can go
         if ( !$cli->specified_savable_options ) {
@@ -473,7 +455,7 @@ sub process_config_add {
     # marking dir for perlc to find
     $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
 
-    if ( defined( my $name = $self->option_name ) ) {
+    if ( defined( my $name = $cli->custom_option_name ) ) {
         # Custom option: created, or given only a new description
         if ( !$self->custom_options->is_saved($name) ) {
             # validate_config_command requires a new custom option to have a description
@@ -481,7 +463,7 @@ sub process_config_add {
                 App::perlc::Perlcrc::CustomOption->new(
                     name        => $name,
                     description => $cli->description,
-                    value_token => $self->option_value_token,
+                    value_token => $cli->custom_option_value_token,
                 )
             );
         } elsif ( defined $cli->description ) {
@@ -489,7 +471,7 @@ sub process_config_add {
         }
 
         my $custom_option = $self->custom_options->get($name);
-        my $value_token   = $self->option_value_token;
+        my $value_token   = $cli->custom_option_value_token;
 
         $custom_option->default_cli->merge_cli($cli);
 
