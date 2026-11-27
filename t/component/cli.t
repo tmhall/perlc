@@ -53,14 +53,20 @@ subtest 'specified_savable_options' => sub {
 };
 
 subtest merge_cli => sub {
-    plan 2;
+    plan 3;
 
     my $base = App::perlc::CLI->new;
     $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
-    $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --script-id second)) );
+    $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --ignore C:: --script-id second)) );
 
-    is( $base->ignore,    [qw(A:: B:: C::)], 'arrays append, skipping values already present' );
-    is( $base->script_id, 'second',          'a later scalar replaces' );
+    is( $base->ignore,    [qw(A:: B:: B:: C:: C::)], 'arrays append, repeats kept' );
+    is( $base->script_id, 'second',                  'a later scalar replaces' );
+
+    my $savable = App::perlc::CLI->new( is_savable => 1 );
+    $savable->merge_cli( cli(qw(--ignore A:: --ignore B::)) );
+    $savable->merge_cli( cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
+
+    is( $savable->ignore, [qw(A:: B:: C::)], 'savable arrays append, skipping values already present' );
 };
 
 subtest remove_cli => sub {

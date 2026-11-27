@@ -315,7 +315,8 @@ sub _operand_options {
 }
 
 # Merge options given to $other into $self, in place; returns $self.  Arrays:
-# $other's values after $self's, skipping those present.  Scalars: $other's replaces.
+# $other's values after $self's; $self savable skips those present, as saved
+# lists are sets.  Scalars: $other's replaces.
 sub merge_cli {
     my ( $self, $other ) = @_;
 
@@ -323,10 +324,15 @@ sub merge_cli {
         my $value = $cli_field->get_value($other);
 
         if ( ref $value eq 'ARRAY' ) {
-            my @values     = $cli_field->is_specified($self) ? @{ $cli_field->get_value($self) } : ();
-            my %is_present = map { $_ => 1 } @values;
+            my @values = $cli_field->is_specified($self) ? @{ $cli_field->get_value($self) } : ();
 
-            $value = [ @values, grep { !$is_present{$_}++ } @$value ];
+            if ( $self->is_savable ) {
+                my %is_present = map { $_ => 1 } @values;
+
+                $value = [ @values, grep { !$is_present{$_}++ } @$value ];
+            } else {
+                $value = [ @values, @$value ];
+            }
         }
 
         $cli_field->set_value( $self, $value );

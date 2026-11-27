@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 18;
+plan 19;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -237,6 +237,29 @@ END_OF_PM
         '--env-override-json' => '{"PERLC_TEST_LATER":"second","PERLC_TEST_DELETED":null}',
     );
     is( $result->{exit}, 0, 'later options win, and null deletes' ) or diag $result->{stderr};
+};
+
+subtest '--env-override-json given again applies again, after those between' => sub {
+    plan 1;
+
+    my $lib_dir = make_lib_dir(
+        {   'NeedsEnv.pm' => <<'END_OF_PM',
+package NeedsEnv;
+use strict;
+use warnings;
+BEGIN { die "PERLC_TEST_REPEATED is not 'first'\n" if ( $ENV{PERLC_TEST_REPEATED} // '' ) ne 'first' }
+1;
+END_OF_PM
+        }
+    );
+
+    my $result = run_perlc(
+        '--lib', $lib_dir,
+        '--env-override-json' => '{"PERLC_TEST_REPEATED":"first"}',
+        '--env-override-json' => '{"PERLC_TEST_REPEATED":"second"}',
+        '--env-override-json' => '{"PERLC_TEST_REPEATED":"first"}',
+    );
+    is( $result->{exit}, 0, 'the repeat wins' ) or diag $result->{stderr};
 };
 
 subtest "the checked process loads none of perlc's dependencies" => sub {

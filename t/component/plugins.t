@@ -162,6 +162,13 @@ subtest 'isolated namespaces deep in the tree' => sub {
                 'A::B::QA::T', 'A::B::QA::Z::T', 'A::B::QA::S::T',
             ],
         },
+        {   test_name        => 'one of two given twice, still in the order of two given once',
+            isolated         => [ 'A::B::QA', 'A::B::QA', 'D::E::F::QA' ],
+            expected_ordered => [
+                'A::B::Base',     'A::C::Other',    'D::E::F::Base', 'A::B::QA::T',
+                'A::B::QA::S::T', 'A::B::QA::Z::T', 'D::E::F::QA::T',
+            ],
+        },
     );
 
     plan scalar @cases;
