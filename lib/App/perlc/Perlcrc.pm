@@ -357,6 +357,10 @@ sub validate_config_command {
         pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
     }
 
+    if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
+        $cli->validate_only_savable( allow_global_and_config_only => 1 );
+    }
+
     if ( defined $cli->description && !( $cli->is_config_action('add') && defined $name ) ) {
         pod2usage( -msg => '--description is only for perlc config add <name>.', -verbose => 0 );
     }

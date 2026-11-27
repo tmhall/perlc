@@ -242,7 +242,7 @@ sub BUILD {
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
 
-    $self->_validate_only_savable if $self->is_savable;
+    $self->validate_only_savable if $self->is_savable;
 
     return;
 }
@@ -279,7 +279,7 @@ sub is_config_action {
 
 # Error on given options that can't be saved.  With allow_global_and_config_only,
 # also the Global and ConfigOnly ones, which perlc config takes but doesn't save
-sub _validate_only_savable {
+sub validate_only_savable {
     my ( $self, %args ) = @_;
 
     my $allow_global_and_config_only = delete $args{allow_global_and_config_only};
@@ -303,28 +303,19 @@ sub _validate_only_savable {
     return;
 }
 
-# Fields of the options given to $other, for merge_cli and remove_cli to apply to $self.  $self
-# savable: $other given only savable options, Global and ConfigOnly skipped,
-# only savable applied.  Else every option given to $other applied.
-sub _operand_options {
-    my ( $self, $other ) = @_;
-
-    if ( $self->is_savable ) {
-        $other->_validate_only_savable( allow_global_and_config_only => 1 );
-
-        return $other->specified_savable_options;
-    }
-
-    return $other->specified_options;
-}
-
-# Merge options given to $other into $self, in place; returns $self.  Arrays:
-# $other's values after $self's; savable $self keeps each once, as saved lists
-# are sets.  Scalars: $other's replaces.
+# Merge options given to $other into $self, in place; returns $self.  Savable
+# $self takes only savable ones.  Arrays: $other's values after $self's;
+# savable $self keeps each once, as saved lists are sets.  Scalars: $other's
+# replaces.
 sub merge_cli {
     my ( $self, $other ) = @_;
 
-    for my $cli_field ( $self->_operand_options($other) ) {
+    my @fields_to_merge
+        = $self->is_savable
+        ? $other->specified_savable_options
+        : $other->specified_options;
+
+    for my $cli_field (@fields_to_merge) {
         my $value = $cli_field->get_value($other);
 
         if ( ref $value eq 'ARRAY' ) {
@@ -349,12 +340,18 @@ sub merge_cli {
     return $self;
 }
 
-# Remove options given to $other from $self, in place; returns $self.  Only the
-# given values removed, each already given to $self.
+# Remove options given to $other from $self, in place; returns $self.  Savable
+# $self loses only savable ones.  Only the given values removed, each already
+# given to $self.
 sub remove_cli {
     my ( $self, $other ) = @_;
 
-    for my $cli_field ( $self->_operand_options($other) ) {
+    my @fields_to_remove
+        = $self->is_savable
+        ? $other->specified_savable_options
+        : $other->specified_options;
+
+    for my $cli_field (@fields_to_remove) {
         my $value = $cli_field->get_value($other);
 
         for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
