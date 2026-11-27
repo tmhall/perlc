@@ -310,7 +310,10 @@ sub validate_only_savable {
 sub merge_cli {
     my ( $self, $other ) = @_;
 
-    my @fields_to_merge = $self->is_savable ? $other->specified_savable_options : $other->specified_options;
+    my @fields_to_merge
+        = $self->is_savable
+        ? $other->specified_savable_options
+        : $other->specified_options;
 
     for my $cli_field (@fields_to_merge) {
         my $value = $cli_field->get_value($other);
@@ -343,7 +346,10 @@ sub merge_cli {
 sub remove_cli {
     my ( $self, $other ) = @_;
 
-    my @fields_to_remove = $self->is_savable ? $other->specified_savable_options : $other->specified_options;
+    my @fields_to_remove
+        = $self->is_savable
+        ? $other->specified_savable_options
+        : $other->specified_options;
 
     for my $cli_field (@fields_to_remove) {
         my $value = $cli_field->get_value($other);
