@@ -322,7 +322,7 @@ sub validate_config_command {
             pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
         }
 
-        $self->_validate_only_builtin_options;
+        $cli->validate_only_builtin_options;
 
         if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
             $cli->validate_only_savable( allow_global_and_config_only => 1 );
@@ -343,30 +343,6 @@ sub validate_config_command {
     }
 
     return;
-}
-
-# Only built-in options: custom options are only for the compile check
-sub _validate_only_builtin_options {
-    my $self = shift;
-
-    my $cli        = $self->cli_initial;
-    my @extra_argv = @{ $cli->extra_argv || [] };
-
-    return if !@extra_argv;
-
-    my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
-
-    # Name given as the option: config add --no-soap
-    my $name_hint = '';
-
-    if ( !defined $cli->custom_option_name ) {
-        if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
-            my $action = $cli->config_action;
-            $name_hint = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
-        }
-    }
-
-    pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
 }
 
 # Custom option not saved yet: only add creates one, with a valid name and a
