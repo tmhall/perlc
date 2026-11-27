@@ -39,7 +39,8 @@ perlc - Compile check a whole Perl repository with a single perl -c
 =head1 SYNOPSIS
 
     perlc [options]
-    perlc config add [<name>[=<TOKEN>]] [--description <text>] [options to save]
+    perlc config add [<name>[=<TOKEN>]] [--description <text>]
+        [options to save]
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
@@ -92,8 +93,10 @@ Show each package as it loads, and add a stack trace to warnings:
 Save an option as a default, and others behind custom options, to skip code that rarely changes or point to a local test database:
 
     perlc config add --ignore QA/
-    perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
-    perlc config add testdb --description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
+    perlc config add no-soap --description 'Skip the Soap modules' \
+        --ignore Soap::
+    perlc config add testdb --description 'Point to the test db' \
+        --setup-eval-cmd '../bin/testdb_env --as-perl'
     perlc --no-soap --testdb
     perlc config list
 
@@ -103,25 +106,23 @@ Save an option as a default, and others behind custom options, to skip code that
 
 =item --env-override-json E<lt>json hashE<gt>
 
-Specific key/value pairs to set in the %ENV hash to result on a configuration change.  Can be specified multiple times, and a later value for the same key wins.
+Key/value pairs to set in %ENV, as a JSON hash.  Can be given multiple times, and a later value for the same key wins.
 
-    --env-override-json '{"DB_HOST":"testdb","DB_PORT":5432,"DB_READONLY":null}'
+    --env-override-json '{"DB_HOST":"testdb","DB_PASS":null}'
 
 Values must be strings, numbers, or null.  A null value deletes the key from %ENV.
 
 The overrides are applied in the generated script before any package is used, so they also apply when running it by hand from --script-only.
 
-=item --fake-missing-cpan E<lt>Package::NameE<gt>
+=item --fake-missing-cpan E<lt>packageE<gt>
 
-This is a development tool to temporarily ignore the use requirement of a new CPAN Module.
-
-Sometimes pulling the latest code breaks compile checking because of newly introduced CPAN module dependencies.  To avoid breaking a developer's workflow, this option lets someone temporarily fake a missing CPAN module when compile checking their local repository.
+Fake a CPAN module that isn't installed yet, such as a new dependency in the latest code, so the compile check gets past it until it is installed.
 
 Whenever a faked module is used during the compile check, a warning is output.  Only a module outside of the lib directory may be faked, and not one within any of the lib directory's top level namespaces.
 
 Can be given multiple times, once for each module to fake.
 
-    --fake-missing-cpan Some::New::Module --fake-missing-cpan Other::New::Module
+    --fake-missing-cpan New::Module --fake-missing-cpan Other::Module
 
 The faked package ignores its import, its constructor new() returns an empty object, and any other call is ignored.  It is defined in the generated script before any package is used, so it also applies when running it by hand from --script-only.
 
@@ -129,29 +130,29 @@ The faked package ignores its import, its constructor new() returns an empty obj
 
 Silence the warnings that are output whenever a package faked by --fake-missing-cpan is used.  As it only changes what is displayed, it cannot be saved in the .perlcrc.
 
-    --fake-missing-cpan Some::New::Module --fake-missing-cpan-quiet
+    --fake-missing-cpan New::Module --fake-missing-cpan-quiet
 
 =item --ignore -i E<lt>file, dir, package or namespaceE<gt>
 
-Ignore the specified file, directory, package, or namespace.  Can be specified multiple times.
+Ignore a file, directory, package, or namespace.  Can be given multiple times.
 
-Sometimes a directory is for development purposes only and is not used by anything.  Therefore it is reasonable to skip it entirely.
+    --ignore QA/ --ignore Legacy::
 
-Additionally, sometimes a package is designed to perform runtime operations in a BEGIN block.  This is probably poor design, but let's still enable a compile check to skip such a fragile package.
+Use it to skip a directory used only in development, or a package that does runtime work in a BEGIN block and can't be compile checked safely.
 
-To specify a namespace simply suffix the package with "::" to indicate a wildcard.  This covers the packages beneath it, but not the package of the same name, so Foo::Bar:: skips Foo::Bar::Baz but not Foo::Bar.
+For a namespace, suffix the package with "::" as a wildcard.  This covers the packages beneath it, but not the package of the same name, so Foo::Bar:: skips Foo::Bar::Baz but not Foo::Bar.
 
 Anything containing a "/" or ending in ".pm" is treated as a path, which must be relative to the lib directory regardless of the CWD.  Absolute paths and paths containing ".." are rejected.  A directory in the top of the lib directory therefore needs a trailing slash, as QA/ is a directory and QA is a package.
 
 An ignored package is only left out of the startup file.  It will still be loaded if another package uses it.
 
-=item --isolated-namespace E<lt>NamespaceE<gt>
+=item --isolated-namespace E<lt>namespaceE<gt>
 
-Compile the specified namespace after everything outside it, and throw an exception if anything within it was already loaded by other code.  Can be specified multiple times.
+Compile the namespace after everything outside it, and throw an exception if anything within it was already loaded by other code.  Can be given multiple times.
 
     --isolated-namespace QA::
 
-A useful example of this would be a QA specific directory to hold code that should only be used by QA scripts and not by primary services.  Or alternatively, any microservice specific code that should not be used by other parts of the codebase.
+Use it for code that only part of the code base may use, such as a QA directory for QA scripts, or code specific to one microservice.
 
 The namespace and everything beneath it, wherever it is in the lib directory, are compile checked after everything that is not in an isolated namespace.  The error lists the packages already loaded, not the code that used them, and suggests rerunning with --isolated-namespace-require to see that code.  Isolated namespaces using each other are not reliably caught, as the one compile checked first is already loaded when the other uses it.  --isolated-namespace-require catches them.
 
@@ -161,7 +162,8 @@ The value is always a namespace, so Foo::QA is the same as Foo::QA:: and Foo/QA 
 
 With --isolated-namespace, also fail as soon as any code requires a package in an isolated namespace while the generated script is using a package outside that namespace, or before it uses any, such as in a --setup-do file.  The error names the isolated namespace, the package being checked and the package required, and its stack trace leads to the code that used it, including through C<use parent>, C<use base> or a string eval.
 
-    --isolated-namespace QA:: --isolated-namespace Billing:: --isolated-namespace-require
+    --isolated-namespace QA:: --isolated-namespace Billing:: \
+        --isolated-namespace-require
 
 Turn it on when isolated namespaces must not use each other, which --isolated-namespace alone misses, or to find the code that used an isolated namespace.  It is off unless given, and can be saved in the .perlcrc.  --no-isolated-namespace-require switches a saved one off, such as to compare with the compile check without it.
 
@@ -193,9 +195,9 @@ See on_runtime_require in L<App::perlc::Plugin>, the hook it uses, for more.
 
 The lib directory to compile check.
 
-When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  Found from the CWD while @INC holds another copy of it, one sharing a namespace with it, perlc notes both paths, as a module missing from the CWD's copy may load from the one in @INC.
+When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  When it is found from the CWD and @INC holds another copy of it, one sharing a namespace, perlc notes both paths.  A module missing from the CWD's copy may load from the one in @INC.
 
-=item --plugin E<lt>Module=Optional String ConfigurationE<gt>
+=item --plugin E<lt>module[=configuration]E<gt>
 
 Add a plugin to the generated script: a subclass of App::perlc::Plugin, which can filter and order the packages used, and run code as the script starts and around each package it uses.  Everything after the first "=" is passed to the plugin as one string of configuration.  Can be given multiple times, including for the same plugin, whose configuration then accumulates.
 
@@ -262,13 +264,11 @@ The command runs only when the generated script starts, not when perlc builds it
 
 Print each package name as it is compile checked.  This helps trace untrapped exceptions.
 
-It is common for the first few packages to take a disproportionate amount of time as they bring in all the core libraries.  Therefore, core libraries will often take no time as they have already been "used" by another package.
+The first few packages are often slow, as they load the core libraries that later packages share.
 
 =item --warn-with-stack-trace
 
-Trap perl warnings so that we can add a stack trace to them.
-
-This can help with tracking down their source, especially if the warning is coming from within a CPAN module.
+Add a stack trace to each perl warning, to help track down its source, especially from within a CPAN module.
 
 =item --help -?
 
@@ -286,7 +286,8 @@ The full documentation.
 
 =head1 SAVED CONFIGURATION
 
-    perlc config add [<name>[=<TOKEN>]] [--description <text>] [options to save]
+    perlc config add [<name>[=<TOKEN>]] [--description <text>]
+        [options to save]
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
@@ -294,7 +295,7 @@ Options can be saved to the lib directory's .perlcrc, either as defaults, which 
 
 The subcommand comes first.  A custom option's name, when given, comes right after the action and without its leading dashes.  Everything else, such as --lib and the options to save, may follow in any order.
 
-The configuration is saved in yaml format in the .perlcrc file in the lib directory, with each value of an option that can be given multiple times on its own line.
+The configuration is saved in YAML format in the .perlcrc file in the lib directory, with each value of an option that can be given multiple times on its own line.
 
 =over 4
 
@@ -318,8 +319,10 @@ Given without any options to save, this only creates the .perlcrc if it does not
 
 Given a name, the options are saved behind that custom option instead of as defaults.  A new custom option also needs a --description.  Custom options suit settings that are only wanted some of the time, such as skipping a part of the code base that rarely changes and is slow to check, or pointing the environment at a test database.
 
-    perlc config add no-soap --description 'Skip the Soap modules' --ignore Soap::
-    perlc config add testdb --description 'Point to the test db' --setup-eval-cmd '../bin/testdb_env --as-perl'
+    perlc config add no-soap --description 'Skip the Soap modules' \
+        --ignore Soap::
+    perlc config add testdb --description 'Point to the test db' \
+        --setup-eval-cmd '../bin/testdb_env --as-perl'
 
 The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
 
@@ -327,12 +330,14 @@ The saved options then apply only when the custom option is given, the same as t
 
 The name may only contain letters, numbers, underscores, and dashes.  It cannot be config, an existing option, or an abbreviation of one, such as verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
-Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.  Each use applies separately, so --db twice adds two --plugin options here:
+Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.
 
-    perlc config add db=DATABASE --description 'Check against this database' --plugin 'My::Setup=DATABASE'
+    perlc config add db=DATABASE \
+        --description 'Check against this database' \
+        --plugin 'My::Setup=DATABASE'
     perlc --db reporting
 
-Options holding TOKEN are validated once the value is filled in, when the compile check runs; a --plugin module is still loaded when saved.  At least one option saved must use TOKEN, to catch a mistyped one.  The plain name then means the custom option as saved, such as to add options to it.  TOKEN is set only when the custom option is created; to change it, delete the custom option and add it again.  --help and perlc config list show it as --db=DATABASE.
+Each use applies separately, so --db twice adds two --plugin options.  Options holding TOKEN are validated once the value is filled in, when the compile check runs; a --plugin module is still loaded when saved.  At least one option saved must use TOKEN, to catch a mistyped one.  The plain name then means the custom option as saved, such as to add options to it.  TOKEN is set only when the custom option is created; to change it, delete the custom option and add it again.  --help and perlc config list show it as --db=DATABASE.
 
 =item perlc config delete [E<lt>nameE<gt>]
 
@@ -354,7 +359,7 @@ Given a name, only that custom option is listed.
 
 The description of the custom option, which is shown by perlc config list and --help.  Only given to perlc config add with a name, and required when the custom option is new.  Given without any other options, this changes only the description.
 
-    perlc config add no-soap --description 'Skip the Soap modules, which are slow and rarely change'
+    perlc config add no-soap --description 'Skip the slow Soap modules'
 
 =back
 
