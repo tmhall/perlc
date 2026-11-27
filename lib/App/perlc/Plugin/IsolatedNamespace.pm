@@ -52,7 +52,12 @@ sub build_add_config {
         is_namespace => 1,
     );
 
-    push @{ $self->{isolated} }, $relative_file;
+    # Once each, as on_build_sort counts them
+    my ($already_isolated) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} };
+
+    if ( !$already_isolated ) {
+        push @{ $self->{isolated} }, $relative_file;
+    }
 
     return $self->SUPER::build_add_config($isolated);
 }
