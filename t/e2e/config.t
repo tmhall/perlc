@@ -78,13 +78,23 @@ subtest 'bare perlc config add creates the .perlcrc' => sub {
 };
 
 subtest 'unsavable options are rejected' => sub {
-    plan 2;
+    plan 6;
 
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Foo', '--verbose' );
 
-    isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr/--verbose cannot be saved/, 'explains why' );
+    isnt( $result->{exit}, 0, 'config add: non-zero exit' );
+    like( $result->{stderr}, qr/--verbose cannot be saved/, 'config add: explains why' );
+
+    $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip Soap', '--ignore', 'Soap::' );
+    is( $result->{exit}, 0, 'a custom option is saved' );
+
+    $result = run_perlc( qw(config delete no-soap), '--lib', $lib_dir, '--verbose' );
+    isnt( $result->{exit}, 0, 'config delete <name>: non-zero exit' );
+    like( $result->{stderr}, qr/--verbose cannot be saved/, 'config delete <name>: explains why' );
+
+    $result = run_perlc( qw(config list no-soap), '--lib', $lib_dir );
+    is( $result->{stdout}, "--no-soap  # Skip Soap\n    --ignore Soap::\n", 'the custom option is kept' );
 };
 
 subtest 'invalid options are not saved' => sub {
