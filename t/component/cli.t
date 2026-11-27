@@ -53,7 +53,7 @@ subtest 'specified_savable_options' => sub {
 };
 
 subtest merge_cli => sub {
-    plan 3;
+    plan 4;
 
     my $base = App::perlc::CLI->new;
     $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
@@ -67,6 +67,11 @@ subtest merge_cli => sub {
     $savable->merge_cli( cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
 
     is( $savable->ignore, [qw(A:: B:: C::)], 'savable arrays append, skipping values already present' );
+
+    my $saved_with_repeat = App::perlc::CLI->FROM_HASH( { ignore => [qw(A:: B:: A::)] }, '.perlcrc', 'default_cli' );
+    $saved_with_repeat->merge_cli( cli(qw(--ignore C::)) );
+
+    is( $saved_with_repeat->ignore, [qw(A:: B:: C::)], 'a repeat already saved, as by hand, is dropped' );
 };
 
 subtest remove_cli => sub {
