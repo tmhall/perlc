@@ -298,6 +298,30 @@ sub custom_option_value_token {
     return $custom_option_value_token;
 }
 
+# Error on options that are not built in: custom options are only for the
+# compile check
+sub validate_only_builtin_options {
+    my $self = shift;
+
+    my @extra_argv = @{ $self->extra_argv || [] };
+
+    return if !@extra_argv;
+
+    my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
+
+    # Name given as the option: config add --no-soap
+    my $name_hint = '';
+
+    if ( !defined $self->custom_option_name ) {
+        if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
+            my $action = $self->config_action;
+            $name_hint = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
+        }
+    }
+
+    pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
+}
+
 # Error on given options that can't be saved.  With allow_global_and_config_only,
 # also the Global and ConfigOnly ones, which perlc config takes but doesn't save
 sub validate_only_savable {
