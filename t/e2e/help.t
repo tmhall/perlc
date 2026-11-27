@@ -17,6 +17,7 @@ use Local::PerlcTest qw(make_lib_dir run_perlc run_perlc_in temp_dir);
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
     '.perlcrc' => "---\ncustom_options:\n  - name: testdb\n    description: 'Point to the test db'\n"
+        . "  - name: wordy\n    description: 'A description long enough to wrap onto a second line of the help'\n"
         . "  - name: db\n    description: 'Check against this database'\n    value_token: DATABASE\n"
         . "    default_cli:\n      plugin:\n        - My::Setup=DATABASE\n",
 );
@@ -80,8 +81,7 @@ subtest 'wraps the descriptions to an 80-column terminal' => sub {
     my @too_wide_option_lines = grep { /^ {4}/ && length > 79 } split /\n/, $result->{stdout};
     is( \@too_wide_option_lines, [], 'no option line is wider than 79 columns' );
 
-    my ( $first_line_up_to_description, $continuation_indent )
-        = $result->{stdout} =~ /^(\s+--setup-eval-cmd <value>\.\.\.\s+)A command.*\n(\s+)\S/m;
+    my ( $first_line_up_to_description, $continuation_indent ) = $result->{stdout} =~ /^(\s+--wordy\s+)A description.*\n(\s+)\S/m;
     is( length $continuation_indent, length $first_line_up_to_description, 'continuing under the description' );
 };
 

@@ -49,7 +49,7 @@ has 'description' => (
     is            => 'ro',
     isa           => 'Str',
     traits        => [qw(Getopt ConfigOnly)],
-    documentation => 'The description of the custom option, shown by perlc config list and --help.',
+    documentation => 'The description of the custom option.',
 );
 
 has 'env_override_json' => (
@@ -58,7 +58,7 @@ has 'env_override_json' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
-    documentation => 'A json hash of key/value pairs to set in %ENV.',
+    documentation => 'Set %ENV keys from a JSON hash.',
 );
 
 has 'fake_missing_cpan' => (
@@ -67,7 +67,7 @@ has 'fake_missing_cpan' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
-    documentation => 'Fake a missing CPAN package, warning whenever it is used.',
+    documentation => 'Fake a missing CPAN package; warn on use.',
 );
 
 # Option with plugin_setting: named as option with same plugin_module, plus
@@ -80,7 +80,7 @@ has 'fake_missing_cpan_quiet' => (
     plugin_module  => 'App::perlc::Plugin::FakeMissingCpan',
     plugin_setting => 'quiet',
     cmd_flag       => 'fake-missing-cpan-quiet',
-    documentation  => 'Silence the warnings when a faked CPAN package is used.',
+    documentation  => "Don't warn when a faked package is used.",
 );
 
 has 'ignore' => (
@@ -89,7 +89,7 @@ has 'ignore' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
-    documentation => 'Ignore the specified file, directory, package, or namespace.',
+    documentation => 'Ignore a file, dir, package, or namespace.',
 );
 
 has 'isolated_namespace' => (
@@ -98,7 +98,7 @@ has 'isolated_namespace' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
-    documentation => 'Compile the specified namespace last, failing if it was already loaded.',
+    documentation => 'Compile a namespace last; fail if loaded.',
 );
 
 has 'isolated_namespace_require' => (
@@ -108,7 +108,7 @@ has 'isolated_namespace_require' => (
     plugin_module  => 'App::perlc::Plugin::IsolatedNamespace',
     plugin_setting => 'require_override',
     cmd_flag       => 'isolated-namespace-require',
-    documentation  => 'Also fail on each require of an isolated namespace by code outside it.',
+    documentation  => 'Also fail when code outside requires it.',
 );
 
 has 'lib_dir' => (
@@ -123,7 +123,7 @@ has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     traits        => [qw(Getopt Savable)],
-    documentation => 'Add a Plugin to the generated script, as Module=Optional String Configuration.',
+    documentation => 'Add a plugin, as Module[=Configuration].',
 );
 
 has 'script_id' => (
@@ -131,7 +131,7 @@ has 'script_id' => (
     isa           => 'Str',
     traits        => [qw(Getopt Savable)],
     cmd_flag      => 'script-id',
-    documentation => 'Name the generated script perlc_<id>.pl, to tell it apart from other runs.',
+    documentation => 'Name the generated script perlc_<id>.pl.',
 );
 
 has 'script_only' => (
@@ -139,7 +139,7 @@ has 'script_only' => (
     isa           => 'Bool',
     traits        => ['Getopt'],
     cmd_flag      => 'script-only',
-    documentation => 'Write the generated script and print its full path, without running the compile check.',
+    documentation => 'Only write the script, and print its path.',
 );
 
 has 'setup_do' => (
@@ -148,7 +148,7 @@ has 'setup_do' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
-    documentation => 'A Perl file to run with do as the generated script starts, before any package is used.',
+    documentation => 'Run a Perl file with do at start.',
 );
 
 has 'setup_eval_cmd' => (
@@ -157,7 +157,7 @@ has 'setup_eval_cmd' => (
     traits        => [qw(Getopt ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
-    documentation => 'A command that prints Perl code to eval as the generated script starts, before any package is used.',
+    documentation => "Eval a command's Perl output at start.",
 );
 
 has 'verbose' => (
@@ -166,7 +166,7 @@ has 'verbose' => (
     traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
-    documentation => 'Print each package name as it is compile checked.',
+    documentation => 'Print each package as it is checked.',
 );
 
 has 'warn_with_stack_trace' => (
@@ -175,7 +175,7 @@ has 'warn_with_stack_trace' => (
     traits        => [qw(Getopt ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
-    documentation => 'Trap perl warnings to add a stack trace to them.',
+    documentation => 'Add a stack trace to perl warnings.',
 );
 
 has 'man' => (
@@ -519,7 +519,8 @@ sub print_help {
         my @savable_options                = grep { $_->does('Savable') } @documented_options;
 
         $usage
-            = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>] [options to save]\n"
+            = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>]\n"
+            . "                        [options to save]\n"
             . "       $script config delete [<name>] [options to delete]\n"
             . "       $script config list [<name>]\n\n"
             . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
