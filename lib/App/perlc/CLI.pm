@@ -545,7 +545,7 @@ sub print_help {
         $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
 
         @sections = (
-            {   heading => 'Options:',
+            {   heading => "Options for $script:",
                 rows    => [ ( map { $row_for{ $_->name } } @run_options ), $help_row ],
             },
         );
