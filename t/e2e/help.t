@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -17,6 +17,7 @@ use Local::PerlcTest qw(make_lib_dir run_perlc run_perlc_in temp_dir);
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
     '.perlcrc' => "---\ncustom_options:\n  - name: testdb\n    description: 'Point to the test db'\n"
+        . "  - name: wordy\n    description: 'A description long enough to wrap onto a second line of the help'\n"
         . "  - name: db\n    description: 'Check against this database'\n    value_token: DATABASE\n"
         . "    default_cli:\n      plugin:\n        - My::Setup=DATABASE\n",
 );
@@ -52,7 +53,7 @@ subtest 'lists the custom options saved in the .perlcrc' => sub {
 };
 
 subtest 'perlc config has its own help' => sub {
-    plan 7;
+    plan 8;
 
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( qw(config --help --lib), $lib_dir );
@@ -62,13 +63,27 @@ subtest 'perlc config has its own help' => sub {
         qr/\AUsage: perlc config add \[<name>\[=<TOKEN>\]\] \[--description <text>\]/,
         'with the config usage'
     );
-    like( $result->{stdout}, qr/^\s+--description <value>\s+The description/m,           'its --description' );
-    like( $result->{stdout}, qr/^Options that can be saved:\n\n\s+--env-override-json/m, 'the options it saves' );
+    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--description <value>\s+The description/m, 'its own options' );
+    like( $result->{stdout}, qr/^Options to save or delete:\n\n\s+--env-override-json/m, 'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the custom options saved' );
 
     $result = run_perlc( '--lib', $lib_dir, '--help' );
     unlike( $result->{stdout}, qr/--description/, 'which the compile check help leaves out' );
+    like( $result->{stdout}, qr/^Options for perlc:$/m, 'under a heading naming perlc' );
+};
+
+subtest 'wraps the descriptions to an 80-column terminal' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+
+    my @too_wide_option_lines = grep { /^ {4}/ && length > 79 } split /\n/, $result->{stdout};
+    is( \@too_wide_option_lines, [], 'no option line is wider than 79 columns' );
+
+    my ( $first_line_up_to_description, $continuation_indent ) = $result->{stdout} =~ /^(\s+--wordy\s+)A description.*\n(\s+)\S/m;
+    is( length $continuation_indent, length $first_line_up_to_description, 'continuing under the description' );
 };
 
 subtest 'wins over an unknown option' => sub {
