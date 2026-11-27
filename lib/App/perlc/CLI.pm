@@ -562,10 +562,6 @@ sub print_help {
 
     my ($flags_width) = sort { $b <=> $a } map { length $_->[0] } map { @{ $_->{rows} } } @sections;
 
-    # Descriptions wrapped to an 80-column terminal, under one shared column
-    local $Text::Wrap::columns  = 80;
-    local $Text::Wrap::huge     = 'overflow';
-    local $Text::Wrap::unexpand = 0;
     my $description_indent = ' ' x ( 4 + $flags_width + 2 );
 
     print $usage;
@@ -575,7 +571,16 @@ sub print_help {
 
         for my $row ( @{ $section->{rows} } ) {
             my ( $flags, $description ) = @$row;
-            print wrap( sprintf( '    %-*s  ', $flags_width, $flags ), $description_indent, $description ), "\n";
+
+            # Wrapped to an 80-column terminal, under one shared column
+            my $wrapped_row = do {
+                local $Text::Wrap::columns  = 80;
+                local $Text::Wrap::huge     = 'overflow';
+                local $Text::Wrap::unexpand = 0;
+                wrap( sprintf( '    %-*s  ', $flags_width, $flags ), $description_indent, $description );
+            };
+
+            print "$wrapped_row\n";
         }
     }
 
