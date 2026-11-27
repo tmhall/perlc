@@ -317,58 +317,84 @@ sub validate_config_command {
     my $action = $cli->config_action;
     my $name   = $cli->custom_option_name;
 
-    if ( defined $action && !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
-        pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
-    }
-
-    # Unknown options are custom options, which only the compile check takes
-    if ( defined $action && ( my @extra_argv = @{ $cli->extra_argv || [] } ) ) {
-        my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
-
-        # Name given as the option: config add --no-soap
-        my $name_hint = '';
-
-        if ( !defined $name ) {
-            if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
-                $name_hint
-                    = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
-            }
+    if ( defined $action ) {
+        if ( !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
+            pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
         }
 
-        pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
+        $self->_validate_only_builtin_options;
+
+        if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
+            $cli->validate_only_savable( allow_global_and_config_only => 1 );
+        }
     }
 
-    if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
-        $cli->validate_only_savable( allow_global_and_config_only => 1 );
-    }
-
+    # Given even without perlc config
     if ( defined $cli->description && !( $cli->is_config_action('add') && defined $name ) ) {
         pod2usage( -msg => '--description is only for perlc config add <name>.', -verbose => 0 );
     }
 
-    # Custom option not saved yet: only add creates one
     if ( defined $name && !$self->custom_options->is_saved($name) ) {
-        if ( !$cli->is_config_action('add') ) {
-            pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
-        }
+        $self->_validate_new_custom_option;
+    }
 
-        if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
-            pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
-        }
+    if ( $cli->is_config_action('add') ) {
+        $self->_validate_option_value_token;
+    }
 
-        if ( !defined $cli->description ) {
-            pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+    return;
+}
+
+# Only built-in options: custom options are only for the compile check
+sub _validate_only_builtin_options {
+    my $self = shift;
+
+    my $cli        = $self->cli_initial;
+    my @extra_argv = @{ $cli->extra_argv || [] };
+
+    return if !@extra_argv;
+
+    my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
+
+    # Name given as the option: config add --no-soap
+    my $name_hint = '';
+
+    if ( !defined $cli->custom_option_name ) {
+        if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
+            my $action = $cli->config_action;
+            $name_hint = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
         }
     }
 
-    $self->validate_option_value_token if $cli->is_config_action('add');
+    pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
+}
+
+# Custom option not saved yet: only add creates one, with a valid name and a
+# --description
+sub _validate_new_custom_option {
+    my $self = shift;
+
+    my $cli  = $self->cli_initial;
+    my $name = $cli->custom_option_name;
+
+    if ( !$cli->is_config_action('add') ) {
+        pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
+    }
+
+    if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
+        pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
+    }
+
+    if ( !defined $cli->description ) {
+        pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+    }
 
     return;
 }
 
 # perlc config add's value token, if given: an all-caps word, and set only when
 # its custom option is created; the same one again is fine, as when rerun
-sub validate_option_value_token {
+sub _validate_option_value_token {
     my $self = shift;
 
     my $cli         = $self->cli_initial;
