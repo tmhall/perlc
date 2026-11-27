@@ -518,13 +518,15 @@ sub print_help {
         my @savable_options                = grep { $_->does('Savable') } @documented_options;
 
         $usage
-            = "Usage: $script config add [<name>] [--description <text>] [options to save]\n"
+            = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>] [options to save]\n"
             . "       $script config delete [<name>] [options to delete]\n"
             . "       $script config list [<name>]\n\n"
             . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
             . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
-            . "--description.  Deleting a <name> without options deletes all of it, and\n"
-            . "$script config alone lists everything saved.\n";
+            . "--description.  Given =<TOKEN>, an all-caps word, --<name> takes a value,\n"
+            . "filled in wherever the options saved behind it hold <TOKEN>.  Deleting a\n"
+            . "<name> without options deletes all of it, and $script config alone lists\n"
+            . "everything saved.\n";
 
         @sections = (
             {   heading => 'Options:',
@@ -551,10 +553,10 @@ sub print_help {
         $footer = "Run $script config --help for saving options in the .perlcrc,\n" . "or --man for the full documentation.\n";
     }
 
-    if ( $perlcrc && ( my @names = $perlcrc->custom_options->names ) ) {
+    if ( $perlcrc && ( my @custom_options = $perlcrc->custom_options->all ) ) {
         push @sections, {    #
             heading => "Custom options saved in @{[ $perlcrc->path ]}:",
-            rows    => [ map { [ "--$_", $perlcrc->custom_options->get($_)->description ] } @names ],
+            rows    => [ map { [ '--' . $_->flag, $_->description ] } @custom_options ],
         };
     }
 

@@ -16,7 +16,9 @@ use Local::PerlcTest qw(make_lib_dir run_perlc run_perlc_in temp_dir);
 
 my %files = (
     'Foo.pm'   => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
-    '.perlcrc' => "---\ncustom_options:\n  - name: testdb\n    description: 'Point to the test db'\n",
+    '.perlcrc' => "---\ncustom_options:\n  - name: testdb\n    description: 'Point to the test db'\n"
+        . "  - name: db\n    description: 'Check against this database'\n    value_token: DATABASE\n"
+        . "    default_cli:\n      plugin:\n        - My::Setup=DATABASE\n",
 );
 
 subtest 'each spelling prints the help' => sub {
@@ -39,13 +41,14 @@ subtest 'each spelling prints the help' => sub {
 };
 
 subtest 'lists the custom options saved in the .perlcrc' => sub {
-    plan 3;
+    plan 4;
 
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( '--lib', $lib_dir, '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/^Custom options saved in \Q$lib_dir\E\/\.perlcrc:$/m, 'under a heading naming the .perlcrc' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m,               'with its description' );
+    like( $result->{stdout}, qr/^\s+--db=DATABASE\s+Check against this database$/m,   'and any value it takes' );
 };
 
 subtest 'perlc config has its own help' => sub {
@@ -54,9 +57,13 @@ subtest 'perlc config has its own help' => sub {
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( qw(config --help --lib), $lib_dir );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-    like( $result->{stdout}, qr/\AUsage: perlc config add \[<name>\] \[--description <text>\]/, 'with the config usage' );
-    like( $result->{stdout}, qr/^\s+--description <value>\s+The description/m,                  'its --description' );
-    like( $result->{stdout}, qr/^Options that can be saved:\n\n\s+--env-override-json/m,        'the options it saves' );
+    like(
+        $result->{stdout},
+        qr/\AUsage: perlc config add \[<name>\[=<TOKEN>\]\] \[--description <text>\]/,
+        'with the config usage'
+    );
+    like( $result->{stdout}, qr/^\s+--description <value>\s+The description/m,           'its --description' );
+    like( $result->{stdout}, qr/^Options that can be saved:\n\n\s+--env-override-json/m, 'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the custom options saved' );
 

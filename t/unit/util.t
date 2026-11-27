@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 14;
+plan 15;
 
 use Capture::Tiny qw(
     capture
@@ -27,6 +27,7 @@ use App::perlc::Util qw(
     perl_pkg_to_file
     perl_quote
     shell_quote
+    whole_word_regex
 );
 
 use Local::PerlcTest qw(temp_dir);
@@ -375,6 +376,44 @@ subtest shell_quote => sub {
     is( shell_quote(q{it's}),             q{'it'\''s'},        'single quote is escaped' );
     is( shell_quote('{"A":1}'),           q{'{"A":1}'},        'json is quoted' );
     is( shell_quote('$HOME'),             q{'$HOME'},          'dollar is quoted' );
+};
+
+subtest whole_word_regex => sub {
+    my @cases = (
+        {   test_name => 'the word alone',
+            word      => 'DATABASE',
+            string    => 'DATABASE',
+            expected  => 1,
+        },
+        {   test_name => 'beside punctuation',
+            word      => 'DATABASE',
+            string    => 'My::Setup=DATABASE',
+            expected  => 1,
+        },
+        {   test_name => 'not inside a longer word',
+            word      => 'DATABASE',
+            string    => 'DATABASES MYDATABASE',
+            expected  => 0,
+        },
+        {   test_name => 'regex characters are taken literally',
+            word      => 'a.b',
+            string    => 'axb',
+            expected  => 0,
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} // confess 'test_name is required';
+        my $word      = delete $case->{word}      // confess 'word is required';
+        my $string    = delete $case->{string}    // confess 'string is required';
+        my $expected  = delete $case->{expected}  // confess 'expected is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        is( $string =~ whole_word_regex($word) ? 1 : 0, $expected, $test_name );
+    }
 };
 
 subtest lazy_confess => sub {

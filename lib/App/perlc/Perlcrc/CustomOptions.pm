@@ -42,6 +42,15 @@ sub names {
     return @names;
 }
 
+# Custom options, sorted by name
+sub all {
+    my $self = shift;
+
+    my @custom_options = sort { $a->name cmp $b->name } @{ $self->_custom_options };
+
+    return @custom_options;
+}
+
 # Custom option $name, which must be saved
 sub get {
     my ( $self, $name ) = @_;

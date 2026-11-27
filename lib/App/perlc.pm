@@ -405,14 +405,21 @@ sub process_custom_argv {
 
     # Options unknown to CLI passed through: last check, each a custom option in .perlcrc
     my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
-    my @given_options;
+    my @given_clis;
     my @warnings;
 
     my $is_valid_parse_of_custom_options = do {
-        # Each custom option given adds its name to @given_options
+        # Each custom option given adds its saved options to @given_clis.  One that
+        # takes a value parses as name=s, its value filled in for its value token
         my @option_spec;
-        for my $name ( $perlcrc->custom_options->names ) {
-            push @option_spec, $name => sub { push @given_options, $name };
+        for my $custom_option ( $perlcrc->custom_options->all ) {
+            my $name = $custom_option->name;
+            my $spec = defined $custom_option->value_token ? "$name=s" : $name;
+
+            push @option_spec, $spec => sub {
+                my ( undef, $value ) = @_;
+                push @given_clis, $custom_option->default_cli_for_value($value);
+            };
         }
 
         local $SIG{__WARN__} = sub { push @warnings, @_ };
@@ -426,7 +433,7 @@ sub process_custom_argv {
         my $getopt_warnings   = join '', @warnings;
         my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
         my $config_hint   = ( any { $_ eq 'config' } @extra_argv ) ? "The config subcommand comes first: perlc config ...\n" : '';
-        my @saved_options = map {"--$_"} $perlcrc->custom_options->names;
+        my @saved_options = map { '--' . $_->flag } $perlcrc->custom_options->all;
         my $saved_options = @saved_options ? join( ', ', @saved_options ) : 'none';
 
         pod2usage(
@@ -439,7 +446,7 @@ sub process_custom_argv {
     # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default_cli );
-    $cli_final->merge_cli( $perlcrc->custom_options->get($_)->default_cli ) for @given_options;
+    $cli_final->merge_cli($_) for @given_clis;
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 
@@ -461,6 +468,9 @@ sub process_plugins {
 
         } elsif ( $cli_field->type_constraint->is_a_type_of('ArrayRef') ) {
             for my $config_string (@$value) {
+                # Checked once the value is filled in, when run
+                next if $self->perlcrc->does_string_hold_value_token_being_added($config_string);
+
                 $self->process_plugin( $module, $config_string );
             }
 
@@ -476,6 +486,11 @@ sub process_plugins {
 
     for my $module_and_config_string ( @{ $self->cli_final->plugin // [] } ) {
         my ( $module, $config_string ) = split /=/, $module_and_config_string, 2;
+
+        # Module still loaded, its config string checked once filled in
+        if ( defined $config_string && $self->perlcrc->does_string_hold_value_token_being_added($config_string) ) {
+            undef $config_string;
+        }
 
         $self->process_plugin( $module, $config_string );
     }
