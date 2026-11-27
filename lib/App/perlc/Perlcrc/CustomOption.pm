@@ -84,7 +84,8 @@ sub name_error {
 sub flag {
     my $self = shift;
 
-    my $flag = defined $self->value_token ? $self->name . '=' . $self->value_token : $self->name;
+    my $flag = $self->name;
+    $flag .= '=' . $self->value_token if defined $self->value_token;
 
     return $flag;
 }
