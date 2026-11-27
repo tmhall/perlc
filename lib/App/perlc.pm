@@ -457,7 +457,7 @@ sub process_plugins {
     my $self = shift;
 
     for my $cli_field ( $self->cli_final->meta->options_implemented_by_plugins ) {
-        next if !$self->cli_final->is_specified($cli_field);
+        next if !$cli_field->is_specified( $self->cli_final );
 
         my $module = $cli_field->plugin_module;
         my $value  = $cli_field->get_value( $self->cli_final );
