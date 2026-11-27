@@ -398,8 +398,6 @@ sub process_config_list_and_delete {
 
     my $cli = $self->cli_initial;
 
-    $self->validate_config_command;
-
     if ( $cli->is_config_action('list') ) {
         print defined $cli->custom_option_name ? $self->format_option( $cli->custom_option_name ) : $self->format_config;
         exit 0;

@@ -208,6 +208,7 @@ sub process_configuration {
         $cli_initial->print_help($perlcrc);
     }
 
+    $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;
 
     $self->process_custom_argv;
