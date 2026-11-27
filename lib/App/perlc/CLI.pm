@@ -247,24 +247,11 @@ sub BUILD {
     return;
 }
 
-# True if option given.  A field is set only when given; an empty list, as from
-# a hand-edited ignore: [], is not given
-sub is_specified {
-    my ( $self, $cli_field ) = @_;
-
-    return 0 if !$cli_field->has_value($self);
-
-    my $value        = $cli_field->get_value($self);
-    my $is_specified = ref $value eq 'ARRAY' ? scalar @$value : defined $value;
-
-    return $is_specified;
-}
-
 # Fields of the savable options given
 sub specified_savable_options {
     my $self = shift;
 
-    return grep { $self->is_specified($_) } $self->meta->savable_options;
+    return grep { $_->is_specified($self) } $self->meta->savable_options;
 }
 
 # perlc config's actions
@@ -297,7 +284,7 @@ sub _validate_only_savable {
     my @unsavable = grep {
         my $cli_field = $_;
         !any { $cli_field->does($_) } @allowed_traits;
-    } grep { $_->does('Getopt') && $self->is_specified($_) } $self->meta->get_all_attributes;
+    } grep { $_->does('Getopt') && $_->is_specified($self) } $self->meta->get_all_attributes;
 
     if (@unsavable) {
         pod2usage(
@@ -322,7 +309,7 @@ sub _operand_options {
     }
 
     my @operand_options = sort { $a->name cmp $b->name }
-        grep { $_->does('Getopt') && $other->is_specified($_) } $other->meta->get_all_attributes;
+        grep { $_->does('Getopt') && $_->is_specified($other) } $other->meta->get_all_attributes;
 
     return @operand_options;
 }
@@ -336,7 +323,7 @@ sub merge_cli {
         my $value = $cli_field->get_value($other);
 
         if ( ref $value eq 'ARRAY' ) {
-            my @values     = $self->is_specified($cli_field) ? @{ $cli_field->get_value($self) } : ();
+            my @values     = $cli_field->is_specified($self) ? @{ $cli_field->get_value($self) } : ();
             my %is_present = map { $_ => 1 } @values;
 
             $value = [ @values, grep { !$is_present{$_}++ } @$value ];
@@ -359,7 +346,7 @@ sub remove_cli {
         for my $remove ( ref $value eq 'ARRAY' ? @$value : $value ) {
             my $present = $cli_field->get_value($self);
             my @values
-                = !$self->is_specified($cli_field) ? ()
+                = !$cli_field->is_specified($self) ? ()
                 : ref $present eq 'ARRAY'          ? @$present
                 :                                    $present;
 

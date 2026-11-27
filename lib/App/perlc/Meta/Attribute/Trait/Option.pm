@@ -20,6 +20,19 @@ sub option_name {
     return $option_name;
 }
 
+# True if option given to $cli.  A field is set only when given; an empty list,
+# as from a hand-edited ignore: [], is not given
+sub is_specified {
+    my ( $cli_field, $cli ) = @_;
+
+    return 0 if !$cli_field->has_value($cli);
+
+    my $value        = $cli_field->get_value($cli);
+    my $is_specified = ref $value eq 'ARRAY' ? scalar @$value : defined $value;
+
+    return $is_specified;
+}
+
 1;
 
 __END__
