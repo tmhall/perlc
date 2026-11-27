@@ -21,6 +21,16 @@ sub options_implemented_by_plugins {
     return @options_implemented_by_plugins;
 }
 
+# Fields of the options Getopt::Long parses, sorted by name
+sub getopt_options {
+    my $meta = shift;
+
+    my @getopt_options = sort { $a->name cmp $b->name }
+        grep { $_->does('Getopt') } $meta->get_all_attributes;
+
+    return @getopt_options;
+}
+
 # Fields of the options savable in .perlcrc, sorted by name
 sub savable_options {
     my $meta = shift;
@@ -37,7 +47,7 @@ sub getopt_names {
 
     my @names;
 
-    for my $cli_field ( grep { $_->does('Getopt') } $meta->get_all_attributes ) {
+    for my $cli_field ( $meta->getopt_options ) {
         my @flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases // [] } );
 
         push @names, @flags;
