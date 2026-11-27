@@ -63,8 +63,8 @@ subtest 'perlc config has its own help' => sub {
         qr/\AUsage: perlc config add \[<name>\[=<TOKEN>\]\] \[--description <text>\]/,
         'with the config usage'
     );
-    like( $result->{stdout}, qr/^\s+--description <value>\s+The description/m,           'its --description' );
-    like( $result->{stdout}, qr/^Options that can be saved:\n\n\s+--env-override-json/m, 'the options it saves' );
+    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--description <value>\s+The description/m, 'its own options' );
+    like( $result->{stdout}, qr/^Options to save or delete:\n\n\s+--env-override-json/m, 'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the custom options saved' );
 

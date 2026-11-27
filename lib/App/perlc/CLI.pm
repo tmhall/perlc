@@ -529,10 +529,10 @@ sub print_help {
             . "$script config alone lists everything saved.\n";
 
         @sections = (
-            {   heading => 'Options:',
+            {   heading => "Options for $script config:",
                 rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_options ), $help_row ],
             },
-            {   heading => 'Options that can be saved:',
+            {   heading => 'Options to save or delete:',
                 rows    => [ map { $row_for{ $_->name } } @savable_options ],
             },
         );
