@@ -17,7 +17,10 @@ use App::perlc::Meta::Attribute::Trait::ImplementedByPlugin;
 use App::perlc::Meta::Attribute::Trait::Option;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Meta::Class::Trait::CLI;
-use App::perlc::Util qw(shell_quote);
+use App::perlc::Util qw(
+    shell_quote
+    whole_word_regex
+);
 
 # Class queries, such as savable_options, on the metaclass; option_name on every field
 Moose::Util::MetaRole::apply_metaroles(
@@ -420,6 +423,16 @@ sub remove_cli {
     }
 
     return $self;
+}
+
+# True if any savable option given holds $word as a whole word
+sub holds_word {
+    my ( $self, $word ) = @_;
+
+    my $word_regex = whole_word_regex($word);
+    my $holds_word = any {/$word_regex/} map { ref eq 'ARRAY' ? @$_ : $_ } values %{ $self->TO_HASH };
+
+    return $holds_word;
 }
 
 # Savable options given, as command line options, one per line
