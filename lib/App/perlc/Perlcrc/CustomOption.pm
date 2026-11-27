@@ -68,7 +68,7 @@ sub name_error {
         return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
     }
 
-    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->getopt_names ) {
+    if ( my ($builtin) = grep { 0 == index lc $_, lc $name } App::perlc::CLI->meta->getopt_names ) {
         return "conflicts with the existing --$builtin";
     }
 

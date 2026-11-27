@@ -456,7 +456,7 @@ sub process_custom_argv {
 sub process_plugins {
     my $self = shift;
 
-    for my $cli_field ( $self->cli_final->options_implemented_by_plugins ) {
+    for my $cli_field ( $self->cli_final->meta->options_implemented_by_plugins ) {
         next if !$self->cli_final->is_specified($cli_field);
 
         my $module = $cli_field->plugin_module;
@@ -479,7 +479,7 @@ sub process_plugins {
             $self->process_plugin($module) if $value;
 
         } else {
-            confess "No way to process --@{[ $self->cli_final->option_name($cli_field) ]}, "
+            confess "No way to process --@{[ $cli_field->option_name ]}, "
                 . "an option implemented by a plugin of type @{[ $cli_field->type_constraint->name ]}";
         }
     }

@@ -427,7 +427,7 @@ sub process_config_list_and_delete {
             if ( !defined $name ) {
                 pod2usage(
                     -msg => 'perlc config delete needs a custom option name, or at least one of: '
-                        . join( ', ', map { '--' . $cli->option_name($_) } $cli->savable_options ),
+                        . join( ', ', map { '--' . $_->option_name } $cli->meta->savable_options ),
                     -verbose => 0,
                 );
             }
