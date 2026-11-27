@@ -247,6 +247,13 @@ sub BUILD {
     return;
 }
 
+# Fields of the options given
+sub specified_options {
+    my $self = shift;
+
+    return grep { $_->is_specified($self) } $self->meta->getopt_options;
+}
+
 # Fields of the savable options given
 sub specified_savable_options {
     my $self = shift;
@@ -284,7 +291,7 @@ sub _validate_only_savable {
     my @unsavable = grep {
         my $cli_field = $_;
         !any { $cli_field->does($_) } @allowed_traits;
-    } grep { $_->does('Getopt') && $_->is_specified($self) } $self->meta->get_all_attributes;
+    } $self->specified_options;
 
     if (@unsavable) {
         pod2usage(
@@ -308,10 +315,7 @@ sub _operand_options {
         return $other->specified_savable_options;
     }
 
-    my @operand_options = sort { $a->name cmp $b->name }
-        grep { $_->does('Getopt') && $_->is_specified($other) } $other->meta->get_all_attributes;
-
-    return @operand_options;
+    return $other->specified_options;
 }
 
 # Merge options given to $other into $self, in place; returns $self.  Arrays:
@@ -448,7 +452,7 @@ sub print_help {
 
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
-        grep { $_->does('Getopt') && $_->has_documentation } $self->meta->get_all_attributes;
+        grep { $_->has_documentation } $self->meta->getopt_options;
 
     # Each option's flags, with any value it takes, and its doc
     my %row_for;
