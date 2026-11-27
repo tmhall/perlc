@@ -53,9 +53,9 @@ sub build_add_config {
     );
 
     # Once each, as on_build_sort counts them
-    my $times_isolated = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} };
+    my ($already_isolated) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} };
 
-    if ( !$times_isolated ) {
+    if ( !$already_isolated ) {
         push @{ $self->{isolated} }, $relative_file;
     }
 
