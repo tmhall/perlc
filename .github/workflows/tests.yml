@@ -42,6 +42,21 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
 
+      # Test::CodeAudit, for the audits in xt/author, is private until it
+      # reaches CPAN: read with a deploy key, at a pinned commit.  Removed once
+      # installed, or distcheck would list it as not in the MANIFEST.
+      - uses: actions/checkout@v4
+        with:
+          repository: tmhall/perl-Test-CodeAudit
+          ref: 99c7cbc800d6804da1383223e04f3f17ce43f4f8
+          ssh-key: ${{ secrets.TEST_CODEAUDIT_DEPLOY_KEY }}
+          path: test-codeaudit
+
+      - name: Install Test::CodeAudit
+        run: |
+          cpanm --notest ./test-codeaudit
+          rm -rf test-codeaudit
+
       # MakeMaker before 6.57 (Perl 5.10 and 5.12) doesn't write the MYMETA
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
       # TEST_REQUIRES; upgrade it first
