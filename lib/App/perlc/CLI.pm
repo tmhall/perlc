@@ -7,14 +7,26 @@ use Carp qw(confess);
 use Getopt::Long ();
 use List::Util qw(any);
 use Moose;
+use Moose::Util::MetaRole ();
 use Pod::Usage qw(pod2usage);
 use Text::Wrap qw(wrap);
 
 use App::perlc::Meta::Attribute::Trait::ConfigOnly;
 use App::perlc::Meta::Attribute::Trait::Global;
 use App::perlc::Meta::Attribute::Trait::ImplementedByPlugin;
+use App::perlc::Meta::Attribute::Trait::Option;
 use App::perlc::Meta::Attribute::Trait::Savable;
+use App::perlc::Meta::Class::Trait::CLI;
 use App::perlc::Util qw(shell_quote);
+
+# Class queries, such as savable_options, on the metaclass; option_name on every field
+Moose::Util::MetaRole::apply_metaroles(
+    for             => __PACKAGE__,
+    class_metaroles => {
+        class     => ['App::perlc::Meta::Class::Trait::CLI'],
+        attribute => ['App::perlc::Meta::Attribute::Trait::Option'],
+    },
+);
 
 # Unknown options pass through to extra_argv: may be custom options in the
 # .perlcrc, read only once lib dir known.  App::perlc process_custom_argv validates.
@@ -178,6 +190,9 @@ has 'warn_with_stack_trace' => (
     documentation => 'Add a stack trace to perl warnings.',
 );
 
+# From MooseX::Getopt's role, so missed by the attribute metarole
+has '+help_flag' => ( traits => ['Option'] );
+
 has 'man' => (
     is            => 'ro',
     isa           => 'Bool',
@@ -232,54 +247,6 @@ sub BUILD {
     return;
 }
 
-# Fields of the options implemented by plugins, sorted by name
-sub options_implemented_by_plugins {
-    my $self = shift;
-
-    my @options_implemented_by_plugins = sort { $a->name cmp $b->name }
-        grep { $_->does('ImplementedByPlugin') } $self->meta->get_all_attributes;
-
-    return @options_implemented_by_plugins;
-}
-
-# Fields of the options savable in .perlcrc, sorted by name
-sub savable_options {
-    my $self = shift;
-
-    my @savable_options = sort { $a->name cmp $b->name }
-        grep { $_->does('Savable') } $self->meta->get_all_attributes;
-
-    return @savable_options;
-}
-
-# Command line option without dashes, for messages
-sub option_name {
-    my ( $self, $cli_field ) = @_;
-
-    return $cli_field->can('has_cmd_flag') && $cli_field->has_cmd_flag ? $cli_field->cmd_flag : $cli_field->name;
-}
-
-# Every name Getopt::Long recognizes for the options, with aliases and Bool negations
-sub getopt_names {
-    my $class = shift;
-
-    my @names;
-
-    for my $cli_field ( grep { $_->does('Getopt') } $class->meta->get_all_attributes ) {
-        my @flags = ( $class->option_name($cli_field), @{ $cli_field->cmd_aliases // [] } );
-
-        push @names, @flags;
-
-        if ( my $type = $cli_field->type_constraint ) {
-            if ( $type->is_a_type_of('Bool') ) {
-                push @names, map { ( "no$_", "no-$_" ) } @flags;
-            }
-        }
-    }
-
-    return @names;
-}
-
 # True if option given.  A field is set only when given; an empty list, as from
 # a hand-edited ignore: [], is not given
 sub is_specified {
@@ -297,7 +264,7 @@ sub is_specified {
 sub specified_savable_options {
     my $self = shift;
 
-    return grep { $self->is_specified($_) } $self->savable_options;
+    return grep { $self->is_specified($_) } $self->meta->savable_options;
 }
 
 # perlc config's actions
@@ -334,7 +301,7 @@ sub _validate_only_savable {
 
     if (@unsavable) {
         pod2usage(
-            -msg     => join( ', ', map { '--' . $self->option_name($_) } @unsavable ) . ' cannot be saved',
+            -msg     => join( ', ', map { '--' . $_->option_name } @unsavable ) . ' cannot be saved',
             -verbose => 0,
         );
     }
@@ -434,7 +401,7 @@ sub format_savable {
 sub _format_option {
     my ( $self, $cli_field, $value ) = @_;
 
-    my $flag = $self->option_name($cli_field);
+    my $flag = $cli_field->option_name;
 
     if ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
         my $formatted_bool = $value ? "--$flag" : "--no-$flag";
@@ -462,7 +429,7 @@ sub FROM_HASH {
         die "$path must have $field as a yaml hash\n";
     }
 
-    my %cli_field_for_name = map { $_->name => $_ } $class->savable_options;
+    my %cli_field_for_name = map { $_->name => $_ } $class->meta->savable_options;
 
     for my $name ( sort keys %$hash ) {
         my $cli_field = $cli_field_for_name{$name}
@@ -491,10 +458,7 @@ sub print_help {
 
     for my $cli_field (@documented_options) {
         my $flags = do {
-            my @flags = (    #
-                $self->option_name($cli_field),
-                @{ $cli_field->cmd_aliases // [] }
-            );
+            my @flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases // [] } );
 
             join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
         };

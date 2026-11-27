@@ -1,0 +1,25 @@
+package App::perlc::Meta::Attribute::Trait::Option;
+
+use strict;
+use warnings;
+
+use Moose::Role;
+
+use namespace::autoclean;
+
+# Every App::perlc::CLI field, applied by its Moose::Util::MetaRole call, so
+# not listed in traits.  help_flag, from MooseX::Getopt's role, added by has '+help_flag'.
+Moose::Util::meta_attribute_alias('Option');
+
+# Command line option without dashes, for messages
+sub option_name {
+    my $cli_field = shift;
+
+    my $option_name = $cli_field->can('has_cmd_flag') && $cli_field->has_cmd_flag ? $cli_field->cmd_flag : $cli_field->name;
+
+    return $option_name;
+}
+
+1;
+
+__END__
