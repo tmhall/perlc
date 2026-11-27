@@ -7,6 +7,7 @@ use List::Util qw(any);
 use Moose;
 
 use App::perlc::CLI;
+use App::perlc::Util qw(whole_word_regex);
 
 use namespace::autoclean;
 
@@ -99,18 +100,20 @@ sub value_token_error {
     return 'must be an all-caps word, such as VALUE';
 }
 
-# Regex matching $value_token as a whole word
+# Regex matching its value token as a whole word; it must take a value
 sub value_token_regex {
-    my ( $class, $value_token ) = @_;
+    my $self = shift;
 
-    return qr/\b$value_token\b/x;
+    my $value_token_regex = whole_word_regex( $self->value_token );
+
+    return $value_token_regex;
 }
 
 # True if any of the defaults' strings holds the value token
 sub uses_value_token {
     my $self = shift;
 
-    my $value_token_regex = $self->value_token_regex( $self->value_token );
+    my $value_token_regex = $self->value_token_regex;
     my $uses_value_token  = any {/$value_token_regex/} map { ref eq 'ARRAY' ? @$_ : $_ } values %{ $self->default_cli->TO_HASH };
 
     return $uses_value_token;
@@ -123,7 +126,7 @@ sub default_cli_for_value {
 
     return $self->default_cli if !defined $self->value_token;
 
-    my $value_token_regex = $self->value_token_regex( $self->value_token );
+    my $value_token_regex = $self->value_token_regex;
     my $default_hash      = $self->default_cli->TO_HASH;
 
     my %filled_in;

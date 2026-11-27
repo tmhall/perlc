@@ -16,6 +16,7 @@ BEGIN {
         perl_pkg_to_file
         perl_quote
         shell_quote
+        whole_word_regex
     );
 }
 
@@ -169,6 +170,17 @@ sub shell_quote {
     $string =~ s/'/'\\''/g;
 
     return "'$string'";
+}
+
+# Regex matching $word as a whole word, taken literally
+#
+#     'My::Setup=DATABASE' =~ whole_word_regex('DATABASE');    # true
+sub whole_word_regex {
+    my $word = shift;
+
+    my $whole_word_regex = qr/\b\Q$word\E\b/x;
+
+    return $whole_word_regex;
 }
 
 1;

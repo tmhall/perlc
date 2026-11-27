@@ -14,6 +14,7 @@ use App::perlc::CLI;
 use App::perlc::LibEntry;
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::Perlcrc::CustomOptions;
+use App::perlc::Util qw(whole_word_regex);
 
 use namespace::autoclean;
 
@@ -296,7 +297,7 @@ sub does_string_hold_value_token_being_added {
 
     return 0 if !defined $value_token;
 
-    my $value_token_regex = App::perlc::Perlcrc::CustomOption->value_token_regex($value_token);
+    my $value_token_regex = whole_word_regex($value_token);
 
     return scalar $string =~ $value_token_regex;
 }
