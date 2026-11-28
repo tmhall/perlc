@@ -25,7 +25,7 @@ my %files = (
 );
 
 subtest 'a custom option that takes a value' => sub {
-    plan 16;
+    plan 24;
 
     my $lib_dir = make_lib_dir( \%files );
 
@@ -71,6 +71,15 @@ subtest 'a custom option that takes a value' => sub {
     is( $result->{exit},   0,                                                          'deleting every use of the value token' );
     is( $result->{stdout}, "--skip=NAMESPACE  # Skip a namespace\n    --ignore Foo\n", 'is allowed' );
 
+    # Not the value token, so checked as given
+    $result = run_perlc( qw(config add skip), '--lib', $lib_dir, '--ignore', 'NAMESPACES' );
+    is( $result->{exit}, 2, 'the value token starting a longer word is left alone' );
+    like( $result->{stderr}, qr/\A--ignore NAMESPACES does not match anything/, 'so is checked' );
+
+    $result = run_perlc( qw(config add skip), '--lib', $lib_dir, '--ignore', 'MY_NAMESPACE' );
+    is( $result->{exit}, 2, 'as is the value token ending one' );
+    like( $result->{stderr}, qr/\A--ignore MY_NAMESPACE does not match anything/, 'checked too' );
+
     $result = run_perlc(
         qw(config add shuffle=SEED),
         '--lib',    $lib_dir, '--description', 'Shuffle with a seed',
@@ -85,6 +94,28 @@ subtest 'a custom option that takes a value' => sub {
     );
     $result = run_perlc( '--lib', $lib_dir, '--shuffle', 'x' );
     like( $result->{stderr}, qr/the seed must be a whole number/, 'but its configuration is checked once filled in' );
+
+    run_perlc(
+        qw(config add seed=SEED),
+        '--lib', $lib_dir, '--description', 'Seed the shuffle',
+        '--env-override-json', '{"PERLC_SEED":"SEED"}'
+    );
+    $result = run_perlc( qw(config add seed), '--lib', $lib_dir, '--plugin', 'App::perlc::Plugin::SortShuffle=SEED' );
+    is( $result->{exit}, 0, 'the plain name skips checking what holds its saved value token' ) or diag $result->{stderr};
+    is( $result->{stdout},
+        "--seed=SEED  # Seed the shuffle\n"
+            . "    --env-override-json '{\"PERLC_SEED\":\"SEED\"}'\n"
+            . "    --plugin App::perlc::Plugin::SortShuffle=SEED\n",
+        'and adds it'
+      );
+
+    run_perlc( qw(config add id=ID), '--lib', $lib_dir, '--description', 'Name the script', '--script-id', 'ID' );
+    $result = run_perlc( '--lib', $lib_dir, '--id', "config_$$", '--script-only' );
+    is( $result->{exit}, 0, 'a value fills in a scalar option' ) or diag $result->{stderr};
+    chomp( my $script_path = $result->{stdout} );
+    my $script = Path::Tiny::path($script_path);
+    is( $script->basename, "perlc_config_$$.pl", 'replacing the value token in it' );
+    $script->remove;
 };
 
 subtest 'mistakes in a config subcommand are explained' => sub {
