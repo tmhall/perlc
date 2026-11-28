@@ -199,11 +199,7 @@ When not given, it is found from the CWD: the nearest directory with a saved .pe
 
 =item --lib-print
 
-Print the full path of the lib directory, then compile check it as usual.  It shows which lib directory was found, such as when several checkouts hold the same code, and can be saved in the .perlcrc to show it on every run.
-
-The path is always the first line of STDOUT, before anything else perlc or a plugin prints, such as --verbose's packages, so a program running perlc can read it from there, as the planned Test::perlc will.  Nothing is printed when perlc fails before it finds the lib directory.
-
-With --script-only, the path of the generated script follows on the next line, and nothing is compile checked: a quick check of the lib directory found.
+Print the full path of the lib directory as the first line of STDOUT, then compile check it.
 
 =item --plugin E<lt>module[=configuration]E<gt>
 
