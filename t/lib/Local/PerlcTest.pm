@@ -183,19 +183,24 @@ sub git_in {
 
 # Run bin/perlc in a new process with @args; returns a hash of stdout, stderr
 # and exit status.  A subprocess whenever the code exits, as pod2usage and the
-# config subcommand does.
+# config subcommand does.  Dies if perlc dies by a signal, such as a segfault,
+# whose exit status is 0.
 sub run_perlc {
     my @args = @_;
 
-    my ( $stdout, $stderr, $exit ) = capture {
+    my ( $stdout, $stderr, $status ) = capture {
         system $^X, $SCRIPT->stringify, @args;
-        $? >> 8;
+        $?;
     };
+
+    if ( my $signal = $status & 127 ) {
+        confess "perlc @args died with signal $signal\n$stderr";
+    }
 
     return {
         stdout => $stdout,
         stderr => $stderr,
-        exit   => $exit,
+        exit   => $status >> 8,
     };
 }
 
