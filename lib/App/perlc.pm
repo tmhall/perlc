@@ -412,20 +412,20 @@ sub process_custom_argv {
 
     # Options unknown to CLI passed through: last check, each a custom option in .perlcrc
     my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
-    my @given_clis;
+    my @given_custom_option_clis;
     my @warnings;
 
     my $is_valid_parse_of_custom_options = do {
-        # Each custom option given adds its saved options to @given_clis.  One that
+        # Each custom option given adds its saved options to @given_custom_option_clis.  One that
         # takes a value parses as name=s, its value filled in for its value token
-        my @option_spec;
+        my @getopt_long_spec;
         for my $custom_option ( $perlcrc->custom_options->all ) {
             my $name = $custom_option->name;
             my $spec = defined $custom_option->value_token ? "$name=s" : $name;
 
-            push @option_spec, $spec => sub {
+            push @getopt_long_spec, $spec => sub {
                 my ( undef, $value ) = @_;
-                push @given_clis, $custom_option->default_cli_for_value($value);
+                push @given_custom_option_clis, $custom_option->default_cli_for_value($value);
             };
         }
 
@@ -433,7 +433,7 @@ sub process_custom_argv {
 
         # Own parser, as Getopt::Long::Descriptive changes global config
         Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )
-            ->getoptionsfromarray( \@extra_argv, @option_spec );
+            ->getoptionsfromarray( \@extra_argv, @getopt_long_spec );
     };
 
     if ( !$is_valid_parse_of_custom_options || @extra_argv ) {
@@ -453,7 +453,7 @@ sub process_custom_argv {
     # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $perlcrc->default_cli );
-    $cli_final->merge_cli($_) for @given_clis;
+    $cli_final->merge_cli($_) for @given_custom_option_clis;
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 
