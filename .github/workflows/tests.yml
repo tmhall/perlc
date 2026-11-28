@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: tmhall/perl-Test-CodeAudit
-          ref: 99c7cbc800d6804da1383223e04f3f17ce43f4f8
+          ref: 2740f1afdfc7accf18ca188c4d1d4ea4fa7557a4
           ssh-key: ${{ secrets.TEST_CODEAUDIT_DEPLOY_KEY }}
           path: test-codeaudit
 
