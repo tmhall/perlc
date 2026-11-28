@@ -112,6 +112,11 @@ sub build_script {
     $self->purge_old_generated_perlc_scripts;
     $self->process_configuration;
 
+    # First line of STDOUT, before any plugin's output, for Test::perlc (#234) to read
+    if ( $self->cli_final->lib_print ) {
+        print $self->lib_path->absolute, "\n";
+    }
+
     # Stale namespaces: .perlcrc ignored once installed and found from @INC
     if ( my $difference = $self->perlcrc->namespace_difference ) {
         my $lib_path = $self->lib_path;

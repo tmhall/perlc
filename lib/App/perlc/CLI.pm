@@ -134,6 +134,14 @@ has 'lib_dir' => (
     documentation => 'The lib directory to compile check.',
 );
 
+has 'lib_print' => (
+    is            => 'ro',
+    isa           => 'Bool',
+    traits        => [qw(Getopt Savable)],
+    cmd_flag      => 'lib-print',
+    documentation => 'Print the lib directory, then check it.',
+);
+
 has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
