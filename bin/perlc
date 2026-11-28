@@ -197,6 +197,14 @@ The lib directory to compile check.
 
 When not given, it is found from the CWD: the nearest directory with a saved .perlcrc, or else the directory holding most of the modules in the enclosing git repository.  Outside of both, a saved .perlcrc in @INC is used, but only when it is well formed and its namespaces match its directory.  Any other is ignored with a warning, such as one installed into site_perl by mistake.  When it is found from the CWD and @INC holds another copy of it, one sharing a namespace, perlc notes both paths.  A module missing from the CWD's copy may load from the one in @INC.
 
+=item --lib-print
+
+Print the full path of the lib directory, then compile check it as usual.  It shows which lib directory was found, such as when several checkouts hold the same code, and can be saved in the .perlcrc to show it on every run.
+
+The path is always the first line of STDOUT, before anything else perlc or a plugin prints, such as --verbose's packages, so a program running perlc can read it from there, as the planned Test::perlc will.  Nothing is printed when perlc fails before it finds the lib directory.
+
+With --script-only, the path of the generated script follows on the next line, and nothing is compile checked: a quick check of the lib directory found.
+
 =item --plugin E<lt>module[=configuration]E<gt>
 
 Add a plugin to the generated script: a subclass of App::perlc::Plugin, which can filter and order the packages used, and run code as the script starts and around each package it uses.  Everything after the first "=" is passed to the plugin as one string of configuration.  Can be given multiple times, including for the same plugin, whose configuration then accumulates.
