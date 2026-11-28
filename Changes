@@ -1,4 +1,9 @@
 Revision history for App-perlc
 
-0.001 unreleased
-      - First release to CPAN
+0.002     2026-11-28
+      - Bump the version with every change, so an installed perlc shows
+        how far behind it is (#340).
+
+0.001     2026-11-28
+      - Development before versioning. See the git history and GitHub
+        issues.
