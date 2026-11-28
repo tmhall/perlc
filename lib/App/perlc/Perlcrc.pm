@@ -278,9 +278,10 @@ sub does_string_hold_value_token_being_added {
 
     return 0 if !defined $value_token;
 
-    my $value_token_regex = whole_word_regex($value_token);
+    my $value_token_regex            = whole_word_regex($value_token);
+    my $does_string_hold_value_token = $string =~ $value_token_regex;
 
-    return scalar $string =~ $value_token_regex;
+    return $does_string_hold_value_token;
 }
 
 # Saved config listed as command line options: lib dir's defaults first, then
