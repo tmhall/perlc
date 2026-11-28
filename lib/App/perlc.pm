@@ -183,11 +183,17 @@ END_OF_HEADER
 sub purge_old_generated_perlc_scripts {
     my $self = shift;
 
-    # Generated scripts over 6 hours old
-    my @old_scripts = grep { .25 < -M } $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z});
+    # Generated scripts over 6 hours old; undef age means another perlc removed it
+    my @old_scripts = grep {
+        my $age_in_days = -M;
+        defined $age_in_days && .25 < $age_in_days;
+    } $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z});
 
+    # ENOENT: another perlc removed it
     for my $old_script (@old_scripts) {
-        unlink $old_script or warn "Leaving the old generated script $old_script, as it could not be deleted: $!.\n\n";
+        unlink $old_script
+            or $!{ENOENT}
+            or warn "Leaving the old generated script $old_script, as it could not be deleted: $!.\n\n";
     }
 
     return;
