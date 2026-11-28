@@ -330,7 +330,7 @@ The saved options then apply only when the custom option is given, the same as t
 
 The name may only contain letters, numbers, underscores, and dashes.  It cannot be config, an existing option, or an abbreviation of one, such as verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
 
-Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.
+Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.  Letters, digits and underscores make up a word, so run_ID doesn't hold ID, but run-ID does.
 
     perlc config add db=DATABASE \
         --description 'Check against this database' \
