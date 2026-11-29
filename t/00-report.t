@@ -82,8 +82,9 @@ sub module_version {
     # Read from the file, not loaded: loading one such as Test::Tester after
     # Test2 warns on stderr
     my ($module_path) = grep {-f} map {"$_/$file"} grep { !ref } @INC;
-    my $parsed_version = defined $module_path ? MM->parse_version($module_path) : 'undef';
+    my $parsed_version = defined $module_path ? MM->parse_version($module_path) : 'N/A';
 
+    # parse_version's string for a file with no $VERSION
     my $module_version = $parsed_version eq 'undef' ? 'N/A' : $parsed_version;
 
     return $module_version;
