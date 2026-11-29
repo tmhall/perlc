@@ -44,10 +44,12 @@ sub perlc_ok {
 
     my $is_passing = $perlc_run->{wait_status} == 0;
 
-    $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_ok', $perlc_run ) );
+    $TEST_BUILDER->ok( $is_passing, $name // _default_name( assertion => 'perlc_ok', perlc_run => $perlc_run ) );
 
     if ( !$is_passing ) {
-        $TEST_BUILDER->diag( _format_failure( _format_wait_status( $perlc_run->{wait_status} ), $perlc_run ) );
+        my $summary = _format_wait_status( $perlc_run->{wait_status} );
+
+        $TEST_BUILDER->diag( _format_failure( summary => $summary, perlc_run => $perlc_run ) );
     }
 
     return $is_passing;
@@ -65,7 +67,7 @@ sub perlc_no_warnings_ok {
 
     my $is_passing = $perlc_run->{wait_status} == 0 && $stderr_beyond_syntax_ok eq '';
 
-    $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_no_warnings_ok', $perlc_run ) );
+    $TEST_BUILDER->ok( $is_passing, $name // _default_name( assertion => 'perlc_no_warnings_ok', perlc_run => $perlc_run ) );
 
     if ( !$is_passing ) {
         my $summary
@@ -73,7 +75,7 @@ sub perlc_no_warnings_ok {
             ? _format_wait_status( $perlc_run->{wait_status} )
             : 'perlc wrote to STDERR more than the syntax OK line';
 
-        $TEST_BUILDER->diag( _format_failure( $summary, $perlc_run ) );
+        $TEST_BUILDER->diag( _format_failure( summary => $summary, perlc_run => $perlc_run ) );
     }
 
     return $is_passing;
@@ -132,7 +134,12 @@ sub _run_perlc {
 # Assertion and the lib directory checked, from --lib-print's first line of
 # STDOUT; the assertion alone if perlc failed before finding one
 sub _default_name {
-    my ( $assertion, $perlc_run ) = @_;
+    my %args = @_;
+
+    my $assertion = delete $args{assertion} // confess 'assertion is required';
+    my $perlc_run = delete $args{perlc_run} // confess 'perlc_run is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my ($printed_lib) = $perlc_run->{stdout} =~ /\A ([^\n]+) \n/x;
 
@@ -153,7 +160,12 @@ sub _format_wait_status {
 
 # Summary, then each of STDOUT and STDERR perlc wrote, one line of it per line
 sub _format_failure {
-    my ( $summary, $perlc_run ) = @_;
+    my %args = @_;
+
+    my $summary   = delete $args{summary}   // confess 'summary is required';
+    my $perlc_run = delete $args{perlc_run} // confess 'perlc_run is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $formatted_failure = "  $summary\n";
 
