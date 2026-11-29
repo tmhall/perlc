@@ -55,6 +55,7 @@ WriteMakefile(
         'Capture::Tiny'       => '0.12',
         'Test2::V0'           => '0.000072',
         'Test::TempDir::Tiny' => 0,
+        'Test::Tester'        => '0.108',
     },
 
     # The tests are grouped into unit, component and e2e directories, after the

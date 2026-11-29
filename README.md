@@ -97,6 +97,22 @@ perlc config list
 See `perlc --man` for every option, including environment overrides and
 plugins, and `perldoc App::perlc::Plugin` to write a plugin of your own.
 
+## From a test suite
+
+`Test::perlc` runs perlc as a test, so the compile check can be the first test
+of a regression run, and stop it when the code doesn't compile:
+
+```perl
+# t/00-perlc.t
+use Test::More tests => 1;
+use Test::perlc;
+
+perlc_no_warnings_ok() or BAIL_OUT('perlc compile check failed');
+```
+
+`perlc_ok` passes when perlc exits 0, while `perlc_no_warnings_ok` fails on any
+warning too. See `perldoc Test::perlc`.
+
 ## License
 
 Copyright Miller Hall.
