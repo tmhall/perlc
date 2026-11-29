@@ -22,23 +22,26 @@ my $SORT_SHUFFLE = 'App::perlc::Plugin::SortShuffle';
 my $lib_dir = make_lib_dir( { map { ( "$_.pm" => "package $_;\n1;\n" ) } qw(Alpha Bravo Charlie Delta Echo Foxtrot) } );
 
 subtest 'the printed seed repeats the order' => sub {
-    plan 5;
+    plan 6;
 
     my $picked = run_perlc( '--lib', $lib_dir, '--verbose', '--plugin', $SORT_SHUFFLE );
 
-    my ($picked_seed) = $picked->{stderr} =~ /^ SortShuffle [ ] seed [ ] (\d+) [.] /xm;
+    my ($picked_seed) = $picked->{stdout} =~ /\A SortShuffle [ ] seed [ ] (\d+) [.] /x;
     $picked_seed //= 0;
 
     my $expected_seed_line = "SortShuffle seed $picked_seed.  Repeat this order with --plugin $SORT_SHUFFLE=$picked_seed";
 
     is( $picked->{exit}, 0, 'no seed: passes' );
-    like( $picked->{stderr}, qr/^ \Q$expected_seed_line\E \n \n/xm, 'no seed: prints the seed it picked' );
+    like( $picked->{stdout}, qr/\A \Q$expected_seed_line\E \n \n/x, 'no seed: prints the seed it picked first on STDOUT' );
+    unlike( $picked->{stderr}, qr/SortShuffle seed/, 'no seed: prints no seed on STDERR' );
 
     my $repeated = run_perlc( '--lib', $lib_dir, '--verbose', '--plugin', "$SORT_SHUFFLE=$picked_seed" );
 
-    is( $repeated->{exit},   0,                 'the seed given: passes' );
-    is( $repeated->{stdout}, $picked->{stdout}, 'the seed given: checks the packages in the same order' );
-    unlike( $repeated->{stderr}, qr/SortShuffle seed/, 'the seed given: prints no seed' );
+    my $picked_packages = $picked->{stdout} =~ s/\A \Q$expected_seed_line\E \n \n//xr;
+
+    is( $repeated->{exit},   0,                'the seed given: passes' );
+    is( $repeated->{stdout}, $picked_packages, 'the seed given: checks the packages in the same order, and prints no seed' );
+    unlike( $repeated->{stderr}, qr/SortShuffle seed/, 'the seed given: prints no seed on STDERR' );
 };
 
 subtest 'a seed perlc can not use' => sub {
