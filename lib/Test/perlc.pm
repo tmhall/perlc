@@ -30,7 +30,10 @@ my $INSTALLED_LIB_DIR = File::Spec->rel2abs( dirname( dirname( $INC{'Test/perlc.
 # the test may change before the perlc run
 my $PERL = do {
     my $is_bare_name = ( File::Spec->splitpath($^X) )[1] eq '';
-    my ($perl_on_path) = $is_bare_name ? grep {-f} map { File::Spec->catfile( $_, $^X ) } File::Spec->path : ();
+    my ($perl_on_path)
+        = $is_bare_name
+        ? grep {-f} map { File::Spec->catfile( $_, $^X ) } File::Spec->path
+        : ();
 
     $perl_on_path // File::Spec->rel2abs($^X);
 };
@@ -122,13 +125,13 @@ sub _run_perlc {
     seek $stderr_fh, 0, 0;
     my $stderr = do { local $/ = undef; <$stderr_fh> };
 
-    my $perlc_run = {
+    my %perlc_run = (
         wait_status => $wait_status,
         stdout      => $stdout,
         stderr      => $stderr,
-    };
+    );
 
-    return $perlc_run;
+    return \%perlc_run;
 }
 
 # Assertion and the lib directory checked, from --lib-print's first line of
@@ -151,9 +154,13 @@ sub _default_name {
 sub _format_wait_status {
     my ($wait_status) = @_;
 
-    my $signal = $wait_status & 127;
+    my $signal      = $wait_status & 127;
+    my $exit_status = $wait_status >> 8;
 
-    my $formatted_wait_status = $signal ? "perlc died with signal $signal" : 'perlc exited ' . ( $wait_status >> 8 );
+    my $formatted_wait_status
+        = $signal
+        ? "perlc died with signal $signal"
+        : "perlc exited $exit_status";
 
     return $formatted_wait_status;
 }
