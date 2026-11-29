@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Config;
+use ExtUtils::MakeMaker ();
 use FindBin qw($Bin);
 
 use Test2::V0;
@@ -78,7 +79,12 @@ sub module_version {
 
     ( my $file = "$module.pm" ) =~ s{::}{/}g;
 
-    my $module_version = eval { require $file; $module->VERSION } // 'N/A';
+    # Read from the file, not loaded: loading one such as Test::Tester after
+    # Test2 warns on stderr
+    my ($module_path) = grep {-f} map {"$_/$file"} grep { !ref } @INC;
+    my $parsed_version = defined $module_path ? MM->parse_version($module_path) : 'undef';
+
+    my $module_version = $parsed_version eq 'undef' ? 'N/A' : $parsed_version;
 
     return $module_version;
 }
