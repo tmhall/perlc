@@ -3,7 +3,10 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
-use List::Util qw(any sum0);
+use List::Util qw(
+    any
+    sum0
+);
 use Moose;
 
 use App::perlc::Util qw(lib_root_for_module);
@@ -67,12 +70,7 @@ sub lib_dirs {
 sub pm_files {
     my $self = shift;
 
-    open my $fh, '-|', 'git', '-C', $self->root->stringify, 'ls-files', '-z', '--', '*.pm'
-        or return;
-
-    my $output = do { local $/ = undef; <$fh> };
-
-    close $fh or return;
+    my $output = $self->_git_output(qw(ls-files -z -- *.pm)) // return;
 
     return split /\0/, $output;
 }
@@ -81,16 +79,25 @@ sub pm_files {
 sub branch {
     my $self = shift;
 
-    open my $fh, '-|', 'git', '-C', $self->root->stringify, 'symbolic-ref', '--short', '-q', 'HEAD'
-        or return;
-
-    my $branch = do { local $/ = undef; <$fh> };
-
-    close $fh or return;
+    my $branch = $self->_git_output(qw(symbolic-ref --short -q HEAD)) // return;
 
     chomp $branch;
 
     return length $branch ? $branch : ();
+}
+
+# STDOUT of git @args, run in root; undef if it can't run or fails
+sub _git_output {
+    my ( $self, @args ) = @_;
+
+    open my $fh, '-|', 'git', '-C', $self->root->stringify, @args
+        or return;
+
+    my $output = do { local $/ = undef; <$fh> };
+
+    close $fh or return;
+
+    return $output;
 }
 
 __PACKAGE__->meta->make_immutable;

@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.003';
+our $VERSION = '0.004';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -83,11 +83,6 @@ has 'script_path' => (
     is      => 'rw',
     lazy    => 1,
     default => sub { path($0) },
-);
-
-has 'script_fh' => (
-    is      => 'rw',
-    default => undef,
 );
 
 # Kept on Runtime as a string, so the checked process reads it without
@@ -580,7 +575,6 @@ sub open_script {
 
         if ( open my $fh, '>', $script ) {
             $self->script_path($script);
-            $self->script_fh($fh);
             return $fh;
         }
 
@@ -597,9 +591,10 @@ sub open_script {
     warn "Writing the generated script to $script_name, as $unopened.\n\n" if $unopened;
 
     $self->script_path($script_name);
-    $self->script_fh( $script_name->openw );
 
-    return $self->script_fh;
+    my $fh = $script_name->openw;
+
+    return $fh;
 }
 
 sub perlc_lib_dir {

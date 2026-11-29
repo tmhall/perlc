@@ -5,7 +5,10 @@ use warnings;
 
 use Carp qw(confess);
 use Getopt::Long ();
-use List::Util qw(any);
+use List::Util qw(
+    any
+    max
+);
 use Moose;
 use Moose::Util::MetaRole ();
 use Pod::Usage qw(pod2usage);
@@ -527,10 +530,10 @@ sub print_help {
             join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
         };
 
-        if ( my $type = $cli_field->type_constraint ) {
-            if ( !$type->is_a_type_of('Bool') ) {
-                $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
-            }
+        my $type = $cli_field->type_constraint;
+
+        if ( !$type->is_a_type_of('Bool') ) {
+            $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
         }
 
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
@@ -588,7 +591,7 @@ sub print_help {
         };
     }
 
-    my ($flags_width) = sort { $b <=> $a } map { length $_->[0] } map { @{ $_->{rows} } } @sections;
+    my $flags_width = max map { length $_->[0] } map { @{ $_->{rows} } } @sections;
 
     my $description_indent = ' ' x ( 4 + $flags_width + 2 );
 

@@ -99,15 +99,6 @@ sub value_token_error {
     return 'must be an all-caps word, such as VALUE';
 }
 
-# Regex matching its value token as a whole word; it must take a value
-sub value_token_regex {
-    my $self = shift;
-
-    my $value_token_regex = whole_word_regex( $self->value_token );
-
-    return $value_token_regex;
-}
-
 # Savable CLI object of defaults, the value token in each string replaced with
 # $value; the defaults themselves when no value token
 sub default_cli_for_value {
@@ -115,7 +106,7 @@ sub default_cli_for_value {
 
     return $self->default_cli if !defined $self->value_token;
 
-    my $value_token_regex = $self->value_token_regex;
+    my $value_token_regex = whole_word_regex( $self->value_token );
     my $default_hash      = $self->default_cli->TO_HASH;
 
     my %filled_in;

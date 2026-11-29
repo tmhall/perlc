@@ -37,7 +37,7 @@ has '_custom_options' => (
 sub names {
     my $self = shift;
 
-    my @names = sort map { $_->name } @{ $self->_custom_options };
+    my @names = map { $_->name } $self->all;
 
     return @names;
 }
@@ -96,7 +96,7 @@ sub remove {
 sub TO_HASH {
     my $self = shift;
 
-    my @custom_options = map { $self->get($_)->TO_HASH } $self->names;
+    my @custom_options = map { $_->TO_HASH } $self->all;
 
     return \@custom_options;
 }
