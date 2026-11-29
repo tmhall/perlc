@@ -40,11 +40,13 @@ sub new {
 
     lazy_confess('one and only one value, file or pkg is required') if $given_count != 1;
 
+    # A "/" or ".pm" ending makes a path, else a package
+    my $is_path_value = defined $value && $value =~ m{/|\.pm\z};
+
     if ( defined $value ) {
         lazy_confess('option is required with value') if !defined $option;
 
-        # A "/" or ".pm" ending makes a path, else a package
-        if ( $value =~ m{/|\.pm\z} ) {
+        if ($is_path_value) {
             my $relative_path = File::Spec->canonpath($value);
             my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
@@ -85,7 +87,7 @@ sub new {
             # Package given, but only its namespace's dir exists: how to name that
             my $namespace_dir = $relative_file->file =~ s/\.pm\z//r;
 
-            if ( $value !~ m{/|\.pm\z} && !$relative_file->is_namespace && -d "$lib_path/$namespace_dir" ) {
+            if ( !$is_path_value && !$relative_file->is_namespace && -d "$lib_path/$namespace_dir" ) {
                 $no_match_message .= "\nFor the namespace, use @{[ $relative_file->pkg ]}:: or $namespace_dir/";
             }
 

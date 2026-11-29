@@ -89,9 +89,7 @@ sub new {
 
         require( perl_pkg_to_file($plugin_class) );
         $plugin_class->set_instance($plugin);
-    }
 
-    for my $plugin (@$plugins) {
         for my $hook ( $plugin->runtime_hooks ) {
             push @{ $runtime->{plugins_for_hook}{$hook} }, $plugin;
         }

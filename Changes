@@ -1,5 +1,8 @@
 Revision history for App-perlc
 
+0.004     2026-11-29
+      - Simplify code in several modules, with no change in behavior (#345).
+
 0.003     2026-11-29
       - SortShuffle prints its picked seed to STDOUT, so STDERR on a
         clean run holds only the syntax OK line (#342).
