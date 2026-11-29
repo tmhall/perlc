@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.003     2026-11-29
+      - SortShuffle prints its picked seed to STDOUT, so STDERR on a
+        clean run holds only the syntax OK line (#342).
+
 0.002     2026-11-28
       - Bump the version with every change, so an installed perlc shows
         how far behind it is (#340).

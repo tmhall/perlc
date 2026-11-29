@@ -49,7 +49,7 @@ sub on_build_sort_setup {
         my $picked_seed = int rand( $MAX_SEED + 1 );
         srand $picked_seed;
 
-        print STDERR "SortShuffle seed $picked_seed.  Repeat this order with --plugin @{[ ref $self ]}=$picked_seed\n\n";
+        print "SortShuffle seed $picked_seed.  Repeat this order with --plugin @{[ ref $self ]}=$picked_seed\n\n";
     }
 
     my @shuffled_relative_files = sort { $a->pkg cmp $b->pkg } @relative_files;
@@ -95,7 +95,7 @@ Repeat an order with the seed it printed:
 
 All of a repository's packages are compile checked in one process, so a package can compile only because a package checked before it already loaded what it uses without saying so.  Moose is a common case: a string type name, such as C<isa =E<gt> 'PositiveInt'>, means the type a types library defines only when that library is already loaded; otherwise Moose quietly makes it a class type.  The same package then fails, or behaves differently, when it is loaded on its own or in a different order, such as by a service at startup.
 
-This plugin checks the packages in a random order, so such a hidden dependency shows up on some run.  Each run picks a seed and prints it to STDERR before the compile check starts:
+This plugin checks the packages in a random order, so such a hidden dependency shows up on some run.  Each run picks a seed and prints it to STDOUT before the compile check starts:
 
     SortShuffle seed 2893467009.  Repeat this order with --plugin App::perlc::Plugin::SortShuffle=2893467009
 
