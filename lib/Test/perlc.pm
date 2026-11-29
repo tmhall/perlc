@@ -44,13 +44,13 @@ sub perlc_ok {
 
     my $is_passing = $perlc_run->{wait_status} == 0;
 
-    my $passed = $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_ok', $perlc_run ) );
+    $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_ok', $perlc_run ) );
 
-    if ( !$passed ) {
+    if ( !$is_passing ) {
         $TEST_BUILDER->diag( _format_failure( _format_wait_status( $perlc_run->{wait_status} ), $perlc_run ) );
     }
 
-    return $passed;
+    return $is_passing;
 }
 
 sub perlc_no_warnings_ok {
@@ -65,9 +65,9 @@ sub perlc_no_warnings_ok {
 
     my $is_passing = $perlc_run->{wait_status} == 0 && $stderr_beyond_syntax_ok eq '';
 
-    my $passed = $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_no_warnings_ok', $perlc_run ) );
+    $TEST_BUILDER->ok( $is_passing, $name // _default_name( 'perlc_no_warnings_ok', $perlc_run ) );
 
-    if ( !$passed ) {
+    if ( !$is_passing ) {
         my $summary
             = $perlc_run->{wait_status} != 0
             ? _format_wait_status( $perlc_run->{wait_status} )
@@ -76,7 +76,7 @@ sub perlc_no_warnings_ok {
         $TEST_BUILDER->diag( _format_failure( $summary, $perlc_run ) );
     }
 
-    return $passed;
+    return $is_passing;
 }
 
 # Run perlc as $^X <script>, never by its shebang, which names the perl that
