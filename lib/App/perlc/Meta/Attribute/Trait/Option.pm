@@ -20,6 +20,18 @@ sub option_name {
     return $option_name;
 }
 
+# Every flag for the option, without dashes: its name, then its aliases.
+# MooseX::Getopt leaves cmd_aliases undef when unset.
+sub cmd_flags {
+    my $cli_field = shift;
+
+    my @cmd_flags = ( $cli_field->option_name );
+
+    push @cmd_flags, @{ $cli_field->cmd_aliases // [] } if $cli_field->can('cmd_aliases');
+
+    return @cmd_flags;
+}
+
 # True if option given to $cli.  A field is set only when given; an empty list,
 # as from a hand-edited ignore: [], is not given
 sub is_specified {
