@@ -48,7 +48,7 @@ sub getopt_names {
     my @names;
 
     for my $cli_field ( $meta->getopt_options ) {
-        my @flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases // [] } );
+        my @flags = $cli_field->cmd_flags;
 
         push @names, @flags;
 

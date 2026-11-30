@@ -1,5 +1,8 @@
 Revision history for App-perlc
 
+0.006     2026-11-30
+      - Add cmd_flags for an option's flag and aliases, with no change in behavior (#351).
+
 0.005     2026-11-29
       - Move the POD test to the author tests, failing on warnings too (#348).
 

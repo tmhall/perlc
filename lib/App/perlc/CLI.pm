@@ -25,7 +25,7 @@ use App::perlc::Util qw(
     whole_word_regex
 );
 
-# Class queries, such as savable_options, on the metaclass; option_name on every field
+# Class queries, such as savable_options, on the metaclass; option_name and cmd_flags on every field
 Moose::Util::MetaRole::apply_metaroles(
     for             => __PACKAGE__,
     class_metaroles => {
@@ -228,7 +228,7 @@ around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
     my $cli_field = $class->meta->find_attribute_by_name('help_flag');
-    my $spec      = join '|', $cli_field->cmd_flag, @{ $cli_field->cmd_aliases };
+    my $spec      = join '|', $cli_field->cmd_flags;
 
     my @argv = @{ $params{argv} // \@ARGV };
     my $help;
@@ -524,11 +524,7 @@ sub print_help {
     my %row_for;
 
     for my $cli_field (@documented_options) {
-        my $flags = do {
-            my @flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases // [] } );
-
-            join ' ', map { length > 1 ? "--$_" : "-$_" } @flags;
-        };
+        my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } $cli_field->cmd_flags;
 
         my $type = $cli_field->type_constraint;
 
