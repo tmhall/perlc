@@ -21,6 +21,9 @@ use App::perlc::Util qw(
 
 my $lib_path;
 
+# Generated script's line using a package
+my $use_line_pattern = qr/\ABEGIN [ ] [{] [^}]* [}] [ ] use [ ] (\S+) [ ] \(\);/x;
+
 # Hooks the checked process calls; plugins listing one are written into the
 # generated script.  on_runtime_require called by the require override,
 # installed only when a plugin lists it.
@@ -65,7 +68,13 @@ sub new {
     # Lib dir in @INC, so custom plugins load
     lib->import( Cwd::abs_path( $class->lib_path ) );
 
-    my $runtime = bless { plugins_for_hook => { map { $_ => [] } RUNTIME_HOOKS() } }, $class;
+    # Called from generated script's BEGIN block
+    my ( undef, $script_file ) = caller;
+
+    my $runtime = bless {    #
+        script_file      => $script_file,
+        plugins_for_hook => { map { $_ => [] } RUNTIME_HOOKS() },
+    }, $class;
 
     my %is_listed_hook = map { $_ => 1 } @$hooks;
 
@@ -89,6 +98,7 @@ sub new {
 
         require( perl_pkg_to_file($plugin_class) );
         $plugin_class->set_instance($plugin);
+        $plugin->set_runtime($runtime);
 
         for my $hook ( $plugin->runtime_hooks ) {
             push @{ $runtime->{plugins_for_hook}{$hook} }, $plugin;
@@ -170,11 +180,33 @@ sub dispatch_hook {
     return;
 }
 
+# Packages the generated script uses
+sub package_count {
+    my $self = shift;
+
+    my $package_count = $self->{package_count} //= grep { $_ =~ $use_line_pattern } @{ $self->script_lines };
+
+    return $package_count;
+}
+
 # Package used at calling line of generated script
 sub relative_file_at_line {
     my $self = shift;
 
-    my ( undef, $script_file, $linenum ) = caller(1);
+    my ( undef, undef, $linenum ) = caller(1);
+
+    my $line = $self->script_lines->[ $linenum - 1 ];
+
+    my ($pkgname) = $line =~ $use_line_pattern
+        or die "Can't find pkg at line $linenum: $line\n";
+
+    return App::perlc::RelativeFile->new( pkg => $pkgname );
+}
+
+sub script_lines {
+    my $self = shift;
+
+    my $script_file = $self->{script_file};
 
     my $script_lines = $self->{script_lines} //= do {
         open my $fh, '<', $script_file
@@ -187,12 +219,7 @@ sub relative_file_at_line {
         \@lines;
     };
 
-    my $line = $script_lines->[ $linenum - 1 ];
-
-    my ($pkgname) = $line =~ / use (\S+)/
-        or die "Can't find pkg at line $linenum: $line\n";
-
-    return App::perlc::RelativeFile->new( pkg => $pkgname );
+    return $script_lines;
 }
 
 1;

@@ -49,6 +49,22 @@ sub config {
     return $self->{config};
 }
 
+sub runtime {
+    my $self = shift;
+
+    return $self->{runtime};
+}
+
+# Set by App::perlc::Runtime in the generated script, after the plugin is
+# written into it
+sub set_runtime {
+    my ( $self, $runtime ) = @_;
+
+    $self->{runtime} = $runtime;
+
+    return;
+}
+
 sub build_add_config {
     my ( $self, $value ) = @_;
 
@@ -249,6 +265,18 @@ Override it to parse and validate the configuration, so that a bad value fails b
 =item config
 
 Returns an array reference of each configuration added, in the order given.
+
+=item runtime
+
+In a runtime hook, returns the generated script's runtime.  At build time it is undef.  The runtime has these methods:
+
+=over 4
+
+=item package_count
+
+Returns the number of packages the generated script uses.
+
+=back
 
 =item build_sort_priority
 

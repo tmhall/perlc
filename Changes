@@ -1,5 +1,8 @@
 Revision history for App-perlc
 
+0.007     2026-11-30
+      - Add runtime->package_count for runtime plugins (#354).
+
 0.006     2026-11-30
       - Add cmd_flags for an option's flag and aliases, with no change in behavior (#351).
 
