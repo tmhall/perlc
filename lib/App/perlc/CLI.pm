@@ -227,13 +227,13 @@ has 'man' => (
 around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
-    my $cli_field = $class->meta->find_attribute_by_name('help_flag');
-    my $spec      = join '|', $cli_field->cmd_flags;
+    my $help_field = $class->meta->find_attribute_by_name('help_flag');
+    my $help_spec  = join '|', $help_field->cmd_flags;
 
     my @argv = @{ $params{argv} // \@ARGV };
     my $help;
 
-    Getopt::Long::Parser->new( config => [qw(pass_through no_auto_abbrev)] )->getoptionsfromarray( \@argv, $spec => \$help );
+    Getopt::Long::Parser->new( config => [qw(pass_through no_auto_abbrev)] )->getoptionsfromarray( \@argv, $help_spec => \$help );
 
     my %config_words;
 
