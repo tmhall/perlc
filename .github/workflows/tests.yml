@@ -44,8 +44,10 @@ jobs:
 
       # Test::CodeAudit, for the audits in xt/author, is private until it
       # reaches CPAN: read with a deploy key, at a pinned commit.  Removed once
-      # installed, or distcheck would list it as not in the MANIFEST.
+      # installed, or distcheck would list it as not in the MANIFEST.  Only the
+      # latest runs xt, so only the latest installs it.
       - uses: actions/checkout@v4
+        if: matrix.perl == 'latest'
         with:
           repository: tmhall/perl-Test-CodeAudit
           ref: 2740f1afdfc7accf18ca188c4d1d4ea4fa7557a4
@@ -53,6 +55,7 @@ jobs:
           path: test-codeaudit
 
       - name: Install Test::CodeAudit
+        if: matrix.perl == 'latest'
         run: |
           cpanm --notest ./test-codeaudit
           rm -rf test-codeaudit
@@ -67,11 +70,15 @@ jobs:
 
       # Failures show their diagnostics; a passing run writes nothing to
       # stderr.  stderr is kept outside the checkout, where distcheck would
-      # list it as not in the MANIFEST.
+      # list it as not in the MANIFEST.  The author tests in xt/ check what a
+      # user installing perlc doesn't need, so only the latest runs them.
       - name: Run the tests
+        env:
+          AUTHOR_TESTING: ${{ matrix.perl == 'latest' && '1' || '' }}
+          TEST_DIRS: ${{ matrix.perl == 'latest' && 't xt' || 't' }}
         run: |
           status=0
-          prove -lr t xt 2> "$RUNNER_TEMP/stderr.txt" || status=$?
+          prove -lr $TEST_DIRS 2> "$RUNNER_TEMP/stderr.txt" || status=$?
           cat "$RUNNER_TEMP/stderr.txt" >&2
           if [ "$status" -ne 0 ]; then
               exit "$status"

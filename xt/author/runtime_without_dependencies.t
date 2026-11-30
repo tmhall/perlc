@@ -18,7 +18,8 @@ use Path::Tiny qw(path);
 
 # Loaded today on some supported perl (core modules' own needs vary by
 # version and platform); sub-issues of #285 remove them.  * matches one
-# name part, such as File::Spec's module for the platform.
+# name part, such as File::Spec's module for the platform.  CI runs this on the
+# latest perl only, so an entry it doesn't load there may be for an older one.
 my @allowed_modules = qw(
     Config
     Cwd
