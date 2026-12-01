@@ -92,12 +92,12 @@ sub lib_path {
     my ( $self, @given_lib_path ) = @_;
 
     if (@given_lib_path) {
-        App::perlc::LibPath->set_lib_path(@given_lib_path);
+        App::perlc::LibPath::set_lib_path(@given_lib_path);
 
         return;
     }
 
-    my $lib_path = path( App::perlc::LibPath->lib_path );
+    my $lib_path = path( App::perlc::LibPath::lib_path() );
 
     return $lib_path;
 }

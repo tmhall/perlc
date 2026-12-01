@@ -79,7 +79,7 @@ sub new {
     }, $class;
 
     if ( !$relative_file->exists ) {
-        my $lib_path = App::perlc::LibPath->lib_path;
+        my $lib_path = App::perlc::LibPath::lib_path();
 
         if ( defined $value ) {
             my $no_match_message = "$option $value does not match anything in $lib_path";
@@ -194,7 +194,7 @@ sub subsumes {
 sub full_path {
     my $self = shift;
 
-    my $full_path = App::perlc::LibPath->lib_path . '/' . $self->file;
+    my $full_path = App::perlc::LibPath::lib_path() . '/' . $self->file;
 
     return $full_path;
 }

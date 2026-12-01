@@ -16,7 +16,7 @@ sub on_runtime_setup {
     my $self = shift;
 
     for my $cmd ( @{ $self->config } ) {
-        my $code = eval { cmd_output( cmd => $cmd, working_dir => App::perlc::LibPath->lib_path ) }    #
+        my $code = eval { cmd_output( cmd => $cmd, working_dir => App::perlc::LibPath::lib_path() ) }    #
             // die "--setup-eval-cmd $@";
 
         _eval_in_package_main($code)

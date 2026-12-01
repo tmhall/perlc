@@ -47,7 +47,7 @@ sub build_add_config {
 
     # Only packages outside the lib dir may be faked, including any within one of
     # its top-level namespaces
-    my $lib_path    = App::perlc::LibPath->lib_path;
+    my $lib_path    = App::perlc::LibPath::lib_path();
     my ($top_level) = split /::/, $pkg;
 
     if (   -e "$lib_path/@{[ perl_pkg_to_file($pkg) ]}"

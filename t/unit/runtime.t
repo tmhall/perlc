@@ -74,7 +74,7 @@ subtest 'new(lib_dir => ?, hooks => ?, plugins => ?)' => sub {
         plugins => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
     );
 
-    is( App::perlc::LibPath->lib_path, $recorder_lib_dir->absolute->stringify, 'sets the lib path' );
+    is( App::perlc::LibPath::lib_path(), $recorder_lib_dir->absolute->stringify, 'sets the lib path' );
     ref_is( App::perlc::Plugin::Verbose->instance, $verbose, 'each plugin becomes its class instance' );
     ok( Recorder::First->can('on_runtime_setup'), "a plugin of the lib dir loads from it" );
 };

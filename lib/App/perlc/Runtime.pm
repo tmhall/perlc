@@ -36,7 +36,7 @@ sub RUNTIME_HOOKS {
 
 # For runtime plugins
 sub lib_path {
-    return App::perlc::LibPath->lib_path;
+    return App::perlc::LibPath::lib_path();
 }
 
 # hooks: those the plugins list, as the build found them, since their classes
@@ -51,10 +51,10 @@ sub new {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    App::perlc::LibPath->set_lib_path($lib_dir);
+    App::perlc::LibPath::set_lib_path($lib_dir);
 
     # Lib dir in @INC, so custom plugins load
-    lib->import( App::perlc::LibPath->lib_path );
+    lib->import( App::perlc::LibPath::lib_path() );
 
     # Called from generated script's BEGIN block
     my ( undef, $script_file ) = caller;
@@ -134,7 +134,7 @@ sub on_runtime_preprocess_use {
 sub on_runtime_require {
     my ( $self, $file ) = @_;
 
-    if ( $file =~ /\.pm\z/ && -f App::perlc::LibPath->lib_path . "/$file" ) {
+    if ( $file =~ /\.pm\z/ && -f App::perlc::LibPath::lib_path() . "/$file" ) {
         my $required_file = App::perlc::RelativeFile->new( file => $file );
 
         $self->dispatch_hook( 'on_runtime_require', $self->{file_being_checked}, $required_file );

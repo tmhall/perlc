@@ -14,7 +14,7 @@ use App::perlc::LibPath;
 subtest 'lib_path before set_lib_path' => sub {
     plan 1;
 
-    my $error     = dies { App::perlc::LibPath->lib_path };
+    my $error     = dies { App::perlc::LibPath::lib_path() };
     my ($message) = split /\n/, $error // '';
 
     my $expected_message = 'App::perlc::LibPath lib_path is read before it is set';
@@ -25,11 +25,11 @@ subtest 'lib_path before set_lib_path' => sub {
 subtest 'set_lib_path' => sub {
     plan 2;
 
-    App::perlc::LibPath->set_lib_path('lib');
+    App::perlc::LibPath::set_lib_path('lib');
 
-    is( App::perlc::LibPath->lib_path, path('lib')->absolute->stringify, 'lib_path is the dir made absolute, as a string' );
+    is( App::perlc::LibPath::lib_path(), path('lib')->absolute->stringify, 'lib_path is the dir made absolute, as a string' );
 
-    App::perlc::LibPath->set_lib_path(undef);
+    App::perlc::LibPath::set_lib_path(undef);
 
-    ok( dies { App::perlc::LibPath->lib_path }, 'undef unsets it' );
+    ok( dies { App::perlc::LibPath::lib_path() }, 'undef unsets it' );
 };
