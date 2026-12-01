@@ -20,6 +20,7 @@ use App::perlc::Util qw(
 #     my $perlc = App::perlc::Runtime->new(
 #         lib_dir       => $lib_dir,
 #         given_lib_dir => $given_lib_dir,
+#         package_count => $package_count,
 #         hooks         => \@hooks,
 #         plugins       => \@plugins,
 #     );
@@ -50,6 +51,7 @@ sub new {
 
     my $lib_dir       = delete $args{lib_dir}       // lazy_confess('lib_dir is required');
     my $given_lib_dir = delete $args{given_lib_dir} // lazy_confess('given_lib_dir is required');
+    my $package_count = delete $args{package_count} // lazy_confess('package_count is required');
     my $hooks         = delete $args{hooks}         // lazy_confess('hooks is required');
     my $plugins       = delete $args{plugins}       // lazy_confess('plugins is required');
 
@@ -85,7 +87,7 @@ sub new {
         };
     }
 
-    App::perlc::Plugin->set_runtime( App::perlc::PluginRuntime->new( runtime => $runtime ) );
+    App::perlc::Plugin->set_runtime( App::perlc::PluginRuntime->new( package_count => $package_count ) );
 
     for my $plugin (@$plugins) {
         my $plugin_class = ref $plugin;
@@ -171,15 +173,6 @@ sub dispatch_hook {
     }
 
     return;
-}
-
-# Packages the generated script uses
-sub package_count {
-    my $self = shift;
-
-    my $package_count = $self->{package_count} //= grep { $_ =~ $use_line_pattern } @{ $self->script_lines };
-
-    return $package_count;
 }
 
 # Package used at calling line of generated script
