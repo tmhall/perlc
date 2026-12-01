@@ -87,8 +87,8 @@ has 'script_path' => (
     default => sub { path($0) },
 );
 
-# Kept on LibPath as strings, so the checked process reads them without
-# App::perlc or Path::Tiny.  Set from the dir as given or found; read as its
+# Kept on LibPath, so the checked process reads them without App::perlc or
+# Path::Tiny.  Set from the dir as given or found, undef to unset; read as its
 # real path
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
@@ -96,7 +96,7 @@ sub lib_path {
     if (@given_lib_path) {
         my ($given_lib_path) = @given_lib_path;
 
-        App::perlc::LibPath::set_lib_path( given_lib_path => "$given_lib_path" );
+        App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_path );
 
         return;
     }
@@ -622,8 +622,9 @@ sub perlc_lib_dir {
 }
 
 # Lib dir packages to compile check, as RelativeFiles: set up for, filtered,
-# sorted, then finished with.  build->relative_files: a copy as they stand at
-# each step, as filtering and sorting change @relative_files
+# sorted, then finished with, each step after its own setup.
+# build->relative_files: a copy as they stand at each, as filtering and
+# sorting change @relative_files
 sub packages_to_compile_check {
     my $self = shift;
 
@@ -636,6 +637,10 @@ sub packages_to_compile_check {
         $setup_plugin->on_build_setup;
     }
 
+    for my $filter_setup_plugin ( grep { $_->can('on_build_filter_setup') } @{ $self->plugins } ) {
+        $filter_setup_plugin->on_build_filter_setup;
+    }
+
     if ( my @filter_plugins = grep { $_->can('on_build_filter') } @{ $self->plugins } ) {
         @relative_files = grep {
             my $relative_file = $_;
@@ -644,6 +649,10 @@ sub packages_to_compile_check {
     }
 
     App::perlc::Plugin->set_build( App::perlc::PluginBuild->new( relative_files => [@relative_files] ) );
+
+    for my $sort_setup_plugin ( grep { $_->can('on_build_sort_setup') } @{ $self->plugins } ) {
+        $sort_setup_plugin->on_build_sort_setup;
+    }
 
     # Always, as natural sort is the fallback
     {

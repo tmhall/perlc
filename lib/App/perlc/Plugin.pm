@@ -188,11 +188,17 @@ The hooks are given App::perlc::RelativeFile objects, each for a package or a na
 
 These are called by perlc while it builds the generated script, so they decide what the script uses and in what order.
 
+Each step that calls a hook for every package, filtering and sorting, has a setup hook of its own, called once just before it.  Prepare for a step in its setup hook, which sees the packages as that step will, even if perlc adds a step before it later.
+
 =over 4
 
 =item on_build_setup()
 
-Called once, before any other build hook, for a plugin's setup at build time.  L<App::perlc::Plugin::ProgressBar> finds the terminal's width here.
+Called once, before any other build hook, for setup not tied to a step.  L<App::perlc::Plugin::ProgressBar> finds the terminal's width here.
+
+=item on_build_filter_setup()
+
+Called once, just before filtering.
 
 =item on_build_filter( $relative_file )
 
@@ -200,11 +206,13 @@ Called once for each package found in the lib directory.  Returns true if the pa
 
 To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
+=item on_build_sort_setup()
+
+Called once, just before sorting.  on_build_sort sees only two packages each time, so an order that depends on the whole list, such as a count, a rank or a shuffled position, is worked out here.  L<App::perlc::Plugin::SortMostUsed> is an example: it reads each package's source here to count its users.
+
 =item on_build_sort( $relative_file_a, $relative_file_b )
 
 Compares any two packages that are used, returning -1, 0 or 1 like cmp.
-
-It sees only two packages each time, so an order that depends on the whole list, such as a count, a rank or a shuffled position, is worked out on its first call, from L</build>, and kept.  L<App::perlc::Plugin::SortMostUsed> is an example: on its first call, it reads each package's source to count its users.
 
 The on_build_sort hooks are called in order of L</build_sort_priority>, highest first, and the first non-zero result decides the order.  Two plugins with on_build_sort may not have the same priority, as which one decides would then be ambiguous: perlc dies before sorting.  When every plugin returns 0, the packages are in a natural sort of the directory and then the file name, which puts a directory's packages before those of its subdirectories.
 
@@ -302,7 +310,7 @@ lib_path returns the lib directory's absolute path.
 
 =item *
 
-relative_files returns the packages as they stand when the hook is called: every package found in on_build_setup and on_build_filter, those on_build_filter kept in on_build_sort, and those in their final order in on_build_finish.
+relative_files returns the packages as they stand when the hook is called: every package found in on_build_setup, on_build_filter_setup and on_build_filter, those on_build_filter kept in on_build_sort_setup and on_build_sort, and those in their final order in on_build_finish.
 
 =back
 

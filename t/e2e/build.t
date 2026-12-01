@@ -31,10 +31,15 @@ sub on_build_setup {
     $self->{setup_pkgs} = join ' ', sort map { $_->pkg } $self->build->relative_files;
     return;
 }
-sub on_build_sort {
+sub on_build_filter_setup {
     my $self = shift;
-    $self->{sort_pkgs} //= join ' ', sort map { $_->pkg } $self->build->relative_files;
-    return 0;
+    $self->{filter_setup_pkgs} = join ' ', sort map { $_->pkg } $self->build->relative_files;
+    return;
+}
+sub on_build_sort_setup {
+    my $self = shift;
+    $self->{sort_setup_pkgs} = join ' ', sort map { $_->pkg } $self->build->relative_files;
+    return;
 }
 sub on_build_finish {
     my $self = shift;
@@ -44,7 +49,7 @@ sub on_build_finish {
 }
 sub on_runtime_setup {
     my $self = shift;
-    print "$_\n" for @$self{qw(setup_pkgs sort_pkgs finish_pkgs lib_path)};
+    print "$_\n" for @$self{qw(setup_pkgs filter_setup_pkgs sort_setup_pkgs finish_pkgs lib_path)};
     return;
 }
 1;
@@ -56,25 +61,25 @@ END_OF_PM
 
 subtest 'build, from each build hook to the runtime' => sub {
     my @cases = (
-        {   test_name            => 'every package',
-            options              => [ '--plugin' => 'Builder' ],
-            expected_sort_pkgs   => 'App App::Model Builder',
-            expected_finish_pkgs => 'App Builder App::Model',
+        {   test_name                => 'every package',
+            options                  => [ '--plugin' => 'Builder' ],
+            expected_sort_setup_pkgs => 'App App::Model Builder',
+            expected_finish_pkgs     => 'App Builder App::Model',
         },
-        {   test_name            => 'a package ignored',
-            options              => [ '--plugin' => 'Builder', '--ignore' => 'App::Model' ],
-            expected_sort_pkgs   => 'App Builder',
-            expected_finish_pkgs => 'App Builder',
+        {   test_name                => 'a package ignored',
+            options                  => [ '--plugin' => 'Builder', '--ignore' => 'App::Model' ],
+            expected_sort_setup_pkgs => 'App Builder',
+            expected_finish_pkgs     => 'App Builder',
         },
     );
 
-    plan 5 * @cases;
+    plan 6 * @cases;
 
     for my $case (@cases) {
-        my $test_name            = delete $case->{test_name}            // confess 'test_name is required';
-        my $options              = delete $case->{options}              // confess 'options is required';
-        my $expected_sort_pkgs   = delete $case->{expected_sort_pkgs}   // confess 'expected_sort_pkgs is required';
-        my $expected_finish_pkgs = delete $case->{expected_finish_pkgs} // confess 'expected_finish_pkgs is required';
+        my $test_name                = delete $case->{test_name}                // confess 'test_name is required';
+        my $options                  = delete $case->{options}                  // confess 'options is required';
+        my $expected_sort_setup_pkgs = delete $case->{expected_sort_setup_pkgs} // confess 'expected_sort_setup_pkgs is required';
+        my $expected_finish_pkgs     = delete $case->{expected_finish_pkgs}     // confess 'expected_finish_pkgs is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
@@ -82,12 +87,13 @@ subtest 'build, from each build hook to the runtime' => sub {
 
         is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
 
-        my ( $setup_pkgs, $sort_pkgs, $finish_pkgs, $lib_path ) = split /\n/, $result->{stdout};
+        my ( $setup_pkgs, $filter_setup_pkgs, $sort_setup_pkgs, $finish_pkgs, $lib_path ) = split /\n/, $result->{stdout};
 
-        is( $setup_pkgs,  'App App::Model Builder',            "$test_name: on_build_setup sees every package found" );
-        is( $sort_pkgs,   $expected_sort_pkgs,                 "$test_name: on_build_sort sees those on_build_filter kept" );
-        is( $finish_pkgs, $expected_finish_pkgs,               "$test_name: on_build_finish sees them in their final order" );
-        is( $lib_path,    path($lib_dir)->realpath->stringify, "$test_name: lib_path is the lib dir's real path" );
+        is( $setup_pkgs,        'App App::Model Builder',  "$test_name: on_build_setup sees every package found" );
+        is( $filter_setup_pkgs, 'App App::Model Builder',  "$test_name: on_build_filter_setup sees every package found" );
+        is( $sort_setup_pkgs,   $expected_sort_setup_pkgs, "$test_name: on_build_sort_setup sees those on_build_filter kept" );
+        is( $finish_pkgs,       $expected_finish_pkgs,     "$test_name: on_build_finish sees them in their final order" );
+        is( $lib_path,          path($lib_dir)->realpath->stringify, "$test_name: lib_path is the lib dir's real path" );
     }
 };
 
@@ -102,7 +108,7 @@ subtest 'build lib_path, from a --lib through a symlink' => sub {
 
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
 
-    my $lib_path = ( split /\n/, $result->{stdout} )[3];
+    my $lib_path = ( split /\n/, $result->{stdout} )[4];
 
     is( $lib_path, path($lib_dir)->realpath->stringify, "lib_path is the lib dir's real path, as the runtime's is" );
 };

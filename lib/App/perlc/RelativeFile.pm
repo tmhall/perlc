@@ -260,7 +260,7 @@ Returns all but the last component of file: Foo for Foo/Bar.pm and for Foo/Bar, 
 
 =item full_path
 
-Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_sort.
+Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_sort_setup.
 
 =item namespaces
 

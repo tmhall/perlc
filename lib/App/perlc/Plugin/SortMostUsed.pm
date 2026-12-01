@@ -7,28 +7,16 @@ use parent 'App::perlc::Plugin';
 
 # Packages with the most direct users first, so a broken core package fails on
 # its own, ahead of the packages that load it.  Also the example of an order
-# worked out over the whole list, on the first on_build_sort call.
+# worked out over the whole list in on_build_sort_setup.
 
 # Below IsolatedNamespace, as isolation is a requirement; above the default
 sub build_sort_priority {
     return 50;
 }
 
-# More users first; equal counts left to lower priorities.  Counts worked out
-# on the first call, from the packages being sorted.
-sub on_build_sort {
-    my ( $self, $relative_file_a, $relative_file_b ) = @_;
-
-    my $user_count_for_pkg = $self->{user_count_for_pkg} //= $self->_user_count_for_pkg;
-
-    my $most_used_cmp = $user_count_for_pkg->{ $relative_file_b->pkg } <=> $user_count_for_pkg->{ $relative_file_a->pkg };
-
-    return $most_used_cmp;
-}
-
 # Count of distinct listed packages using each, found by regex in each file's
 # source; a use it misses only changes the order
-sub _user_count_for_pkg {
+sub on_build_sort_setup {
     my $self = shift;
 
     my @relative_files = $self->build->relative_files;
@@ -66,7 +54,20 @@ sub _user_count_for_pkg {
         }
     }
 
-    return \%user_count_for_pkg;
+    $self->{user_count_for_pkg} = \%user_count_for_pkg;
+
+    return;
+}
+
+# More users first; equal counts left to lower priorities
+sub on_build_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $user_count_for_pkg = $self->{user_count_for_pkg};
+
+    my $most_used_cmp = $user_count_for_pkg->{ $relative_file_b->pkg } <=> $user_count_for_pkg->{ $relative_file_a->pkg };
+
+    return $most_used_cmp;
 }
 
 1;
@@ -95,7 +96,7 @@ This plugin compile checks the packages used by the most other packages first.  
 
 Packages with the same count are left to any sort plugin with a lower build_sort_priority, and then to perlc's natural sort.  Its build_sort_priority is 50, below --isolated-namespace, so isolated namespaces still come last.
 
-It is also the example of a sort worked out over the whole list of packages: its first on_build_sort call, described in L<App::perlc::Plugin>, reads each package being sorted once and counts its users, and every call compares two counts.
+It is also the example of a sort worked out over the whole list of packages: on_build_sort_setup, described in L<App::perlc::Plugin>, reads each package once and counts its users, and on_build_sort only compares two counts.
 
 =head1 LIMITATIONS
 
