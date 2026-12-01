@@ -3,7 +3,6 @@ package App::perlc::Runtime;
 use strict;
 use warnings;
 
-use Cwd        ();
 use File::Spec ();
 use lib        ();
 
@@ -66,7 +65,7 @@ sub new {
     $class->set_lib_path($lib_dir);
 
     # Lib dir in @INC, so custom plugins load
-    lib->import( Cwd::abs_path( $class->lib_path ) );
+    lib->import( $class->lib_path );
 
     # Called from generated script's BEGIN block
     my ( undef, $script_file ) = caller;

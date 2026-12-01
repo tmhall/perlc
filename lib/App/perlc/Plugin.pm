@@ -272,6 +272,10 @@ In a runtime hook, returns the generated script's runtime.  At build time it is 
 
 =over 4
 
+=item lib_path
+
+Returns the lib directory's absolute path, as added to @INC, so it begins the %INC paths of the packages loaded from it.
+
 =item package_count
 
 Returns the number of packages the generated script uses.
