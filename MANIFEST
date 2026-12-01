@@ -4,6 +4,7 @@ lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
+lib/App/perlc/LibPath.pm
 lib/App/perlc/Meta/Attribute/Trait/ConfigOnly.pm
 lib/App/perlc/Meta/Attribute/Trait/Global.pm
 lib/App/perlc/Meta/Attribute/Trait/ImplementedByPlugin.pm
@@ -66,5 +67,6 @@ t/e2e/verbose.t
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t
 t/unit/lib_entry_namespaces.t
+t/unit/lib_path.t
 t/unit/runtime.t
 t/unit/util.t

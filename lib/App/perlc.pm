@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.009';
+our $VERSION = '0.010';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -19,6 +19,7 @@ use Pod::Usage qw(pod2usage);
 use App::perlc::CLI;
 use App::perlc::Git;
 use App::perlc::LibEntry;
+use App::perlc::LibPath;
 use App::perlc::Perlcrc;
 use App::perlc::RelativeFile;
 use App::perlc::Runtime;
@@ -85,18 +86,18 @@ has 'script_path' => (
     default => sub { path($0) },
 );
 
-# Kept on Runtime as a string, so the checked process reads it without
+# Kept on LibPath as a string, so the checked process reads it without
 # App::perlc or Path::Tiny
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
 
     if (@given_lib_path) {
-        App::perlc::Runtime->set_lib_path(@given_lib_path);
+        App::perlc::LibPath::set_lib_path(@given_lib_path);
 
         return;
     }
 
-    my $lib_path = path( App::perlc::Runtime->lib_path );
+    my $lib_path = path( App::perlc::LibPath::lib_path() );
 
     return $lib_path;
 }

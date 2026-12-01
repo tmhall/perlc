@@ -5,14 +5,14 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 4;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::LibPath;
 use App::perlc::Plugin::Verbose;
 use App::perlc::Runtime;
 
@@ -26,29 +26,6 @@ my $recorder_lib_dir = make_lib_dir(
         'Recorder/Unlisted.pm' => recorder_plugin( 'Unlisted', 'sub runtime_hooks { return }' ),
     }
 );
-
-subtest 'lib_path before set_lib_path' => sub {
-    plan 1;
-
-    my $error     = dies { App::perlc::Runtime->lib_path };
-    my ($message) = split /\n/, $error // '';
-
-    my $expected_message = 'App::perlc::Runtime lib_path is read before the build sets it';
-
-    like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, 'confesses' );
-};
-
-subtest 'set_lib_path' => sub {
-    plan 2;
-
-    App::perlc::Runtime->set_lib_path('lib');
-
-    is( App::perlc::Runtime->lib_path, path('lib')->absolute->stringify, 'lib_path is the dir made absolute, as a string' );
-
-    App::perlc::Runtime->set_lib_path(undef);
-
-    ok( dies { App::perlc::Runtime->lib_path }, 'undef unsets it' );
-};
 
 subtest 'new([invalid args])' => sub {
     my @cases = (
@@ -97,7 +74,7 @@ subtest 'new(lib_dir => ?, hooks => ?, plugins => ?)' => sub {
         plugins => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
     );
 
-    is( App::perlc::Runtime->lib_path, $recorder_lib_dir->absolute->stringify, 'sets lib_path' );
+    is( App::perlc::LibPath::lib_path(), $recorder_lib_dir->absolute->stringify, 'sets the lib path' );
     ref_is( App::perlc::Plugin::Verbose->instance, $verbose, 'each plugin becomes its class instance' );
     ok( Recorder::First->can('on_runtime_setup'), "a plugin of the lib dir loads from it" );
 };

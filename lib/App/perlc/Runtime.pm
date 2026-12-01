@@ -3,22 +3,20 @@ package App::perlc::Runtime;
 use strict;
 use warnings;
 
-use File::Spec ();
-use lib        ();
+use lib ();
 
+use App::perlc::LibPath;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
     lazy_confess
     perl_pkg_to_file
 );
 
-# Checked process's side of perlc, without App::perlc: the lib dir the build
-# sets, and the generated script's hooks
+# Checked process's side of perlc, without App::perlc: the generated script's
+# hooks
 #
 #     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, hooks => \@hooks, plugins => \@plugins );
 #     $perlc->on_runtime_setup;
-
-my $lib_path;
 
 # Generated script's line using a package
 my $use_line_pattern = qr/\ABEGIN [ ] [{] [^}]* [}] [ ] use [ ] (\S+) [ ] \(\);/x;
@@ -36,18 +34,9 @@ sub RUNTIME_HOOKS {
     );
 }
 
-# Absolute, so the same dir whatever the cwd, in messages and the generated
-# script
-sub set_lib_path {
-    my ( $class, $given_lib_path ) = @_;
-
-    $lib_path = defined $given_lib_path ? File::Spec->rel2abs($given_lib_path) : undef;
-
-    return;
-}
-
+# For runtime plugins
 sub lib_path {
-    return $lib_path // lazy_confess('App::perlc::Runtime lib_path is read before the build sets it');
+    return App::perlc::LibPath::lib_path();
 }
 
 # hooks: those the plugins list, as the build found them, since their classes
@@ -62,10 +51,10 @@ sub new {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    $class->set_lib_path($lib_dir);
+    App::perlc::LibPath::set_lib_path($lib_dir);
 
     # Lib dir in @INC, so custom plugins load
-    lib->import( $class->lib_path );
+    lib->import( App::perlc::LibPath::lib_path() );
 
     # Called from generated script's BEGIN block
     my ( undef, $script_file ) = caller;
@@ -145,7 +134,7 @@ sub on_runtime_preprocess_use {
 sub on_runtime_require {
     my ( $self, $file ) = @_;
 
-    if ( $file =~ /\.pm\z/ && -f $self->lib_path . "/$file" ) {
+    if ( $file =~ /\.pm\z/ && -f App::perlc::LibPath::lib_path() . "/$file" ) {
         my $required_file = App::perlc::RelativeFile->new( file => $file );
 
         $self->dispatch_hook( 'on_runtime_require', $self->{file_being_checked}, $required_file );
