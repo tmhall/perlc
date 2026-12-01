@@ -10,6 +10,7 @@ BEGIN {
         lazy_decode_json
         lazy_longmess
         lazy_pod2usage
+        lazy_realpath
         lib_root_for_module
         natural_sort_cmp
         perl_file_to_pkg
@@ -51,6 +52,13 @@ sub lazy_pod2usage {
     require Pod::Usage;
 
     goto &Pod::Usage::pod2usage;
+}
+
+# Real paths are found at build, never in compile check, so Cwd never loads there
+sub lazy_realpath {
+    require Cwd;
+
+    goto &Cwd::realpath;
 }
 
 # STDOUT of shell command cmd, run from working_dir, so a relative script path

@@ -3,7 +3,10 @@ package App::perlc::LibPath;
 use strict;
 use warnings;
 
-use App::perlc::Util qw(lazy_confess);
+use App::perlc::Util qw(
+    lazy_confess
+    lazy_realpath
+);
 
 # Lib dir being checked, for build and runtime alike: the build sets it from
 # the options, the generated script from its header.  given_lib_path: as given
@@ -27,10 +30,9 @@ use App::perlc::Util qw(lazy_confess);
 
         $given_lib_path = $given_lib_path_arg;
 
-        # Cwd only at build, so the generated script doesn't load it
         $lib_path
             = defined $lib_path_arg       ? $lib_path_arg
-            : defined $given_lib_path_arg ? do { require Cwd; Cwd::realpath($given_lib_path_arg) }
+            : defined $given_lib_path_arg ? lazy_realpath($given_lib_path_arg)
             :                               undef;
 
         return;
