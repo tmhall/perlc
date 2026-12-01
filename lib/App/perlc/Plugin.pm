@@ -6,6 +6,9 @@ use warnings;
 use App::perlc::Runtime;
 use App::perlc::Util qw(lazy_confess);
 
+# ------------------------------------------------------------------------------
+# Class methods
+
 # Singleton of each plugin class
 {
     my %instance_for_class;
@@ -36,20 +39,6 @@ use App::perlc::Util qw(lazy_confess);
 
         return;
     }
-}
-
-sub new {
-    my $class = shift;
-
-    my $plugin = bless { config => [] }, $class;
-
-    return $plugin;
-}
-
-sub config {
-    my $self = shift;
-
-    return $self->{config};
 }
 
 # Plugins' view of the build, outside any plugin's hash, so never written
@@ -87,6 +76,26 @@ sub config {
 
         return;
     }
+}
+
+# ------------------------------------------------------------------------------
+# Constructor
+
+sub new {
+    my $class = shift;
+
+    my $plugin = bless { config => [] }, $class;
+
+    return $plugin;
+}
+
+# ------------------------------------------------------------------------------
+# Instance methods
+
+sub config {
+    my $self = shift;
+
+    return $self->{config};
 }
 
 sub build_add_config {
