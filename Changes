@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.012     2026-12-01
+      - Add on_build_setup and $self->build for plugins, in place of
+        on_build_sort_setup; state build hooks set reaches the runtime (#359).
+
 0.011     2026-12-01
       - A plugin's runtime offers only what is documented, and dies when
         called at build time (#362).

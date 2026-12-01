@@ -286,7 +286,7 @@ subtest 'IsolatedNamespace ahead of the default build_sort_priority' => sub {
     is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'isolated namespace still sorts last' );
 };
 
-subtest 'on_build_sort_setup' => sub {
+subtest 'on_build_setup' => sub {
     my @cases = (
         {   test_name        => 'sorts from what it saw of every package',
             filtered_out     => [],
@@ -541,17 +541,17 @@ sub on_build_filter {
 }
 
 # Plugin sorting packages in dirs with the fewest packages first, counted in
-# on_build_sort_setup
+# on_build_setup
 package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages) test plugin, beside the others
 
 use parent -norequire, 'App::perlc::Plugin';
 
-sub on_build_sort_setup {
-    my ( $self, @relative_files ) = @_;
+sub on_build_setup {
+    my $self = shift;
 
     my %pkg_count_for_dir;
 
-    for my $relative_file (@relative_files) {
+    for my $relative_file ( $self->build->relative_files ) {
         $pkg_count_for_dir{ $relative_file->dirname }++;
     }
 

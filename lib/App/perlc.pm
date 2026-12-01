@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.011';
+our $VERSION = '0.012';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -21,6 +21,8 @@ use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::Perlcrc;
+use App::perlc::Plugin;
+use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
 use App::perlc::Runtime;
 use App::perlc::Util qw(
@@ -121,6 +123,9 @@ sub build_script {
             . "Run perlc config add --lib $lib_path to update it.\n\n";
     }
 
+    # Before the header, so state build hooks set reaches the runtime
+    my @relative_files = $self->packages_to_compile_check;
+
     # Only those the checked process calls, as stored, so it runs without App::perlc
     my @runtime_plugins = grep { $_->runtime_hooks } @{ $self->plugins };
 
@@ -160,7 +165,7 @@ END_OF_HEADER
 
     my %is_seen_namespace;
 
-    for my $relative_file ( $self->packages_to_compile_check ) {
+    for my $relative_file (@relative_files) {
         for my $namespace ( $relative_file->namespaces ) {
             next if $is_seen_namespace{ $namespace->pkg }++;
 
@@ -604,12 +609,15 @@ sub perlc_lib_dir {
     return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
 }
 
-# Lib dir packages to compile check, as RelativeFiles: filtered, then sorted
+# Lib dir packages to compile check, as RelativeFiles: filtered, then set up
+# for, then sorted
 sub packages_to_compile_check {
     my $self = shift;
 
     my @relative_files = map { App::perlc::RelativeFile->new( file => $_->file ) }
         App::perlc::LibEntry->new( lib_dir => $self->lib_path )->all_packages;
+
+    App::perlc::Plugin->set_build( App::perlc::PluginBuild->new );
 
     if ( my @filter_plugins = grep { $_->can('on_build_filter') } @{ $self->plugins } ) {
         @relative_files = grep {
@@ -618,9 +626,11 @@ sub packages_to_compile_check {
         } @relative_files;
     }
 
-    # Whole list, once, so on_build_sort only looks up the two packages
-    for my $sort_setup_plugin ( grep { $_->can('on_build_sort_setup') } @{ $self->plugins } ) {
-        $sort_setup_plugin->on_build_sort_setup(@relative_files);
+    # A copy, as sorting reorders @relative_files in place
+    App::perlc::Plugin->set_build( App::perlc::PluginBuild->new( relative_files => [@relative_files] ) );
+
+    for my $setup_plugin ( grep { $_->can('on_build_setup') } @{ $self->plugins } ) {
+        $setup_plugin->on_build_setup;
     }
 
     # Always, as natural sort is the fallback
@@ -662,6 +672,8 @@ sub packages_to_compile_check {
 
         @relative_files = sort { $compare_sub->( $a, $b ) } @relative_files;
     }
+
+    App::perlc::Plugin->set_build(undef);
 
     return @relative_files;
 }

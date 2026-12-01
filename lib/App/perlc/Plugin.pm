@@ -50,6 +50,24 @@ sub config {
     return $self->{config};
 }
 
+# Plugins' view of the build, outside any plugin's hash, so never written
+# into the generated script.  Set by App::perlc only while build hooks run.
+{
+    my $plugin_build;
+
+    sub build {
+        return $plugin_build // lazy_confess('build is only for build hooks, while perlc builds the generated script');
+    }
+
+    sub set_build {
+        my ( $class, $given_plugin_build ) = @_;
+
+        $plugin_build = $given_plugin_build;
+
+        return;
+    }
+}
+
 # Plugins' view of the generated script's run, outside any plugin's hash, so
 # never written into the script.  Set by App::perlc::Runtime there, so unset
 # at build.
@@ -178,9 +196,9 @@ Called once for each package found in the lib directory.  Returns true if the pa
 
 To filter by namespace, use subsumes: C<$namespace-E<gt>subsumes( $relative_file )> is true for everything beneath that namespace.
 
-=item on_build_sort_setup( @relative_files )
+=item on_build_setup()
 
-Called once, after on_build_filter and before sorting, with the packages that are about to be sorted.  They are in no particular order, so a plugin that depends on their order sorts them itself.  on_build_sort is called many times and sees only two packages each time, so an order that depends on the whole list, such as a count, a rank or a shuffled position, is worked out here.  on_build_sort then only looks up the two packages it is given.  L<App::perlc::Plugin::SortMostUsed> is an example: it reads each package's source here to count its users.
+Called once, after on_build_filter and before sorting, for a plugin's setup at build time.  L</build> gives the packages being used.  on_build_sort is called many times and sees only two packages each time, so an order that depends on the whole list, such as a count, a rank or a shuffled position, is worked out here.  L<App::perlc::Plugin::SortMostUsed> is an example: it reads each package's source here to count its users.
 
 =item on_build_sort( $relative_file_a, $relative_file_b )
 
@@ -228,7 +246,7 @@ Called after each package is used.
 
 =head2 Plugins in the generated script
 
-A plugin using any runtime hook is written into the generated script as it was configured, with Data::Dump, and runs there without perlc or perlc's own dependencies.  So:
+A plugin using any runtime hook is written into the generated script as its build hooks left it, with Data::Dump, and runs there without perlc or perlc's own dependencies.  So:
 
 =over 4
 
@@ -248,17 +266,13 @@ The script is written to the shared temporary directory, so a plugin whose confi
 
 A plugin with only build hooks never runs during the compile check, so it can use any module it likes.  L<App::perlc::Plugin::Ignore> uses List::Util.
 
-A plugin with runtime hooks runs during the compile check, so it loads as little as it can.  Its build-time methods, new and those named build_ or on_build_, require their modules lazily, so none load when the generated script calls its runtime hooks.  L<App::perlc::Plugin::EnvOverrideJson> decodes its JSON in build_add_config, so JSON::PP never loads during the compile check.
+A plugin with runtime hooks runs during the compile check, so it loads as little as it can.  Its build-time methods, those named build_ or on_build_, require their modules lazily, so none load when the generated script calls its runtime hooks.  L<App::perlc::Plugin::EnvOverrideJson> decodes its JSON in build_add_config, so JSON::PP never loads during the compile check.
 
 App::perlc::Plugin is a plain blessed hash with no dependencies, so it loads nothing into the compile check.  Build a runtime plugin the same way, not with Moose or Moo.  perlc holds its own plugins to this in xt/author/runtime_without_dependencies.t.
 
 =head1 METHODS
 
 =over 4
-
-=item new
-
-Returns a new instance.  Override it to set up state, calling C<$class-E<gt>SUPER::new> first.  perlc calls it once for each plugin class; a plugin does not need to call it.  It runs only at build time: the generated script rebuilds each plugin from its serialized hash.
 
 =item build_add_config( $configuration )
 
@@ -270,19 +284,35 @@ Override it to parse and validate the configuration, so that a bad value fails b
 
 Returns an array reference of each configuration added, in the order given.
 
+=item build
+
+In a build hook, returns the build.  It dies anywhere else, such as in build_add_config or the generated script.  The build has these methods:
+
+=over 4
+
+=item *
+
+lib_path returns the lib directory's absolute path.
+
+=item *
+
+relative_files returns the packages being used, those on_build_filter kept, in no particular order.  It dies in on_build_filter.
+
+=back
+
 =item runtime
 
 In a runtime hook, returns the generated script's runtime.  It dies at build time.  The runtime has these methods:
 
 =over 4
 
-=item lib_path
+=item *
 
-Returns the lib directory's absolute path, as added to @INC, so it begins the %INC paths of the packages loaded from it.
+lib_path returns the lib directory's absolute path, as added to @INC, so it begins the %INC paths of the packages loaded from it.
 
-=item package_count
+=item *
 
-Returns the number of packages the generated script uses.
+package_count returns the number of packages the generated script uses.
 
 =back
 
