@@ -3,25 +3,41 @@ package App::perlc::LibPath;
 use strict;
 use warnings;
 
-use File::Spec ();
-
 use App::perlc::Util qw(lazy_confess);
 
 # Lib dir being checked, for build and runtime alike: the build sets it from
-# the options, the generated script from its header.  Functions, called by
-# full name, as App::perlc and others have lib_path methods of their own.
+# the options, the generated script from its header.  given_lib_path: as given
+# or found, untouched, for messages.  lib_path: its real path, for all else.
+# Functions, called by full name, as App::perlc and others have lib_path
+# methods of their own.
 
 {
+    my $given_lib_path;
     my $lib_path;
 
-    # Absolute, so the same dir whatever the cwd, in messages and the generated
-    # script
+    # lib_path: worked out from given_lib_path unless passed, as the generated
+    # script does, having the build's, not its cwd
     sub set_lib_path {
-        my ($given_lib_path) = @_;
+        my (%args) = @_;
 
-        $lib_path = defined $given_lib_path ? File::Spec->rel2abs($given_lib_path) : undef;
+        my $given_lib_path_arg = delete $args{given_lib_path};
+        my $lib_path_arg       = delete $args{lib_path};
+
+        lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
+
+        $given_lib_path = $given_lib_path_arg;
+
+        # Cwd only at build, so the generated script doesn't load it
+        $lib_path
+            = defined $lib_path_arg       ? $lib_path_arg
+            : defined $given_lib_path_arg ? do { require Cwd; Cwd::realpath($given_lib_path_arg) }
+            :                               undef;
 
         return;
+    }
+
+    sub given_lib_path {
+        return $given_lib_path // lazy_confess('App::perlc::LibPath given_lib_path is read before it is set');
     }
 
     sub lib_path {

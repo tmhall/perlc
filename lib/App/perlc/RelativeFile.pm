@@ -82,7 +82,7 @@ sub new {
         my $lib_path = App::perlc::LibPath::lib_path();
 
         if ( defined $value ) {
-            my $no_match_message = "$option $value does not match anything in $lib_path";
+            my $no_match_message = "$option $value does not match anything in @{[ App::perlc::LibPath::given_lib_path() ]}";
 
             # Package given, but only its namespace's dir exists: how to name that
             my $namespace_dir = $relative_file->file =~ s/\.pm\z//r;
@@ -260,7 +260,7 @@ Returns all but the last component of file: Foo for Foo/Bar.pm and for Foo/Bar, 
 
 =item full_path
 
-Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_setup.
+Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_sort.
 
 =item namespaces
 

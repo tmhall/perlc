@@ -34,10 +34,21 @@ sub build_sort_priority {
     return -50;
 }
 
+# Positions worked out on the first call, from the packages being sorted
+sub on_build_sort {
+    my ( $self, $relative_file_a, $relative_file_b ) = @_;
+
+    my $position_for_pkg = $self->{position_for_pkg} //= $self->_position_for_pkg;
+
+    my $shuffled_cmp = $position_for_pkg->{ $relative_file_a->pkg } <=> $position_for_pkg->{ $relative_file_b->pkg };
+
+    return $shuffled_cmp;
+}
+
 # Position of each package, from a Fisher-Yates shuffle of the packages sorted
 # by name, so a seed gives the same order whatever order they came in.  Seed
 # printed when picked here, to repeat the order.
-sub on_build_setup {
+sub _position_for_pkg {
     my $self = shift;
 
     my $given_seed = $self->config->[-1];
@@ -60,19 +71,9 @@ sub on_build_setup {
         @shuffled_relative_files[ $i, $j ] = @shuffled_relative_files[ $j, $i ];
     }
 
-    $self->{position_for_pkg} = { map { $shuffled_relative_files[$_]->pkg => $_ } 0 .. $#shuffled_relative_files };
+    my %position_for_pkg = map { $shuffled_relative_files[$_]->pkg => $_ } 0 .. $#shuffled_relative_files;
 
-    return;
-}
-
-sub on_build_sort {
-    my ( $self, $relative_file_a, $relative_file_b ) = @_;
-
-    my $position_for_pkg = $self->{position_for_pkg};
-
-    my $shuffled_cmp = $position_for_pkg->{ $relative_file_a->pkg } <=> $position_for_pkg->{ $relative_file_b->pkg };
-
-    return $shuffled_cmp;
+    return \%position_for_pkg;
 }
 
 1;

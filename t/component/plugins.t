@@ -286,7 +286,7 @@ subtest 'IsolatedNamespace ahead of the default build_sort_priority' => sub {
     is( pkgs_to_compile_check($perlc), [qw(A B Z2 Z10 Legacy::Old QA::Helper)], 'isolated namespace still sorts last' );
 };
 
-subtest 'on_build_setup' => sub {
+subtest 'on_build_sort, over the whole list' => sub {
     my @cases = (
         {   test_name        => 'sorts from what it saw of every package',
             filtered_out     => [],
@@ -540,30 +540,24 @@ sub on_build_filter {
     return $is_kept;
 }
 
-# Plugin sorting packages in dirs with the fewest packages first, counted in
-# on_build_setup
+# Plugin sorting packages in dirs with the fewest packages first, counted on
+# the first on_build_sort call
 package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages) test plugin, beside the others
 
 use parent -norequire, 'App::perlc::Plugin';
 
-sub on_build_setup {
-    my $self = shift;
-
-    my %pkg_count_for_dir;
-
-    for my $relative_file ( $self->build->relative_files ) {
-        $pkg_count_for_dir{ $relative_file->dirname }++;
-    }
-
-    $self->{pkg_count_for_dir} = \%pkg_count_for_dir;
-
-    return;
-}
-
 sub on_build_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
-    my $pkg_count_for_dir = $self->{pkg_count_for_dir};
+    my $pkg_count_for_dir = $self->{pkg_count_for_dir} //= do {
+        my %pkg_count_for_dir;
+
+        for my $relative_file ( $self->build->relative_files ) {
+            $pkg_count_for_dir{ $relative_file->dirname }++;
+        }
+
+        \%pkg_count_for_dir;
+    };
 
     my $fewest_in_dir_cmp
         = $pkg_count_for_dir->{ $relative_file_a->dirname } <=> $pkg_count_for_dir->{ $relative_file_b->dirname };

@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 1;
+plan 2;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -15,9 +15,10 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Local::PerlcTest qw(
     make_lib_dir
     run_perlc
+    temp_dir
 );
 
-# Lib dir: Builder, a plugin keeping what build gives it in on_build_setup and
+# Lib dir: Builder, a plugin keeping what build gives each build hook and
 # printing it in on_runtime_setup; App, and App::Model beneath it
 my $lib_dir = make_lib_dir(
     {   'Builder.pm' => <<'END_OF_PM',
@@ -27,13 +28,23 @@ use warnings;
 use parent 'App::perlc::Plugin';
 sub on_build_setup {
     my $self = shift;
-    $self->{pkgs}     = join ' ', sort map { $_->pkg } $self->build->relative_files;
-    $self->{lib_path} = $self->build->lib_path;
+    $self->{setup_pkgs} = join ' ', sort map { $_->pkg } $self->build->relative_files;
+    return;
+}
+sub on_build_sort {
+    my $self = shift;
+    $self->{sort_pkgs} //= join ' ', sort map { $_->pkg } $self->build->relative_files;
+    return 0;
+}
+sub on_build_finish {
+    my $self = shift;
+    $self->{finish_pkgs} = join ' ', map { $_->pkg } $self->build->relative_files;
+    $self->{lib_path}    = $self->build->lib_path;
     return;
 }
 sub on_runtime_setup {
     my $self = shift;
-    print "$self->{pkgs}\n$self->{lib_path}\n";
+    print "$_\n" for @$self{qw(setup_pkgs sort_pkgs finish_pkgs lib_path)};
     return;
 }
 1;
@@ -43,24 +54,27 @@ END_OF_PM
     }
 );
 
-subtest 'build, from on_build_setup to the runtime' => sub {
+subtest 'build, from each build hook to the runtime' => sub {
     my @cases = (
-        {   test_name     => 'every package',
-            options       => [ '--plugin' => 'Builder' ],
-            expected_pkgs => 'App App::Model Builder',
+        {   test_name            => 'every package',
+            options              => [ '--plugin' => 'Builder' ],
+            expected_sort_pkgs   => 'App App::Model Builder',
+            expected_finish_pkgs => 'App Builder App::Model',
         },
-        {   test_name     => 'a package ignored',
-            options       => [ '--plugin' => 'Builder', '--ignore' => 'App::Model' ],
-            expected_pkgs => 'App Builder',
+        {   test_name            => 'a package ignored',
+            options              => [ '--plugin' => 'Builder', '--ignore' => 'App::Model' ],
+            expected_sort_pkgs   => 'App Builder',
+            expected_finish_pkgs => 'App Builder',
         },
     );
 
-    plan 3 * @cases;
+    plan 5 * @cases;
 
     for my $case (@cases) {
-        my $test_name     = delete $case->{test_name}     // confess 'test_name is required';
-        my $options       = delete $case->{options}       // confess 'options is required';
-        my $expected_pkgs = delete $case->{expected_pkgs} // confess 'expected_pkgs is required';
+        my $test_name            = delete $case->{test_name}            // confess 'test_name is required';
+        my $options              = delete $case->{options}              // confess 'options is required';
+        my $expected_sort_pkgs   = delete $case->{expected_sort_pkgs}   // confess 'expected_sort_pkgs is required';
+        my $expected_finish_pkgs = delete $case->{expected_finish_pkgs} // confess 'expected_finish_pkgs is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
@@ -68,12 +82,27 @@ subtest 'build, from on_build_setup to the runtime' => sub {
 
         is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
 
-        my ( $pkgs, $lib_path ) = split /\n/, $result->{stdout};
+        my ( $setup_pkgs, $sort_pkgs, $finish_pkgs, $lib_path ) = split /\n/, $result->{stdout};
 
-        is( $pkgs, $expected_pkgs, "$test_name: relative_files, those on_build_filter kept, reach the runtime" );
-        is( path( $lib_path // '' )->realpath->stringify,
-            path($lib_dir)->realpath->stringify,
-            "$test_name: lib_path is the lib dir"
-          );
+        is( $setup_pkgs,  'App App::Model Builder',            "$test_name: on_build_setup sees every package found" );
+        is( $sort_pkgs,   $expected_sort_pkgs,                 "$test_name: on_build_sort sees those on_build_filter kept" );
+        is( $finish_pkgs, $expected_finish_pkgs,               "$test_name: on_build_finish sees them in their final order" );
+        is( $lib_path,    path($lib_dir)->realpath->stringify, "$test_name: lib_path is the lib dir's real path" );
     }
+};
+
+subtest 'build lib_path, from a --lib through a symlink' => sub {
+    plan skip_all => 'symlinks unsupported' if !eval { symlink '', ''; 1 };
+    plan 2;
+
+    my $linked_lib_dir = temp_dir('link')->child('lib');
+    symlink $lib_dir, $linked_lib_dir or die "Unable to link lib: $!";
+
+    my $result = run_perlc( '--lib', $linked_lib_dir, '--plugin' => 'Builder' );
+
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+
+    my $lib_path = ( split /\n/, $result->{stdout} )[3];
+
+    is( $lib_path, path($lib_dir)->realpath->stringify, "lib_path is the lib dir's real path, as the runtime's is" );
 };
