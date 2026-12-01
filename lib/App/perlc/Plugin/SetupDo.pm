@@ -5,7 +5,7 @@ use warnings;
 
 use File::Spec ();
 
-use App::perlc::Runtime;
+use App::perlc::LibPath;
 
 use parent 'App::perlc::Plugin';
 
@@ -16,7 +16,7 @@ sub on_runtime_setup {
     my $self = shift;
 
     for my $file ( @{ $self->config } ) {
-        my $path = File::Spec->rel2abs( $file, App::perlc::Runtime->lib_path );
+        my $path = File::Spec->rel2abs( $file, App::perlc::LibPath->lib_path );
 
         -r $path    #
             or die "--setup-do $file is not a readable file\n";
