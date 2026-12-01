@@ -39,6 +39,7 @@ sub RUNTIME_HOOKS {
         on_runtime_preprocess_use
         on_runtime_require
         on_runtime_postprocess_use
+        on_runtime_finish
     );
 }
 
@@ -160,6 +161,14 @@ sub on_runtime_postprocess_use {
     die "Package not loaded @{[ $file_being_checked->pkg ]}\n" if !$INC{ $file_being_checked->file };
 
     $self->dispatch_hook( 'on_runtime_postprocess_use', $file_being_checked );
+
+    return;
+}
+
+sub on_runtime_finish {
+    my $self = shift;
+
+    $self->dispatch_hook('on_runtime_finish');
 
     return;
 }

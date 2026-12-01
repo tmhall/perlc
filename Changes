@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.014     2026-12-01
+      - Add on_runtime_finish, after the last package is used; ProgressBar
+        erases its bar there (#368).
+
 0.013     2026-12-01
       - The generated script gets runtime->package_count from the build,
         rather than counting its own use lines (#363).

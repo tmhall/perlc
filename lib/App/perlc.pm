@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.013';
+our $VERSION = '0.014';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -195,6 +195,8 @@ END_OF_HEADER
             qq{BEGIN { \$perlc->on_runtime_postprocess_use(); }\n},
         );
     }
+
+    $fh->print(qq{BEGIN { \$perlc->on_runtime_finish(); }\n});
 
     return $self->script_path;
 }

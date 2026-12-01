@@ -98,14 +98,12 @@ sub on_runtime_preprocess_use {
 }
 
 # Erased after the last use, leaving perl -wc's output as it was
-sub on_runtime_postprocess_use {
+sub on_runtime_finish {
     my ($self) = @_;
 
     return if !_stderr_is_terminal();
 
-    if ( $self->{used_count} == $self->runtime->package_count ) {
-        print STDERR "\r\e[K";
-    }
+    print STDERR "\r\e[K";
 
     return;
 }
