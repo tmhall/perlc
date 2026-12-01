@@ -27,7 +27,7 @@ use App::perlc::Util qw(
 #     $perlc->on_runtime_setup;
 
 # Generated script's line using a package
-my $use_line_pattern = qr/\ABEGIN [ ] [{] [^}]* [}] [ ] use [ ] (\S+) [ ] \(\);/x;
+my $USE_LINE_RE = qr/\ABEGIN [ ] [{] [^}]* [}] [ ] use [ ] (\S+) [ ] \(\);/x;
 
 # Hooks the checked process calls; plugins listing one are written into the
 # generated script.  on_runtime_require called by the require override,
@@ -192,7 +192,7 @@ sub relative_file_at_line {
 
     my $line = $self->script_lines->[ $linenum - 1 ];
 
-    my ($pkgname) = $line =~ $use_line_pattern
+    my ($pkgname) = $line =~ $USE_LINE_RE
         or die "Can't find pkg at line $linenum: $line\n";
 
     return App::perlc::RelativeFile->new( pkg => $pkgname );

@@ -6,48 +6,39 @@ use warnings;
 use App::perlc::Runtime;
 use App::perlc::Util qw(lazy_confess);
 
+# ------------------------------------------------------------------------------
+# Class methods
+
 # Singleton of each plugin class
-my %instance_for_class;
+{
+    my %instance_for_class;
 
-sub instance {
-    my $class = shift;
+    sub instance {
+        my $class = shift;
 
-    my $instance = $instance_for_class{$class} ||= $class->new;
+        my $instance = $instance_for_class{$class} ||= $class->new;
 
-    return $instance;
-}
+        return $instance;
+    }
 
-# Make $plugin the instance, as the generated script does with those the build
-# stored
-sub set_instance {
-    my ( $class, $plugin ) = @_;
+    # Make $plugin the instance, as the generated script does with those the
+    # build stored
+    sub set_instance {
+        my ( $class, $plugin ) = @_;
 
-    $instance_for_class{$class} = $plugin;
+        $instance_for_class{$class} = $plugin;
 
-    return;
-}
+        return;
+    }
 
-# Next instance call builds a fresh one
-sub clear_instance {
-    my $class = shift;
+    # Next instance call builds a fresh one
+    sub clear_instance {
+        my $class = shift;
 
-    delete $instance_for_class{$class};
+        delete $instance_for_class{$class};
 
-    return;
-}
-
-sub new {
-    my $class = shift;
-
-    my $plugin = bless { config => [] }, $class;
-
-    return $plugin;
-}
-
-sub config {
-    my $self = shift;
-
-    return $self->{config};
+        return;
+    }
 }
 
 # Plugins' view of the build, outside any plugin's hash, so never written
@@ -85,6 +76,26 @@ sub config {
 
         return;
     }
+}
+
+# ------------------------------------------------------------------------------
+# Constructor
+
+sub new {
+    my $class = shift;
+
+    my $plugin = bless { config => [] }, $class;
+
+    return $plugin;
+}
+
+# ------------------------------------------------------------------------------
+# Instance methods
+
+sub config {
+    my $self = shift;
+
+    return $self->{config};
 }
 
 sub build_add_config {
