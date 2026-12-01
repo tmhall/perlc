@@ -18,6 +18,7 @@ lib/App/perlc/Plugin/EnvOverrideJson.pm
 lib/App/perlc/Plugin/FakeMissingCpan.pm
 lib/App/perlc/Plugin/Ignore.pm
 lib/App/perlc/Plugin/IsolatedNamespace.pm
+lib/App/perlc/Plugin/ProgressBar.pm
 lib/App/perlc/Plugin/SetupDo.pm
 lib/App/perlc/Plugin/SetupEval.pm
 lib/App/perlc/Plugin/SortMostUsed.pm
@@ -56,6 +57,7 @@ t/e2e/lib_print.t
 t/e2e/namespaces.t
 t/e2e/on_runtime_require.t
 t/e2e/package_count.t
+t/e2e/progress_bar.t
 t/e2e/setup_do.t
 t/e2e/setup_eval.t
 t/e2e/sort_most_used.t

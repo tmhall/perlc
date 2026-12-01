@@ -1,5 +1,8 @@
 Revision history for App-perlc
 
+0.009     2026-11-30
+      - Add a just-for-fun progress bar plugin (#353).
+
 0.008     2026-11-30
       - Add runtime->lib_path for runtime plugins (#356).
 
