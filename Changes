@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.012     2026-12-01
+      - Add on_build_setup, first, on_build_filter_setup, on_build_finish, last,
+        and $self->build for plugins; on_build_sort_setup now runs just before
+        sorting.  State build hooks set reaches the runtime.  lib_path is the
+        lib dir's real path in both; messages name it as given (#359).
+
 0.011     2026-12-01
       - A plugin's runtime offers only what is documented, and dies when
         called at build time (#362).

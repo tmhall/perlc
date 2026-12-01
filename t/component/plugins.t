@@ -547,11 +547,11 @@ package Local::FewestInDirFirstPlugin;    ## no critic (ProhibitMultiplePackages
 use parent -norequire, 'App::perlc::Plugin';
 
 sub on_build_sort_setup {
-    my ( $self, @relative_files ) = @_;
+    my $self = shift;
 
     my %pkg_count_for_dir;
 
-    for my $relative_file (@relative_files) {
+    for my $relative_file ( $self->build->relative_files ) {
         $pkg_count_for_dir{ $relative_file->dirname }++;
     }
 

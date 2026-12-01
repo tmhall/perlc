@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.011';
+our $VERSION = '0.012';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -21,6 +21,8 @@ use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::Perlcrc;
+use App::perlc::Plugin;
+use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
 use App::perlc::Runtime;
 use App::perlc::Util qw(
@@ -55,10 +57,9 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        my $lib_path = $self->lib_path;
-
-        # Own .perlcrc badly formed: usage error, as before
-        return eval { App::perlc::Perlcrc->new( dir => $lib_path )->load }    #
+        # As given, as messages name its file.  Own .perlcrc badly formed: usage
+        # error, as before
+        return eval { App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load }    #
             // pod2usage( -msg => $@ =~ s/\n\z//r, -verbose => 0 );
     },
 );
@@ -86,13 +87,16 @@ has 'script_path' => (
     default => sub { path($0) },
 );
 
-# Kept on LibPath as a string, so the checked process reads it without
-# App::perlc or Path::Tiny
+# Kept on LibPath, so the checked process reads them without App::perlc or
+# Path::Tiny.  Set from the dir as given or found, undef to unset; read as its
+# real path
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
 
     if (@given_lib_path) {
-        App::perlc::LibPath::set_lib_path(@given_lib_path);
+        my ($given_lib_path) = @given_lib_path;
+
+        App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_path );
 
         return;
     }
@@ -100,6 +104,15 @@ sub lib_path {
     my $lib_path = path( App::perlc::LibPath::lib_path() );
 
     return $lib_path;
+}
+
+# As given or found, untouched, for messages
+sub given_lib_path {
+    my $self = shift;
+
+    my $given_lib_path = path( App::perlc::LibPath::given_lib_path() );
+
+    return $given_lib_path;
 }
 
 sub build_script {
@@ -110,16 +123,19 @@ sub build_script {
 
     # First line of STDOUT, before any plugin's output, for Test::perlc (#234) to read
     if ( $self->cli_final->lib_print ) {
-        print $self->lib_path->absolute, "\n";
+        print $self->lib_path, "\n";
     }
 
     # Stale namespaces: .perlcrc ignored once installed and found from @INC
     if ( my $difference = $self->perlcrc->namespace_difference ) {
-        my $lib_path = $self->lib_path;
+        my $lib_path = $self->given_lib_path;
 
         warn "The .perlcrc in $lib_path is out of date, as $difference.\n"
             . "Run perlc config add --lib $lib_path to update it.\n\n";
     }
+
+    # Before the header, so state build hooks set reaches the runtime
+    my @relative_files = $self->packages_to_compile_check;
 
     # Only those the checked process calls, as stored, so it runs without App::perlc
     my @runtime_plugins = grep { $_->runtime_hooks } @{ $self->plugins };
@@ -149,9 +165,10 @@ use App::perlc::Runtime;
 my \$perlc;
 BEGIN {
     \$perlc = App::perlc::Runtime->new(
-        lib_dir => @{[ pp( $self->lib_path->realpath->stringify ) ]},
-        hooks   => $runtime_hooks_dump,
-        plugins => $runtime_plugins_dump,
+        lib_dir       => @{[ pp( $self->lib_path->stringify ) ]},
+        given_lib_dir => @{[ pp( $self->given_lib_path->stringify ) ]},
+        hooks         => $runtime_hooks_dump,
+        plugins       => $runtime_plugins_dump,
     );
     \$perlc->on_runtime_setup();
 }
@@ -160,7 +177,7 @@ END_OF_HEADER
 
     my %is_seen_namespace;
 
-    for my $relative_file ( $self->packages_to_compile_check ) {
+    for my $relative_file (@relative_files) {
         for my $namespace ( $relative_file->namespaces ) {
             next if $is_seen_namespace{ $namespace->pkg }++;
 
@@ -221,7 +238,7 @@ sub process_configuration {
     $self->process_custom_argv;
 
     # Lib dir in @INC, so custom plugins load
-    lib->import( $self->lib_path->realpath->stringify );
+    lib->import( $self->lib_path->stringify );
 
     $self->process_plugins();
 
@@ -604,12 +621,25 @@ sub perlc_lib_dir {
     return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
 }
 
-# Lib dir packages to compile check, as RelativeFiles: filtered, then sorted
+# Lib dir packages to compile check, as RelativeFiles: set up for, filtered,
+# sorted, then finished with, each step after its own setup.
+# build->relative_files: a copy as they stand at each, as filtering and
+# sorting change @relative_files
 sub packages_to_compile_check {
     my $self = shift;
 
     my @relative_files = map { App::perlc::RelativeFile->new( file => $_->file ) }
         App::perlc::LibEntry->new( lib_dir => $self->lib_path )->all_packages;
+
+    App::perlc::Plugin->set_build( App::perlc::PluginBuild->new( relative_files => [@relative_files] ) );
+
+    for my $setup_plugin ( grep { $_->can('on_build_setup') } @{ $self->plugins } ) {
+        $setup_plugin->on_build_setup;
+    }
+
+    for my $filter_setup_plugin ( grep { $_->can('on_build_filter_setup') } @{ $self->plugins } ) {
+        $filter_setup_plugin->on_build_filter_setup;
+    }
 
     if ( my @filter_plugins = grep { $_->can('on_build_filter') } @{ $self->plugins } ) {
         @relative_files = grep {
@@ -618,9 +648,10 @@ sub packages_to_compile_check {
         } @relative_files;
     }
 
-    # Whole list, once, so on_build_sort only looks up the two packages
+    App::perlc::Plugin->set_build( App::perlc::PluginBuild->new( relative_files => [@relative_files] ) );
+
     for my $sort_setup_plugin ( grep { $_->can('on_build_sort_setup') } @{ $self->plugins } ) {
-        $sort_setup_plugin->on_build_sort_setup(@relative_files);
+        $sort_setup_plugin->on_build_sort_setup;
     }
 
     # Always, as natural sort is the fallback
@@ -662,6 +693,14 @@ sub packages_to_compile_check {
 
         @relative_files = sort { $compare_sub->( $a, $b ) } @relative_files;
     }
+
+    App::perlc::Plugin->set_build( App::perlc::PluginBuild->new( relative_files => [@relative_files] ) );
+
+    for my $finish_plugin ( grep { $_->can('on_build_finish') } @{ $self->plugins } ) {
+        $finish_plugin->on_build_finish;
+    }
+
+    App::perlc::Plugin->set_build(undef);
 
     return @relative_files;
 }

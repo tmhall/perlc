@@ -17,7 +17,12 @@ use App::perlc::Util qw(
 # Checked process's side of perlc, without App::perlc: the generated script's
 # hooks
 #
-#     my $perlc = App::perlc::Runtime->new( lib_dir => $lib_dir, hooks => \@hooks, plugins => \@plugins );
+#     my $perlc = App::perlc::Runtime->new(
+#         lib_dir       => $lib_dir,
+#         given_lib_dir => $given_lib_dir,
+#         hooks         => \@hooks,
+#         plugins       => \@plugins,
+#     );
 #     $perlc->on_runtime_setup;
 
 # Generated script's line using a package
@@ -36,19 +41,21 @@ sub RUNTIME_HOOKS {
     );
 }
 
-# hooks: those the plugins list, as the build found them, since their classes
+# lib_dir: real path, as the build found it; given_lib_dir: as given, for
+# messages.  hooks: those the plugins list, as the build found them, since their classes
 # load only here.  plugins: instances the build stored, in hook call order;
 # each becomes its class's instance
 sub new {
     my ( $class, %args ) = @_;
 
-    my $lib_dir = delete $args{lib_dir} // lazy_confess('lib_dir is required');
-    my $hooks   = delete $args{hooks}   // lazy_confess('hooks is required');
-    my $plugins = delete $args{plugins} // lazy_confess('plugins is required');
+    my $lib_dir       = delete $args{lib_dir}       // lazy_confess('lib_dir is required');
+    my $given_lib_dir = delete $args{given_lib_dir} // lazy_confess('given_lib_dir is required');
+    my $hooks         = delete $args{hooks}         // lazy_confess('hooks is required');
+    my $plugins       = delete $args{plugins}       // lazy_confess('plugins is required');
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    App::perlc::LibPath::set_lib_path($lib_dir);
+    App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_dir, lib_path => $lib_dir );
 
     # Lib dir in @INC, so custom plugins load
     lib->import( App::perlc::LibPath::lib_path() );

@@ -38,7 +38,7 @@ sub build_sort_priority {
 # by name, so a seed gives the same order whatever order they came in.  Seed
 # printed when picked here, to repeat the order.
 sub on_build_sort_setup {
-    my ( $self, @relative_files ) = @_;
+    my $self = shift;
 
     my $given_seed = $self->config->[-1];
 
@@ -52,7 +52,7 @@ sub on_build_sort_setup {
         print "SortShuffle seed $picked_seed.  Repeat this order with --plugin @{[ ref $self ]}=$picked_seed\n\n";
     }
 
-    my @shuffled_relative_files = sort { $a->pkg cmp $b->pkg } @relative_files;
+    my @shuffled_relative_files = sort { $a->pkg cmp $b->pkg } $self->build->relative_files;
 
     for my $i ( reverse 1 .. $#shuffled_relative_files ) {
         my $j = int rand( $i + 1 );

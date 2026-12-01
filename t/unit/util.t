@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 15;
+plan 16;
 
 use Capture::Tiny qw(
     capture
@@ -21,6 +21,7 @@ use App::perlc::Util qw(
     lazy_confess
     lazy_decode_json
     lazy_longmess
+    lazy_realpath
     lib_root_for_module
     natural_sort_cmp
     perl_file_to_pkg
@@ -443,6 +444,17 @@ subtest lazy_longmess => sub {
 
     like( $longmess, qr{\A[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]$}mx,       "starts at the helper's caller" );
     like( $longmess, qr{^\s+main::__ANON__\(\)[ ]called[ ]at[ ]}mx, 'with a stack trace' );
+};
+
+subtest lazy_realpath => sub {
+    plan 1;
+
+    my $dir = temp_dir();
+    $dir->child('real')->mkdir;
+    symlink $dir->child('real'), $dir->child('link')
+        or confess "Unable to make the symlink: $!";
+
+    is( lazy_realpath( $dir->child('link')->stringify ), $dir->child('real')->realpath->stringify, 'resolves a symlink' );
 };
 
 # Exits, so runs in a script of its own, with the POD it prints from

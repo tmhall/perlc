@@ -17,7 +17,9 @@ sub build_sort_priority {
 # Count of distinct listed packages using each, found by regex in each file's
 # source; a use it misses only changes the order
 sub on_build_sort_setup {
-    my ( $self, @relative_files ) = @_;
+    my $self = shift;
+
+    my @relative_files = $self->build->relative_files;
 
     my %user_count_for_pkg = map { $_->pkg => 0 } @relative_files;
 
@@ -94,7 +96,7 @@ This plugin compile checks the packages used by the most other packages first.  
 
 Packages with the same count are left to any sort plugin with a lower build_sort_priority, and then to perlc's natural sort.  Its build_sort_priority is 50, below --isolated-namespace, so isolated namespaces still come last.
 
-It is also the example of a sort worked out over the whole list of packages: on_build_sort_setup in L<App::perlc::Plugin> reads each package once and counts its users, and on_build_sort only compares two counts.
+It is also the example of a sort worked out over the whole list of packages: on_build_sort_setup, described in L<App::perlc::Plugin>, reads each package once and counts its users, and on_build_sort only compares two counts.
 
 =head1 LIMITATIONS
 

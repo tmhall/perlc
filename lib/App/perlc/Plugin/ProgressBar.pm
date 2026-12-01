@@ -31,18 +31,16 @@ my $DEFAULT_TERMINAL_WIDTH = 80;
 
 # Width of STDERR's terminal, found at build, where modules may load; kept in
 # the instance, so the generated script has it
-sub new {
-    my ( $class, @args ) = @_;
+sub on_build_setup {
+    my ($self) = @_;
 
-    my $plugin = $class->SUPER::new(@args);
-
-    return $plugin if !_stderr_is_terminal();
+    return if !_stderr_is_terminal();
 
     my ($detected_width) = eval { require Term::ReadKey; Term::ReadKey::GetTerminalSize( \*STDERR ) };
 
-    $plugin->{terminal_width} = $detected_width || $DEFAULT_TERMINAL_WIDTH;
+    $self->{terminal_width} = $detected_width || $DEFAULT_TERMINAL_WIDTH;
 
-    return $plugin;
+    return;
 }
 
 sub on_runtime_setup {

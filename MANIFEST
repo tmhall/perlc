@@ -27,6 +27,7 @@ lib/App/perlc/Plugin/SortShuffle.pm
 lib/App/perlc/Plugin/UseStrict.pm
 lib/App/perlc/Plugin/Verbose.pm
 lib/App/perlc/Plugin/WarnWithStackTrace.pm
+lib/App/perlc/PluginBuild.pm
 lib/App/perlc/PluginRuntime.pm
 lib/App/perlc/RelativeFile.pm
 lib/App/perlc/Runtime.pm
@@ -45,6 +46,7 @@ t/component/perlcrc.t
 t/component/plugins.t
 t/component/relative_file.t
 t/component/script_id.t
+t/e2e/build.t
 t/e2e/compile_check.t
 t/e2e/config.t
 t/e2e/config_custom_options.t
