@@ -14,6 +14,25 @@ my $BAR_WIDTH = 20;
 # when each pulls in many packages, then less often
 my $SCAN_GROWTH_FACTOR = 1.05;
 
+# When Term::ReadKey is not installed, or can't tell
+my $DEFAULT_TERMINAL_WIDTH = 80;
+
+# Width of STDERR's terminal, found at build, where modules may load; kept in
+# the instance, so the generated script has it
+sub new {
+    my ( $class, @args ) = @_;
+
+    my $plugin = $class->SUPER::new(@args);
+
+    return $plugin if !-t STDERR;    ## no critic (ProhibitInteractiveTest) STDERR a terminal, not an interactive session
+
+    my ($detected_width) = eval { require Term::ReadKey; Term::ReadKey::GetTerminalSize( \*STDERR ) };
+
+    $plugin->{terminal_width} = $detected_width || $DEFAULT_TERMINAL_WIDTH;
+
+    return $plugin;
+}
+
 sub on_runtime_setup {
     my ($self) = @_;
 
@@ -51,7 +70,18 @@ sub on_runtime_preprocess_use {
         my $filled_width = int( $BAR_WIDTH * $loaded_count / $package_count );
         my $bar          = '#' x $filled_width . ' ' x ( $BAR_WIDTH - $filled_width );
 
-        print STDERR "\r\e[K[$bar] $loaded_count/$package_count @{[ $file_being_checked->pkg ]}";
+        my $bar_and_counts = "[$bar] $loaded_count/$package_count ";
+
+        # Short of the last column, as some terminals wrap on reaching it.  A
+        # long name keeps its end, which tells packages apart.
+        my $pkg_width = $self->{terminal_width} - 1 - length $bar_and_counts;
+        my $shown_pkg = $file_being_checked->pkg;
+
+        if ( length $shown_pkg > $pkg_width ) {
+            $shown_pkg = '...' . substr $shown_pkg, -( $pkg_width - 3 );
+        }
+
+        print STDERR "\r\e[K$bar_and_counts$shown_pkg";
 
         $self->{next_scan_at_use} = int( $used_count * $SCAN_GROWTH_FACTOR ) + 1;
     }
@@ -86,7 +116,7 @@ App::perlc::Plugin::ProgressBar - Draw a progress bar during the compile check, 
 
 =head1 DESCRIPTION
 
-Draws a progress bar on STDERR, when it is a terminal, naming the package about to be loaded.  It skips packages already loaded by an earlier one, and redraws less often as the check goes on.  The bar is erased after the last package.  It does not work with --verbose, and a warning or failure prints on the bar's line.
+Draws a progress bar on STDERR, when it is a terminal, naming the package about to be loaded.  It skips packages already loaded by an earlier one, and redraws less often as the check goes on.  The line fits the terminal's width, found with L<Term::ReadKey> when it is installed and taken as 80 columns otherwise, by cutting the front off a long package name.  The bar is erased after the last package.  It does not work with --verbose, and a warning or failure prints on the bar's line.
 
 =head1 SEE ALSO
 
