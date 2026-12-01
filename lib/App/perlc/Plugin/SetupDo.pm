@@ -5,8 +5,6 @@ use warnings;
 
 use File::Spec ();
 
-use App::perlc::LibPath;
-
 use parent 'App::perlc::Plugin';
 
 # Each config a Perl file, done as generated script starts, before any package
@@ -16,7 +14,7 @@ sub on_runtime_setup {
     my $self = shift;
 
     for my $file ( @{ $self->config } ) {
-        my $path = File::Spec->rel2abs( $file, App::perlc::LibPath::lib_path() );
+        my $path = File::Spec->rel2abs( $file, $self->runtime->lib_path );
 
         -r $path    #
             or die "--setup-do $file is not a readable file\n";

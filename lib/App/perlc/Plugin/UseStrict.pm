@@ -5,8 +5,6 @@ use warnings;
 
 use Cwd ();
 
-use App::perlc::LibPath;
-
 use parent 'App::perlc::Plugin';
 
 # Warn about each package used without use strict, recording each file that
@@ -53,7 +51,7 @@ sub save_preloaded {
     my $self = shift;
 
     # Trailing "/", so lib dir /x/lib doesn't take in /x/library
-    my $lib_dir_prefix = App::perlc::LibPath::lib_path() . '/';
+    my $lib_dir_prefix = $self->runtime->lib_path . '/';
 
     for my $file ( keys %INC ) {
         my $inc_path = $INC{$file};

@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use App::perlc::Runtime;
+use App::perlc::Util qw(lazy_confess);
 
 # Singleton of each plugin class
 my %instance_for_class;
@@ -49,20 +50,23 @@ sub config {
     return $self->{config};
 }
 
-sub runtime {
-    my $self = shift;
+# Plugins' view of the generated script's run, outside any plugin's hash, so
+# never written into the script.  Set by App::perlc::Runtime there, so unset
+# at build.
+{
+    my $plugin_runtime;
 
-    return $self->{runtime};
-}
+    sub runtime {
+        return $plugin_runtime // lazy_confess('runtime is only for runtime hooks, in the generated script');
+    }
 
-# Set by App::perlc::Runtime in the generated script, after the plugin is
-# written into it
-sub set_runtime {
-    my ( $self, $runtime ) = @_;
+    sub set_runtime {
+        my ( $class, $given_plugin_runtime ) = @_;
 
-    $self->{runtime} = $runtime;
+        $plugin_runtime = $given_plugin_runtime;
 
-    return;
+        return;
+    }
 }
 
 sub build_add_config {
@@ -268,7 +272,7 @@ Returns an array reference of each configuration added, in the order given.
 
 =item runtime
 
-In a runtime hook, returns the generated script's runtime.  At build time it is undef.  The runtime has these methods:
+In a runtime hook, returns the generated script's runtime.  It dies at build time.  The runtime has these methods:
 
 =over 4
 

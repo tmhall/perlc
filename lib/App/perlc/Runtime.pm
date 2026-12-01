@@ -6,6 +6,8 @@ use warnings;
 use lib ();
 
 use App::perlc::LibPath;
+use App::perlc::Plugin;
+use App::perlc::PluginRuntime;
 use App::perlc::RelativeFile;
 use App::perlc::Util qw(
     lazy_confess
@@ -32,11 +34,6 @@ sub RUNTIME_HOOKS {
         on_runtime_require
         on_runtime_postprocess_use
     );
-}
-
-# For runtime plugins
-sub lib_path {
-    return App::perlc::LibPath::lib_path();
 }
 
 # hooks: those the plugins list, as the build found them, since their classes
@@ -81,12 +78,13 @@ sub new {
         };
     }
 
+    App::perlc::Plugin->set_runtime( App::perlc::PluginRuntime->new( runtime => $runtime ) );
+
     for my $plugin (@$plugins) {
         my $plugin_class = ref $plugin;
 
         require( perl_pkg_to_file($plugin_class) );
         $plugin_class->set_instance($plugin);
-        $plugin->set_runtime($runtime);
 
         for my $hook ( $plugin->runtime_hooks ) {
             push @{ $runtime->{plugins_for_hook}{$hook} }, $plugin;
