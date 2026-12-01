@@ -17,6 +17,18 @@ my $SCAN_GROWTH_FACTOR = 1.05;
 # When Term::ReadKey is not installed, or can't tell
 my $DEFAULT_TERMINAL_WIDTH = 80;
 
+# Asked once per process, not kept in the instance: the generated script may
+# run again later, with STDERR somewhere else
+{
+    my $stderr_is_terminal;
+
+    sub _stderr_is_terminal {
+        $stderr_is_terminal //= -t STDERR ? 1 : 0;    ## no critic (ProhibitInteractiveTest) STDERR a terminal, not an interactive session
+
+        return $stderr_is_terminal;
+    }
+}
+
 # Width of STDERR's terminal, found at build, where modules may load; kept in
 # the instance, so the generated script has it
 sub new {
@@ -24,7 +36,7 @@ sub new {
 
     my $plugin = $class->SUPER::new(@args);
 
-    return $plugin if !-t STDERR;    ## no critic (ProhibitInteractiveTest) STDERR a terminal, not an interactive session
+    return $plugin if !_stderr_is_terminal();
 
     my ($detected_width) = eval { require Term::ReadKey; Term::ReadKey::GetTerminalSize( \*STDERR ) };
 
@@ -36,9 +48,7 @@ sub new {
 sub on_runtime_setup {
     my ($self) = @_;
 
-    $self->{stderr_is_terminal} = -t STDERR ? 1 : 0;    ## no critic (ProhibitInteractiveTest) STDERR a terminal, not an interactive session
-
-    return if !$self->{stderr_is_terminal};
+    return if !_stderr_is_terminal();
 
     $self->{used_count}       = 0;
     $self->{next_scan_at_use} = 1;
@@ -54,7 +64,7 @@ sub on_runtime_setup {
 sub on_runtime_preprocess_use {
     my ( $self, $file_being_checked ) = @_;
 
-    return if !$self->{stderr_is_terminal};
+    return if !_stderr_is_terminal();
 
     my $used_count = ++$self->{used_count};
 
@@ -93,7 +103,7 @@ sub on_runtime_preprocess_use {
 sub on_runtime_postprocess_use {
     my ($self) = @_;
 
-    return if !$self->{stderr_is_terminal};
+    return if !_stderr_is_terminal();
 
     if ( $self->{used_count} == $self->runtime->package_count ) {
         print STDERR "\r\e[K";
