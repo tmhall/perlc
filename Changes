@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.011     2026-12-01
+      - A plugin's runtime offers only what is documented, and dies when
+        called at build time (#362).
+
 0.010     2026-12-01
       - Keep the lib directory's path in App::perlc::LibPath, shared by
         the build and the runtime (#361).
