@@ -256,6 +256,10 @@ perlc implements this hook by overriding CORE::GLOBAL::require before any plugin
 
 Called after each package is used.
 
+=item on_runtime_finish()
+
+Called once, after the last package is used.  It is not called when a package fails to compile, as perl stops there.
+
 =back
 
 =head2 Plugins in the generated script
