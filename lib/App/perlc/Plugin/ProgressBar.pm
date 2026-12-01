@@ -18,8 +18,11 @@ sub on_runtime_setup {
     my ($self) = @_;
 
     $self->{stderr_is_terminal} = -t STDERR ? 1 : 0;    ## no critic (ProhibitInteractiveTest) STDERR a terminal, not an interactive session
-    $self->{used_count}         = 0;
-    $self->{next_scan_at_use}   = 1;
+
+    return if !$self->{stderr_is_terminal};
+
+    $self->{used_count}       = 0;
+    $self->{next_scan_at_use} = 1;
 
     return;
 }
@@ -32,9 +35,9 @@ sub on_runtime_setup {
 sub on_runtime_preprocess_use {
     my ( $self, $file_being_checked ) = @_;
 
-    my $used_count = ++$self->{used_count};
-
     return if !$self->{stderr_is_terminal};
+
+    my $used_count = ++$self->{used_count};
 
     if ( !$INC{ $file_being_checked->file } && $used_count >= $self->{next_scan_at_use} ) {
         my $package_count = $self->runtime->package_count;
@@ -60,7 +63,9 @@ sub on_runtime_preprocess_use {
 sub on_runtime_postprocess_use {
     my ($self) = @_;
 
-    if ( $self->{stderr_is_terminal} && $self->{used_count} == $self->runtime->package_count ) {
+    return if !$self->{stderr_is_terminal};
+
+    if ( $self->{used_count} == $self->runtime->package_count ) {
         print STDERR "\r\e[K";
     }
 
