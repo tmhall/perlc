@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.015     2026-12-01
+      - Name file-scope lexicals in caps, or scope them to the subs that use
+        them (#370).
+
 0.014     2026-12-01
       - Add on_runtime_finish, after the last package is used; ProgressBar
         erases its bar there (#368).
