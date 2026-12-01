@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.012';
+our $VERSION = '0.013';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -167,6 +167,7 @@ BEGIN {
     \$perlc = App::perlc::Runtime->new(
         lib_dir       => @{[ pp( $self->lib_path->stringify ) ]},
         given_lib_dir => @{[ pp( $self->given_lib_path->stringify ) ]},
+        package_count => @{[ scalar @relative_files ]},
         hooks         => $runtime_hooks_dump,
         plugins       => $runtime_plugins_dump,
     );

@@ -12,11 +12,11 @@ use App::perlc::Util qw(lazy_confess);
 sub new {
     my ( $class, %args ) = @_;
 
-    my $runtime = delete $args{runtime} // lazy_confess('runtime is required');
+    my $package_count = delete $args{package_count} // lazy_confess('package_count is required');
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    my $plugin_runtime = bless { runtime => $runtime }, $class;
+    my $plugin_runtime = bless { package_count => $package_count }, $class;
 
     return $plugin_runtime;
 }
@@ -28,7 +28,7 @@ sub lib_path {
 sub package_count {
     my $self = shift;
 
-    return $self->{runtime}->package_count;
+    return $self->{package_count};
 }
 
 1;

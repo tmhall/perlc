@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.013     2026-12-01
+      - The generated script gets runtime->package_count from the build,
+        rather than counting its own use lines (#363).
+
 0.012     2026-12-01
       - Add on_build_setup, first, on_build_filter_setup, on_build_finish, last,
         and $self->build for plugins; on_build_sort_setup now runs just before

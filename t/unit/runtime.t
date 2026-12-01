@@ -30,23 +30,34 @@ my $recorder_lib_dir = make_lib_dir(
 subtest 'new([invalid args])' => sub {
     my @cases = (
         {   test_name => 'an unrecognized parameter',
-            args      => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', hooks => [], plugins => [], extra => 1 ],
+            args      => [
+                lib_dir       => "$recorder_lib_dir",
+                given_lib_dir => 'lib',
+                package_count => 0,
+                hooks         => [],
+                plugins       => [],
+                extra         => 1
+            ],
             expected_message => 'Unrecognized parameters: extra',
         },
         {   test_name        => 'no lib_dir',
-            args             => [ given_lib_dir => 'lib', hooks => [], plugins => [] ],
+            args             => [ given_lib_dir => 'lib', package_count => 0, hooks => [], plugins => [] ],
             expected_message => 'lib_dir is required',
         },
         {   test_name        => 'no given_lib_dir',
-            args             => [ lib_dir => "$recorder_lib_dir", hooks => [], plugins => [] ],
+            args             => [ lib_dir => "$recorder_lib_dir", package_count => 0, hooks => [], plugins => [] ],
             expected_message => 'given_lib_dir is required',
         },
+        {   test_name        => 'no package_count',
+            args             => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', hooks => [], plugins => [] ],
+            expected_message => 'package_count is required',
+        },
         {   test_name        => 'no hooks',
-            args             => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', plugins => [] ],
+            args             => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', package_count => 0, plugins => [] ],
             expected_message => 'hooks is required',
         },
         {   test_name        => 'no plugins',
-            args             => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', hooks => [] ],
+            args             => [ lib_dir => "$recorder_lib_dir", given_lib_dir => 'lib', package_count => 0, hooks => [] ],
             expected_message => 'plugins is required',
         },
     );
@@ -67,7 +78,7 @@ subtest 'new([invalid args])' => sub {
     }
 };
 
-subtest 'new(lib_dir => ?, given_lib_dir => ?, hooks => ?, plugins => ?)' => sub {
+subtest 'new(lib_dir => ?, given_lib_dir => ?, package_count => ?, hooks => ?, plugins => ?)' => sub {
     plan 4;
 
     my $verbose = bless { config => [] }, 'App::perlc::Plugin::Verbose';
@@ -75,6 +86,7 @@ subtest 'new(lib_dir => ?, given_lib_dir => ?, hooks => ?, plugins => ?)' => sub
     App::perlc::Runtime->new(
         lib_dir       => "$recorder_lib_dir",
         given_lib_dir => 'lib',
+        package_count => 0,
         hooks         => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins       => [ $verbose, bless( { config => [] }, 'Recorder::First' ) ],
     );
@@ -91,6 +103,7 @@ subtest 'hooks call each plugin in order' => sub {
     my $runtime = App::perlc::Runtime->new(
         lib_dir       => "$recorder_lib_dir",
         given_lib_dir => 'lib',
+        package_count => 0,
         hooks         => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins       => [ bless( { config => [] }, 'Recorder::Second' ), bless( { config => [] }, 'Recorder::First' ) ],
     );
@@ -111,6 +124,7 @@ subtest 'hooks call only the plugins listing them in runtime_hooks' => sub {
     my $runtime = App::perlc::Runtime->new(
         lib_dir       => "$recorder_lib_dir",
         given_lib_dir => 'lib',
+        package_count => 0,
         hooks         => [qw(on_runtime_setup on_runtime_namespace_start)],
         plugins       => [ bless( { config => [] }, 'Recorder::Unlisted' ), bless( { config => [] }, 'Recorder::First' ) ],
     );
