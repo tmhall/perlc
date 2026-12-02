@@ -60,6 +60,11 @@ jobs:
           cpanm --notest ./test-codeaudit
           rm -rf test-codeaudit
 
+      # xt/author/changes.t reads Changes with it
+      - name: Install CPAN::Changes
+        if: matrix.perl == 'latest'
+        run: cpanm --notest CPAN::Changes
+
       # MakeMaker before 6.57 (Perl 5.10 and 5.12) doesn't write the MYMETA
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
       # TEST_REQUIRES; upgrade it first

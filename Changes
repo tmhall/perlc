@@ -1,57 +1,81 @@
 Revision history for App-perlc
 
+0.016     2026-12-01
+    [Internal]
+      - Group each entry under a category heading, and check that the
+        current version's entry has one (#372).
+
 0.015     2026-12-01
+    [Internal]
       - Name file-scope lexicals in caps, or scope them to the subs that use
         them; App::perlc::Plugin lists its class methods first (#370).
 
 0.014     2026-12-01
+    [Added]
       - Add on_runtime_finish, after the last package is used; ProgressBar
         erases its bar there (#368).
 
 0.013     2026-12-01
+    [Internal]
       - The generated script gets runtime->package_count from the build,
         rather than counting its own use lines (#363).
 
 0.012     2026-12-01
+    [Incompatible]
+      - on_build_sort_setup now runs just before sorting (#359).
+    [Added]
       - Add on_build_setup, first, on_build_filter_setup, on_build_finish, last,
-        and $self->build for plugins; on_build_sort_setup now runs just before
-        sorting.  State build hooks set reaches the runtime.  lib_path is the
-        lib dir's real path in both; messages name it as given (#359).
+        and $self->build for plugins.  State build hooks set reaches the
+        runtime (#359).
+    [Changed]
+      - lib_path is the lib dir's real path in the build and the runtime;
+        messages name it as given (#359).
 
 0.011     2026-12-01
+    [Changed]
       - A plugin's runtime offers only what is documented, and dies when
         called at build time (#362).
 
 0.010     2026-12-01
+    [Internal]
       - Keep the lib directory's path in App::perlc::LibPath, shared by
         the build and the runtime (#361).
 
 0.009     2026-11-30
+    [Added]
       - Add a just-for-fun progress bar plugin (#353).
 
 0.008     2026-11-30
+    [Added]
       - Add runtime->lib_path for runtime plugins (#356).
 
 0.007     2026-11-30
+    [Added]
       - Add runtime->package_count for runtime plugins (#354).
 
 0.006     2026-11-30
+    [Internal]
       - Add cmd_flags for an option's flag and aliases, with no change in behavior (#351).
 
 0.005     2026-11-29
+    [Internal]
       - Move the POD test to the author tests, failing on warnings too (#348).
 
 0.004     2026-11-29
+    [Internal]
       - Simplify code in several modules, with no change in behavior (#345).
 
 0.003     2026-11-29
+    [Changed]
       - SortShuffle prints its picked seed to STDOUT, so STDERR on a
         clean run holds only the syntax OK line (#342).
 
 0.002     2026-11-28
+    [Internal]
       - Bump the version with every change, so an installed perlc shows
         how far behind it is (#340).
 
 0.001     2026-11-28
+    [Internal]
       - Development before versioning. See the git history and GitHub
         issues.
