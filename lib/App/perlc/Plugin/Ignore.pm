@@ -12,15 +12,11 @@ use parent 'App::perlc::Plugin';
 # Each config a file, dir, package or namespace in lib dir to leave out of test
 # script.  Ignoring a dir or namespace ignores everything beneath it.
 
-sub new {
-    my $class = shift;
+# App::perlc::RelativeFile of each config
+sub ignored {
+    my $self = shift;
 
-    my $plugin = $class->SUPER::new;
-
-    # App::perlc::RelativeFile of each config
-    $plugin->{ignored} = [];
-
-    return $plugin;
+    return $self->{ignored} //= [];
 }
 
 # Validated as each added (a RelativeFile must exist), so a bad option fails
@@ -33,7 +29,7 @@ sub build_add_config {
         value  => $ignore,
     );
 
-    push @{ $self->{ignored} }, $relative_file;
+    push @{ $self->ignored }, $relative_file;
 
     return $self->SUPER::build_add_config($ignore);
 }
@@ -41,7 +37,7 @@ sub build_add_config {
 sub on_build_filter {
     my ( $self, $relative_file ) = @_;
 
-    my $is_ignored = any { $_->subsumes($relative_file) } @{ $self->{ignored} };
+    my $is_ignored = any { $_->subsumes($relative_file) } @{ $self->ignored };
 
     return !$is_ignored;
 }

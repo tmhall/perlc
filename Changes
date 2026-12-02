@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.018     2026-12-01
+    [Internal]
+      - perlc's plugins no longer override new: lists start in lazy
+        accessors, runtime state in on_runtime_setup; the plugin docs say
+        where setup goes (#376).
+
 0.017     2026-12-01
     [Internal]
       - Check that every Changes entry, not only the current version's, is
