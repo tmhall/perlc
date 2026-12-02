@@ -16,15 +16,6 @@ use parent 'App::perlc::Plugin';
 # doesn't break the compile check.  Fake ignores import and method calls,
 # constructs empty objects, warns on each use.
 
-sub new {
-    my $class = shift;
-
-    my $plugin = $class->SUPER::new;
-    $plugin->{quiet} = 0;
-
-    return $plugin;
-}
-
 # Silence warnings when a faked package used
 sub quiet {
     my ( $self, @quiet ) = @_;

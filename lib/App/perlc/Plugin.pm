@@ -205,7 +205,7 @@ Each step that calls a hook for every package, filtering and sorting, has a setu
 
 =item on_build_setup()
 
-Called once, before any other build hook, for setup not tied to a step.  L<App::perlc::Plugin::ProgressBar> finds the terminal's width here.
+Called once, before any other build hook, for setup not tied to a step.  Every build_add_config has been called by then, so a plugin builds its state from its configuration here.  L<App::perlc::Plugin::Ignore> makes a RelativeFile of each value, and L<App::perlc::Plugin::ProgressBar> finds the terminal's width.
 
 =item on_build_filter_setup()
 
@@ -245,7 +245,7 @@ These are called by the generated script itself, in the process that compile che
 
 =item on_runtime_setup()
 
-Called once, as the script starts, before any package is used.
+Called once, as the script starts, before any package is used.  Set up state that only the generated script uses here, as L<App::perlc::Plugin::UseStrict> does.
 
 =item on_runtime_namespace_start( $namespace )
 

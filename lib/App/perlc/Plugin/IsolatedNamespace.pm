@@ -16,19 +16,6 @@ use parent 'App::perlc::Plugin';
 # anything in it already loaded by other code is an error.  With
 # require_override, also any require of it while checking code outside it.
 
-sub new {
-    my $class = shift;
-
-    my $plugin = $class->SUPER::new;
-
-    # App::perlc::RelativeFile of each config
-    $plugin->{isolated} = [];
-
-    $plugin->{require_override} = 0;
-
-    return $plugin;
-}
-
 # True: also catch use of an isolated namespace as it happens, by overriding
 # CORE::GLOBAL::require
 sub require_override {
@@ -46,20 +33,29 @@ sub require_override {
 sub build_add_config {
     my ( $self, $isolated ) = @_;
 
-    my $relative_file = App::perlc::RelativeFile->new(
+    App::perlc::RelativeFile->new(
         option       => '--isolated-namespace',
         value        => $isolated,
         is_namespace => 1,
     );
 
-    # Once each, as on_build_sort counts them
-    my ($already_isolated) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} };
-
-    if ( !$already_isolated ) {
-        push @{ $self->{isolated} }, $relative_file;
-    }
-
     return $self->SUPER::build_add_config($isolated);
+}
+
+# App::perlc::RelativeFile of each config, once each, as on_build_sort counts
+# them
+sub on_build_setup {
+    my $self = shift;
+
+    my %is_seen;
+
+    my @isolated = grep { !$is_seen{ $_->pkg }++ }
+        map { App::perlc::RelativeFile->new( option => '--isolated-namespace', value => $_, is_namespace => 1 ) }
+        @{ $self->config };
+
+    $self->{isolated} = \@isolated;
+
+    return;
 }
 
 # Ahead of other orderings, as isolation is a requirement

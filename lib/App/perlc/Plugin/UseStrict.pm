@@ -10,24 +10,16 @@ use parent 'App::perlc::Plugin';
 # Warn about each package used without use strict, recording each file that
 # calls strict::import
 
-sub new {
-    my $class = shift;
-
-    my $plugin = $class->SUPER::new;
-
-    # Files that called strict::import, keyed by %INC path
-    $plugin->{has_strict} = {};
-
-    # %INC keys of lib dir modules loaded before on_runtime_setup: called
-    # strict::import before it was wrapped, so can't be checked
-    $plugin->{preloaded} = {};
-
-    return $plugin;
-}
-
 # Wrap strict::import before any package used
 sub on_runtime_setup {
     my $self = shift;
+
+    # Files that called strict::import, keyed by %INC path
+    $self->{has_strict} = {};
+
+    # %INC keys of lib dir modules loaded before on_runtime_setup: called
+    # strict::import before it was wrapped, so can't be checked
+    $self->{preloaded} = {};
 
     $self->save_preloaded();
 
