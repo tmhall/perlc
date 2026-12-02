@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.020     2026-12-01
+    [Internal]
+      - bin/perlc reads more plainly: use if for the checkout lib, $perlc
+        for the app, and why it execs $^X (#380).
+
 0.019     2026-12-01
     [Internal]
       - IsolatedNamespace sets its Carp overrides only around the confess
