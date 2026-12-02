@@ -6,7 +6,7 @@ use warnings;
 use FindBin qw($Bin);
 
 # Run from a checkout, use its lib; once installed, use the installed App::perlc
-use lib grep { -e "$_/App/perlc.pm" } "$Bin/../lib";
+use if -e "$Bin/../lib/App/perlc.pm", lib => "$Bin/../lib";
 
 use App::perlc;
 
@@ -16,17 +16,19 @@ main();
 exit;
 
 sub main {
-    my $perlc_builder = App::perlc->initialize( argv => [@ARGV] );
-    my $script        = $perlc_builder->build_script();
+    my $perlc  = App::perlc->initialize( argv => \@ARGV );
+    my $script = $perlc->build_script();
 
-    if ( $perlc_builder->cli_final->script_only ) {
+    if ( $perlc->cli_final->script_only ) {
         print $script->absolute, "\n";
         return;
     }
 
+    # So perl -c names the script by its basename, not its temp path
     chdir $script->parent;
 
-    # Perl running perlc, which has App::perlc and its dependencies
+    # This perl, not the one on PATH: only this one is sure to have perlc's
+    # dependencies
     exec $^X, '-wc', $script->basename;
 }
 
