@@ -33,29 +33,20 @@ sub require_override {
 sub build_add_config {
     my ( $self, $isolated ) = @_;
 
-    App::perlc::RelativeFile->new(
+    my $relative_file = App::perlc::RelativeFile->new(
         option       => '--isolated-namespace',
         value        => $isolated,
         is_namespace => 1,
     );
 
+    # Once each, as on_build_sort counts them
+    my ($already_isolated) = grep { $_->pkg eq $relative_file->pkg } @{ $self->{isolated} //= [] };
+
+    if ( !$already_isolated ) {
+        push @{ $self->{isolated} }, $relative_file;
+    }
+
     return $self->SUPER::build_add_config($isolated);
-}
-
-# App::perlc::RelativeFile of each config, once each, as on_build_sort counts
-# them
-sub on_build_setup {
-    my $self = shift;
-
-    my %is_seen;
-
-    my @isolated = grep { !$is_seen{ $_->pkg }++ }
-        map { App::perlc::RelativeFile->new( option => '--isolated-namespace', value => $_, is_namespace => 1 ) }
-        @{ $self->config };
-
-    $self->{isolated} = \@isolated;
-
-    return;
 }
 
 # Ahead of other orderings, as isolation is a requirement
@@ -68,8 +59,8 @@ sub build_sort_priority {
 sub on_build_sort {
     my ( $self, $relative_file_a, $relative_file_b ) = @_;
 
-    my $isolated_count_a = grep { $_->subsumes($relative_file_a) } @{ $self->{isolated} };
-    my $isolated_count_b = grep { $_->subsumes($relative_file_b) } @{ $self->{isolated} };
+    my $isolated_count_a = grep { $_->subsumes($relative_file_a) } @{ $self->{isolated} // [] };
+    my $isolated_count_b = grep { $_->subsumes($relative_file_b) } @{ $self->{isolated} // [] };
 
     my $isolated_count_cmp = $isolated_count_a <=> $isolated_count_b;
 
@@ -83,7 +74,7 @@ sub on_build_sort {
 sub on_runtime_namespace_start {
     my ( $self, $namespace ) = @_;
 
-    my ($isolated_namespace) = grep { $_->pkg eq $namespace->pkg } @{ $self->{isolated} }
+    my ($isolated_namespace) = grep { $_->pkg eq $namespace->pkg } @{ $self->{isolated} // [] }
         or return;
 
     my $isolated_namespace_name = $isolated_namespace->pkg;
@@ -122,7 +113,7 @@ sub runtime_hooks {
 sub on_runtime_require {
     my ( $self, $file_being_checked, $required_file ) = @_;
 
-    for my $isolated_namespace ( grep { $_->subsumes($required_file) } @{ $self->{isolated} } ) {
+    for my $isolated_namespace ( grep { $_->subsumes($required_file) } @{ $self->{isolated} // [] } ) {
         next if $file_being_checked && $isolated_namespace->subsumes($file_being_checked);
 
         my $isolated_namespace_name = $isolated_namespace->pkg;

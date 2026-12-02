@@ -205,7 +205,7 @@ Each step that calls a hook for every package, filtering and sorting, has a setu
 
 =item on_build_setup()
 
-Called once, before any other build hook, for setup not tied to a step.  Every build_add_config has been called by then, so a plugin builds its state from its configuration here.  L<App::perlc::Plugin::Ignore> makes a RelativeFile of each value, and L<App::perlc::Plugin::ProgressBar> finds the terminal's width.
+Called once, before any other build hook, for setup not tied to a step.  Every build_add_config has been called by then, so it sees the whole configuration.  L<App::perlc::Plugin::ProgressBar> finds the terminal's width here.
 
 =item on_build_filter_setup()
 

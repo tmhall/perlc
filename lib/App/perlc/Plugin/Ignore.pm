@@ -13,27 +13,18 @@ use parent 'App::perlc::Plugin';
 # script.  Ignoring a dir or namespace ignores everything beneath it.
 
 # Validated as each added (a RelativeFile must exist), so a bad option fails
-# before lib dir scanned
+# before generated script built
 sub build_add_config {
     my ( $self, $ignore ) = @_;
 
-    App::perlc::RelativeFile->new(
+    my $relative_file = App::perlc::RelativeFile->new(
         option => '--ignore',
         value  => $ignore,
     );
 
+    push @{ $self->{ignored} //= [] }, $relative_file;
+
     return $self->SUPER::build_add_config($ignore);
-}
-
-# App::perlc::RelativeFile of each config
-sub on_build_setup {
-    my $self = shift;
-
-    my @ignored = map { App::perlc::RelativeFile->new( option => '--ignore', value => $_ ) } @{ $self->config };
-
-    $self->{ignored} = \@ignored;
-
-    return;
 }
 
 sub on_build_filter {

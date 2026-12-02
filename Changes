@@ -2,8 +2,9 @@ Revision history for App-perlc
 
 0.018     2026-12-01
     [Internal]
-      - perlc's plugins set up in on_build_setup and on_runtime_setup rather
-        than overriding new, and the plugin docs say where setup goes (#376).
+      - perlc's plugins no longer override new: lists start in
+        build_add_config, runtime state in on_runtime_setup; the plugin docs
+        say where setup goes (#376).
 
 0.017     2026-12-01
     [Internal]
