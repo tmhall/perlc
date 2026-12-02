@@ -21,24 +21,23 @@ my $root = path("$Bin/../..")->realpath;
 my $version = MM->parse_version( $root->child('lib/App/perlc.pm')->stringify );
 my $changes = CPAN::Changes->load( $root->child('Changes')->stringify );
 
-subtest 'the current version' => sub {
-    plan 2;
+ok( $changes->release($version), "Changes has an entry for $version" )
+    or diag 'Add an entry for the new version to the top of Changes.';
 
-    my $release = $changes->release($version);
-    ok( $release, "Changes has an entry for $version" ) or return;
-
-    my @groups = grep {length} $release->groups;
-    ok( scalar @groups, "the $version entry has a category heading" );
-};
-
-subtest 'every heading is a category' => sub {
+subtest 'every entry is under a category heading' => sub {
     my @releases = $changes->releases;
-    plan scalar @releases;
+    plan 2 * @releases;
 
     my %is_category = map { $_ => 1 } @CATEGORIES;
+    my $categories  = join ', ', map {"[$_]"} @CATEGORIES;
 
+    # An entry outside any heading is in the group named ''
     for my $release (@releases) {
-        my @unknown_groups = grep { length && !$is_category{$_} } $release->groups;
-        is( \@unknown_groups, [], $release->version . ' uses only ' . join( ', ', @CATEGORIES ) );
+        my @groups         = $release->groups;
+        my @unknown_groups = grep { !$is_category{$_} } @groups;
+
+        ok( scalar @groups, $release->version . ' has an entry' );
+        is( \@unknown_groups, [], $release->version . " puts every entry under one of $categories" )
+            or diag 'Put each entry under one of the category headings.';
     }
 };
