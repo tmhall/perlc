@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.019     2026-12-01
+    [Internal]
+      - IsolatedNamespace sets its Carp overrides only around the confess
+        call they are for (#378).
+
 0.018     2026-12-01
     [Internal]
       - perlc's plugins no longer override new: lists start in lazy
