@@ -130,16 +130,18 @@ sub on_runtime_require {
             ? "while checking @{[ $file_being_checked->pkg ]}"
             : 'before any package was checked';
 
-        # Report at the require, not in the hook or Runtime calling it
-        ## no critic (ProhibitPackageVars) Carp's documented way to skip frames
-        local $Carp::Internal{ +__PACKAGE__ } = 1;
-        local $Carp::Internal{'App::perlc::Runtime'} = 1;
-        ## use critic
-
         my $isolated_use_message = "--isolated-namespace $isolated_namespace_name was used by other code, $when.\n"
             . "Only code in $isolated_namespace_name may use it.  Required @{[ $required_file->pkg ]}";
 
-        lazy_confess($isolated_use_message);
+        {
+            # Report at the require, not in the hook or Runtime calling it
+            ## no critic (ProhibitPackageVars) Carp's documented way to skip frames
+            local $Carp::Internal{ +__PACKAGE__ } = 1;
+            local $Carp::Internal{'App::perlc::Runtime'} = 1;
+            ## use critic
+
+            lazy_confess($isolated_use_message);
+        }
     }
 
     return;
