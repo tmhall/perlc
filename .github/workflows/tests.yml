@@ -33,7 +33,7 @@ jobs:
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
     name: perl ${{ matrix.perl }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
@@ -46,7 +46,7 @@ jobs:
       # reaches CPAN: read with a deploy key, at a pinned commit.  Removed once
       # installed, or distcheck would list it as not in the MANIFEST.  Only the
       # latest runs xt, so only the latest installs it.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: matrix.perl == 'latest'
         with:
           repository: tmhall/perl-Test-CodeAudit
