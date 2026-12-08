@@ -23,7 +23,7 @@ BEGIN {
 
 # No dependencies, test enforces: loads in compile check of others' repos,
 # where any module here could hide their missing use
-use Exporter qw(import);    # first, so a module loaded below can import from this one
+use Exporter qw(import);    # first: guards against a future circular use
 
 # Lazy subs: each loads its module only when called, as Util loads nothing
 # else, then goto, so it acts as a direct call, its caller's line and all.
