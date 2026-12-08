@@ -12,7 +12,7 @@ BEGIN {
     ## use critic
 }
 
-use Exporter qw(import);    # first, so a module loaded below can import from this one
+use Exporter qw(import);    # first: guards against a future circular use
 use Carp qw(confess);
 use File::Basename qw(dirname);
 use File::Spec;
