@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.024     2026-12-09
+    [Internal]
+      - Check out Test::CodeAudit without a deploy key, now that it is public (#388).
+
 0.023     2026-12-07
     [Internal]
       - Say Exporter is loaded first to guard against a future circular use (#386).
