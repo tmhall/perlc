@@ -47,8 +47,8 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
 
-      # Test::CodeAudit, for the audits in xt/author, is private until it
-      # reaches CPAN: read with a deploy key, at a pinned commit.  Removed once
+      # Test::CodeAudit, for the audits in xt/author, is checked out from
+      # GitHub until it reaches CPAN, at a pinned commit.  Removed once
       # installed, or distcheck would list it as not in the MANIFEST.  Only the
       # latest runs xt, so only the latest installs it.
       - uses: actions/checkout@v7
@@ -56,7 +56,6 @@ jobs:
         with:
           repository: tmhall/perl-Test-CodeAudit
           ref: 2740f1afdfc7accf18ca188c4d1d4ea4fa7557a4
-          ssh-key: ${{ secrets.TEST_CODEAUDIT_DEPLOY_KEY }}
           path: test-codeaudit
 
       - name: Install Test::CodeAudit
