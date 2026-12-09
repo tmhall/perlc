@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.025     2026-12-09
+    [Internal]
+      - Install Test::CodeAudit from CPAN in CI (#390).
+
 0.024     2026-12-09
     [Internal]
       - Check out Test::CodeAudit without a deploy key, now that it is public (#388).
