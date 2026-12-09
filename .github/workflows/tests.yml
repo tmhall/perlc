@@ -47,22 +47,12 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
 
-      # Test::CodeAudit, for the audits in xt/author, is checked out from
-      # GitHub until it reaches CPAN, at a pinned commit.  Removed once
-      # installed, or distcheck would list it as not in the MANIFEST.  Only the
-      # latest runs xt, so only the latest installs it.
-      - uses: actions/checkout@v7
-        if: matrix.perl == 'latest'
-        with:
-          repository: tmhall/perl-Test-CodeAudit
-          ref: 2740f1afdfc7accf18ca188c4d1d4ea4fa7557a4
-          path: test-codeaudit
-
+      # Test::CodeAudit, for the audits in xt/author, at a pinned version, so a
+      # new release can't break CI here unseen.  Only the latest runs xt, so
+      # only the latest installs it.
       - name: Install Test::CodeAudit
         if: matrix.perl == 'latest'
-        run: |
-          cpanm --notest ./test-codeaudit
-          rm -rf test-codeaudit
+        run: cpanm --notest Test::CodeAudit@0.031
 
       # xt/author/changes.t reads Changes with it
       - name: Install CPAN::Changes
