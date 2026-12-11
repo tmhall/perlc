@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.026     2026-12-11
+    [Internal]
+      - Pin the B::Keywords and PPI that Perl::Critic uses in the lint job, and
+        warn when the local ones differ (#392).
+
 0.025     2026-12-09
     [Internal]
       - Install Test::CodeAudit from CPAN in CI (#390).
