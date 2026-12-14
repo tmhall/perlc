@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.028     2026-12-14
+    [Internal]
+      - Add a short CONTRIBUTING.md, with a paragraph on using AI tools, and
+        ship it (#398).
+
 0.027     2026-12-13
     [Changed]
       - Add SEE ALSO, SUPPORT, SOURCE and COPYRIGHT AND LICENSE sections to
