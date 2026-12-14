@@ -86,6 +86,8 @@
 ^tools/
 ^xt/
 ^lib/\.perlcrc$
+^AGENTS\.md$
+^CLAUDE\.md$
 
 # Build output
 ^App-perlc-
