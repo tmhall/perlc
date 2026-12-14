@@ -98,7 +98,7 @@ Packages with the same count are left to any sort plugin with a lower build_sort
 
 It is also the example of a sort worked out over the whole list of packages: on_build_sort_setup, described in L<App::perlc::Plugin>, reads each package once and counts its users, and on_build_sort only compares two counts.
 
-=head1 LIMITATIONS
+=head1 CAVEATS
 
 Only direct users are counted.  A core package used by a few mid-level packages, which everything else uses, has a low count, and may come after the packages that load it.
 
@@ -108,8 +108,25 @@ The source is read with a regex, not compiled, so a package loaded at runtime, s
 
 L<App::perlc::Plugin>, L<perlc>
 
+=head1 SUPPORT
+
+Report bugs at L<https://github.com/tmhall/perlc/issues>.
+
+=head1 SOURCE
+
+L<https://github.com/tmhall/perlc>
+
 =head1 AUTHOR
 
-Miller Hall
+Miller Hall E<lt>tmhall@cpan.orgE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2026 by Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+
+This library is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself.
+
+See L<https://dev.perl.org/licenses/>
 
 =cut

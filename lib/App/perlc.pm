@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.026';
+our $VERSION = '0.027';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -730,21 +730,29 @@ package at a time.
 See L<perlc> for the command line options, the F<.perlcrc> configuration and
 the plugins.
 
-=head1 AUTHORS
+=head1 SEE ALSO
 
-=over 4
+L<perlc>, the script, and L<App::perlc::Plugin>.
 
-=item Miller Hall E<lt>tmhall@cpan.orgE<gt>
+=head1 SUPPORT
 
-=back
+Report bugs at L<https://github.com/tmhall/perlc/issues>.
 
-=head1 COPYRIGHT
+=head1 SOURCE
 
-Copyright Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+L<https://github.com/tmhall/perlc>
 
-This program is free software; you can redistribute it and/or modify it under
+=head1 AUTHOR
+
+Miller Hall E<lt>tmhall@cpan.orgE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2026 by Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+
+This library is free software; you can redistribute it and/or modify it under
 the same terms as Perl itself.
 
-See L<https://dev.perl.org/licenses/>.
+See L<https://dev.perl.org/licenses/>
 
 =cut

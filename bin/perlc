@@ -389,21 +389,31 @@ The compile check failed, as reported by C<perl -wc>, which is usually 255.
 
 On success, STDERR holds only perl's C<syntax OK> line, unless something needs attention: a warning from the code checked, or a notice from perlc, such as an out-of-date F<.perlcrc>.  Information, such as a picked SortShuffle seed, goes to STDOUT.
 
-=head1 AUTHORS
+=head1 SEE ALSO
 
-=over 4
+L<App::perlc::Plugin>, to write a plugin.
 
-=item Miller Hall E<lt>tmhall@cpan.orgE<gt>
+L<Test::Compile> and L<Test::Strict> run C<perl -c> on each file in turn, from a test suite.
 
-=back
+=head1 SUPPORT
 
-=head1 COPYRIGHT
+Report bugs at L<https://github.com/tmhall/perlc/issues>.
 
-Copyright Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+=head1 SOURCE
+
+L<https://github.com/tmhall/perlc>
+
+=head1 AUTHOR
+
+Miller Hall E<lt>tmhall@cpan.orgE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2026 by Miller Hall E<lt>tmhall@cpan.orgE<gt>.
 
 This program is free software; you can redistribute it and/or modify it under
 the same terms as Perl itself.
 
-See L<https://dev.perl.org/licenses/>.
+See L<https://dev.perl.org/licenses/>
 
 =cut
