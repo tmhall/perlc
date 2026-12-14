@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.027     2026-12-13
+    [Changed]
+      - Add SEE ALSO, SUPPORT, SOURCE and COPYRIGHT AND LICENSE sections to
+        the POD, and rename LIMITATIONS to CAVEATS (#396).
+
 0.026     2026-12-11
     [Internal]
       - Pin the B::Keywords and PPI that Perl::Critic uses in the lint job, and
