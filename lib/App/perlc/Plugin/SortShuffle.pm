@@ -115,8 +115,25 @@ A shuffle never finds two packages equal, so this plugin decides the order of an
 
 L<App::perlc::Plugin>, L<perlc>
 
+=head1 SUPPORT
+
+Report bugs at L<https://github.com/tmhall/perlc/issues>.
+
+=head1 SOURCE
+
+L<https://github.com/tmhall/perlc>
+
 =head1 AUTHOR
 
-Miller Hall
+Miller Hall E<lt>tmhall@cpan.orgE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+This software is copyright (c) 2026 by Miller Hall E<lt>tmhall@cpan.orgE<gt>.
+
+This library is free software; you can redistribute it and/or modify it under
+the same terms as Perl itself.
+
+See L<https://dev.perl.org/licenses/>
 
 =cut
