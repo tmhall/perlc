@@ -1,5 +1,6 @@
 bin/perlc
 Changes
+CONTRIBUTING.md
 lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
