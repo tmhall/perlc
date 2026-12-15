@@ -2,10 +2,9 @@
 
 perlc: compile check a whole Perl repository with one `perl -c`. It finds the
 lib directory, writes a script that uses every module in it, and runs
-`perl -wc` on that script. Not yet on CPAN; it will be released as
-`App-perlc`. The repository is `tmhall/perlc`. The command is `bin/perlc`,
-and its POD is the user documentation; plugin authors read
-`App::perlc::Plugin`.
+`perl -wc` on that script. Released on CPAN as `App-perlc`; the
+repository is `tmhall/perlc`. The command is `bin/perlc`, and its POD is the
+user documentation; plugin authors read `App::perlc::Plugin`.
 
 ## Tests and lint
 
@@ -52,8 +51,10 @@ strict. A test run that passes but writes to stderr fails CI. CI also runs
 - **`lib/.perlcrc`** is perlc's configuration for this repository, and marks
   `lib` for perlc to find. `MY::libscan` in `Makefile.PL` keeps it from being
   installed. perlc rewrites it, so comments added by hand are lost.
-- **Every pull request bumps `$VERSION`** in `lib/App/perlc.pm` and adds a
-  dated `Changes` entry under a category heading (`xt/author/changes.t`).
+- **`$VERSION` is in `lib/App/perlc.pm`.** Each pull request adds lines under
+  the one `Not Released` entry in `Changes`, each under a category heading
+  (`xt/author/changes.t`). The first pull request after a release bumps
+  `$VERSION` and opens that entry.
 - **`README.md`** repeats `bin/perlc`'s DESCRIPTION by hand, as bullets;
   change them together.
 

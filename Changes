@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.029     2026-12-15
+    [Internal]
+      - Keep release state out of AGENTS.md (#400).
+
 0.028     2026-12-14
     [Internal]
       - Add a short CONTRIBUTING.md, with a paragraph on using AI tools, and
