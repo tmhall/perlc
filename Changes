@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.030     2026-12-15
+    [Internal]
+      - Mark the configuration static in META, and give the repository its web
+        page and type, so MetaCPAN links to GitHub's page (#402).
+
 0.029     2026-12-15
     [Internal]
       - Keep release state out of AGENTS.md (#400).
