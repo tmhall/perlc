@@ -38,6 +38,7 @@ WriteMakefile(
     CONFIGURE_REQUIRES => {
         'ExtUtils::MakeMaker' => '6.64',
     },
+    # Minimum versions: the oldest that pass the tests on Perl 5.14 (#407)
     PREREQ_PM => {
         'CPAN::Meta::YAML'          => 0,
         'Data::Dump'                => 0,
@@ -45,16 +46,16 @@ WriteMakefile(
         'Getopt::Long::Descriptive' => 0,
         'JSON::PP'                  => 0,
         'List::Util'                => '1.33',
-        'Moose'                     => 0,
-        'MooseX::Getopt'            => 0,
-        'MooseX::Singleton'         => 0,
+        'Moose'                     => '2.0600',
+        'MooseX::Getopt'            => '0.46',
+        'MooseX::Singleton'         => '0.23',
         'namespace::autoclean'      => 0,
-        'Path::Tiny'                => 0,
+        'Path::Tiny'                => '0.125',
         'Pod::Usage'                => 0,
     },
     TEST_REQUIRES => {
-        'Capture::Tiny'       => 0,
-        'Test2::V0'           => 0,
+        'Capture::Tiny'       => '0.12',
+        'Test2::V0'           => '0.000072',
         'Test::TempDir::Tiny' => 0,
     },
 
