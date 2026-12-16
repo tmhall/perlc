@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.032     2026-12-16
+    [Changed]
+      - Require the oldest versions of Moose, MooseX::Getopt, MooseX::Singleton,
+        Path::Tiny, Capture::Tiny and Test2::V0 that pass the tests on Perl
+        5.14 (#407).
+
 0.031     2026-12-15
     [Changed]
       - Credit the author by the CPAN address in the POD and the distribution
