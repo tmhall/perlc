@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.033     2026-12-16
+    [Internal]
+      - Fix the perltidy commit .git-blame-ignore-revs lists, which was never
+        on main, and check that every commit it lists is (#419).
+
 0.032     2026-12-16
     [Changed]
       - Require the oldest versions of Moose, MooseX::Getopt, MooseX::Singleton,

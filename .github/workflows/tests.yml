@@ -38,7 +38,10 @@ jobs:
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
     name: perl ${{ matrix.perl }}
     steps:
+      # xt/author/blame_ignore_revs.t looks up commits in the full history
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: ${{ matrix.perl == 'latest' && '0' || '1' }}
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
