@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.031     2026-12-15
+    [Changed]
+      - Credit the author by the CPAN address in the POD and the distribution
+        metadata (#250).
+
 0.030     2026-12-15
     [Internal]
       - Mark the configuration static in META, and give the repository its web
