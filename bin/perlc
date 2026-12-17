@@ -243,11 +243,9 @@ Print the full documentation.
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
-Options can be saved to the lib directory's .perlcrc, either as defaults, which apply every time the lib directory is compile checked, or behind a custom option of your own, which applies only when it is given.  Each config subcommand exits without running the compile check.
+Save options to the lib directory's .perlcrc, as defaults, which apply to every compile check, or behind a custom option of your own, which applies only when given.  A config subcommand doesn't run the compile check.
 
-The subcommand comes first.  A custom option's name, when given, comes right after the action and without its leading dashes.  Everything else, such as --lib and the options to save, may follow in any order.
-
-The configuration is saved in YAML format in the .perlcrc file in the lib directory, with each value of an option that can be given multiple times on its own line.
+The subcommand comes first, then a custom option's name, if any, without its leading dashes.  Everything else, such as --lib and the options to save, may follow in any order.
 
 =over 4
 
@@ -257,59 +255,50 @@ Save the given options as defaults for the lib directory.
 
     perlc config add --ignore QA/ --ignore Legacy::
 
-For options that can be given multiple times, this always does a merge and not an overwrite, and a value already saved is not added again.  For the others, the new value replaces the saved one.  Giving an option that cannot be saved, such as --verbose, is an error.
+A value of an option that can be given multiple times is added to those saved, unless it is already there.  For any other option, the new value replaces the saved one.
 
-When the compile check runs, the command line wins over the saved defaults.  Saved values come before those on the command line, so a command line value wins for the same --env-override-json key, a saved --setup-eval-cmd or --setup-do runs before one on the command line, and --script-id on the command line wins over a saved one.
+When the compile check runs, saved values come before the command line's, so the command line wins, and a saved --setup-do runs before one on the command line.  A saved flag is turned off with --no-, such as --no-lib-print.
 
-The options are validated before they are saved, such as an --ignore needing to match something.
-
-Every perlc config add also records the namespaces of the lib directory in the .perlcrc, so that perlc can tell when a .perlcrc is in the wrong directory, such as one installed into site_perl by mistake.  They are kept up to date by perlc config add and are not meant to be edited; when the compile check warns that the .perlcrc is out of date, run perlc config add.
-
-Given without any options to save, this only creates the .perlcrc if it does not exist yet, which marks the directory so that perlc can find it from outside, such as relative to @INC.
+Given no options to save, this creates the .perlcrc if there isn't one, which marks the directory for perlc to find.
 
     perlc config add --lib site_perl/
 
-Given a name, the options are saved behind that custom option instead of as defaults.  A new custom option also needs a --description.  Custom options suit settings that are only wanted some of the time, such as skipping a part of the code base that rarely changes and is slow to check, or pointing the environment at a test database.
+Given a name, the options are saved behind that custom option instead of as defaults.  A new custom option also needs a --description.
 
     perlc config add no-soap --description 'Skip the Soap modules' \
         --ignore Soap::
     perlc config add testdb --description 'Point to the test db' \
         --setup-eval-cmd '../bin/testdb_env --as-perl'
-
-The saved options then apply only when the custom option is given, the same as the defaults do otherwise.  They come after the defaults and before the rest of the command line, in the order the custom options are given.
-
     perlc --no-soap --testdb
 
-The name may only contain letters, numbers, underscores, and dashes.  It cannot be config, an existing option, or an abbreviation of one, such as verb for --verbose.  A custom option must be given in full on the command line, and any other unknown option is an error.
+A custom option's saved options come after the defaults and before the rest of the command line, in the order the custom options are given.  A custom option must be given in full, not abbreviated.
 
-Given a name with =TOKEN, an all-caps word, the custom option takes a value.  Wherever the options saved behind it hold TOKEN as a whole word, the value given is filled in for it.  Letters, digits and underscores make up a word, so run_ID doesn't hold ID, but run-ID does.
+Given a name with =TOKEN, an all-caps word, the custom option takes a value.  The value is filled in wherever the options saved behind it hold TOKEN as a whole word: run-ID holds ID, but run_ID doesn't.
 
     perlc config add db=DATABASE \
         --description 'Check against this database' \
         --plugin 'My::Setup=DATABASE'
     perlc --db reporting
 
-Each use applies separately, so --db twice adds two --plugin options.  Options holding TOKEN are validated once the value is filled in, when the compile check runs; a --plugin module is still loaded when saved.  At least one option saved must use TOKEN, to catch a mistyped one.  The plain name then means the custom option as saved, such as to add options to it.  TOKEN is set only when the custom option is created; to change it, delete the custom option and add it again.  --help and perlc config list show it as --db=DATABASE.
+Each use applies separately, so --db twice adds two --plugin options.  After that, the plain name refers to the custom option, such as to add options to it.  To change TOKEN, delete the custom option and add it again.
 
 =item perlc config delete [E<lt>nameE<gt>]
 
-Delete only the given options from the saved defaults.  Each value must already be saved.
+Delete the given options from the saved defaults.
 
     perlc config delete --ignore Legacy::
 
-Given a name, this deletes from that custom option instead.  Given only the name, the whole custom option is deleted.  A name with =TOKEN finds the custom option by its name.
+Given a name, delete from that custom option instead, or, given only the name, delete the whole custom option.
 
     perlc config delete no-soap
 
 =item perlc config list [E<lt>nameE<gt>]
 
-List the saved defaults for the lib directory as command line options.  Each custom option follows, with its description and its own options indented beneath it.  perlc config alone does the same.
-
-Given a name, only that custom option is listed.
+List the saved defaults as command line options, then each custom option with its description and options.  Given a name, list only that custom option.  perlc config alone does the same as perlc config list.
 
 =item --description E<lt>descriptionE<gt>
 
-The description of the custom option, which is shown by perlc config list and --help.  Only given to perlc config add with a name, and required when the custom option is new.  Given without any other options, this changes only the description.
+Describe a custom option, for perlc config list and --help to show.  Given without other options to save, this changes only the description.
 
     perlc config add no-soap --description 'Skip the slow Soap modules'
 
