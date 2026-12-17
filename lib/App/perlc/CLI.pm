@@ -635,7 +635,7 @@ sub print_help {
     }
 
     print "\n$footer";
-    print "\nCustom options not listed: $perlcrc_error" if $perlcrc_error;
+    print "\nCustom options not listed: $perlcrc_error\n" if $perlcrc_error;
 
     exit 0;
 }
