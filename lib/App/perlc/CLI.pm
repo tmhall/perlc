@@ -183,7 +183,7 @@ has 'setup_do' => (
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
     value_name    => '<file>',
-    documentation => 'Run a Perl file with do at start.',
+    documentation => 'Run a Perl file with do before checking.',
 );
 
 has 'setup_eval_cmd' => (
@@ -193,7 +193,7 @@ has 'setup_eval_cmd' => (
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
     value_name    => '<command>',
-    documentation => "Eval a command's Perl output at start.",
+    documentation => "Eval a command's output before checking.",
 );
 
 has 'verbose' => (
