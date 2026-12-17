@@ -11,6 +11,7 @@ use List::Util qw(
 use Moose;
 
 use App::perlc::Perlcrc::CustomOption;
+use App::perlc::UsageError;
 
 use namespace::autoclean;
 
@@ -107,7 +108,7 @@ sub FROM_HASH {
     my ( $class, $list, $path, $field ) = @_;
 
     if ( ref $list ne 'ARRAY' ) {
-        die "$path must have $field as a yaml list, each custom option with its name\n";
+        App::perlc::UsageError->throw("$path must have $field as a yaml list, each custom option with its name\n");
     }
 
     my $custom_options = $class->new;
@@ -117,7 +118,7 @@ sub FROM_HASH {
         my $name          = $custom_option->name;
 
         if ( $custom_options->is_saved($name) ) {
-            die "$path has $field $name more than once\n";
+            App::perlc::UsageError->throw("$path has $field $name more than once\n");
         }
 
         $custom_options->add($custom_option);

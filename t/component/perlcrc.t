@@ -5,13 +5,14 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 7;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
+use App::perlc::UsageError;
 
 use Local::PerlcTest qw(temp_dir);
 
@@ -134,6 +135,34 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
 
         is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected\n", $name );
     }
+};
+
+# Usage errors are App::perlc::UsageError, so callers catch only those
+subtest 'a badly formed .perlcrc throws App::perlc::UsageError' => sub {
+    plan 2;
+
+    my $dir = make_dir("- 1\n");
+
+    my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
+
+    isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
+    is( $error->message, "@{[ $dir->child('.perlcrc') ]} must be a yaml hash\n", 'with the message' );
+};
+
+# Not the user's mistake in writing it, so no usage error
+subtest 'an unreadable .perlcrc dies with the error reading it' => sub {
+    my $dir     = make_dir("namespaces:\n  - Foo\n");
+    my $perlcrc = $dir->child('.perlcrc');
+
+    $perlcrc->chmod(0);
+    skip_all 'this user can read a file without read permission, as root can' if -r $perlcrc;
+
+    plan 2;
+
+    my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
+
+    isa_ok( $error, ['Path::Tiny::Error'], 'the error' );
+    ok( !App::perlc::UsageError->caught($error), 'which is not a usage error' );
 };
 
 # New dir whose .perlcrc holds $content

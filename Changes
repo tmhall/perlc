@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.035     2026-12-17
+    [Changed]
+      - Tell the user's mistakes from bugs: perlc shows the usage only for a
+        usage error, now an App::perlc::UsageError, and dies with anything
+        else, such as an unreadable .perlcrc, even one in @INC (#430).
+
 0.034     2026-12-16
     [Changed]
       - Tighten the POD and README for an experienced Perl developer: say what

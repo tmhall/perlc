@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 4;
+plan 5;
 
 use Carp qw(confess);
 use Config;
@@ -236,6 +236,24 @@ subtest 'the notice for a lib directory found from @INC' => sub {
         'names the lib directory and why'
       );
     is( $perlc->lib_path->stringify, "$lib_dir", 'and tests it' );
+};
+
+# Not a usage error, as a badly formed one is: dies, rather than being ignored
+subtest 'an unreadable .perlcrc in @INC' => sub {
+    my $dir     = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
+    my $perlcrc = $dir->child('.perlcrc');
+
+    $perlcrc->chmod(0);
+    skip_all 'this user can read a file without read permission, as root can' if -r $perlcrc;
+
+    plan 1;
+
+    my $error = dies {
+        local @INC = ("$dir");
+        new_perlc(undef)->get_inc_lib_dirs;
+    };
+
+    isa_ok( $error, ['Path::Tiny::Error'], 'dies with the error reading it' );
 };
 
 # Warnings of perlc config list run in $dir, with @inc in its @INC

@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.034';
+our $VERSION = '0.035';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -25,6 +25,7 @@ use App::perlc::Plugin;
 use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
 use App::perlc::Runtime;
+use App::perlc::UsageError;
 use App::perlc::Util qw(
     natural_sort_cmp
     perl_pkg_to_file
@@ -57,10 +58,17 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        # As given, as messages name its file.  Own .perlcrc badly formed: usage
-        # error, as before
-        return eval { App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load }    #
-            // pod2usage( -msg => $@ =~ s/\n\z//r, -verbose => 0 );
+        # As given, as messages name its file
+        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path );
+
+        # Own .perlcrc badly formed: usage error
+        if ( !eval { $perlcrc->load; 1 } ) {
+            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+            pod2usage( -msg => "$usage_error" =~ s/\n\z//r, -verbose => 0 );
+        }
+
+        return $perlcrc;
     },
 );
 
@@ -226,7 +234,11 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    $self->find_lib_dir;
+    if ( !eval { $self->find_lib_dir; 1 } ) {
+        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+        pod2usage( -msg => "$usage_error", -verbose => 0 );
+    }
 
     my $perlcrc = $self->perlcrc;
 
@@ -258,7 +270,7 @@ sub find_lib_dir {
         my $lib_path = path($lib_dir);
 
         if ( !$lib_path->exists ) {
-            pod2usage( -msg => "The --lib $lib_path does not exist.\n", -verbose => 0 );
+            App::perlc::UsageError->throw("The --lib $lib_path does not exist.\n");
         }
 
         $self->lib_path($lib_path);
@@ -345,7 +357,7 @@ sub find_lib_dir {
 
     $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib.";
 
-    pod2usage( -msg => "$error_finding_lib_dir\n", -verbose => 0 );
+    App::perlc::UsageError->throw("$error_finding_lib_dir\n");
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
@@ -401,8 +413,9 @@ sub get_inc_lib_dirs {
         next if !$perlcrc->path->exists;
 
         # Load error names the file, as warning does: "it" instead
-        if ( !eval { $perlcrc->load } ) {
-            my $load_error = $@;
+        if ( !eval { $perlcrc->load; 1 } ) {
+            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+            my $load_error  = "$usage_error";
 
             my $perlcrc_path = $perlcrc->path;
             $load_error =~ s/\A\Q$perlcrc_path\E /it /;

@@ -11,11 +11,13 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Carp qw(confess);
 use Path::Tiny qw(path);
 
+use App::perlc::CLI;
+
 use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-plan 4;
+plan 5;
 
 # Finding the lib dir by walking up from cwd, without --lib
 
@@ -176,6 +178,21 @@ subtest 'a .perlcrc above the git root is not reached' => sub {
     $repo->move($inner);
 
     is( search($inner), [ real($inner) ], 'stops at the git root with nothing found' );
+};
+
+# So perlc catches it, and only it, to show the usage
+subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
+    plan 2;
+
+    my $missing = temp_dir('missing')->child('lib');
+
+    my $perlc = new_perlc(undef);
+    $perlc->cli_initial( App::perlc::CLI->new_with_options( argv => [ '--lib', "$missing" ] ) );
+
+    my $error = dies { $perlc->find_lib_dir };
+
+    isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
+    is( $error->message, "The --lib $missing does not exist.\n", 'with the message' );
 };
 
 # Source of a module declaring package $pkg

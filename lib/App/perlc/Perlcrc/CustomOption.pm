@@ -6,6 +6,7 @@ use warnings;
 use Moose;
 
 use App::perlc::CLI;
+use App::perlc::UsageError;
 use App::perlc::Util qw(whole_word_regex);
 
 use namespace::autoclean;
@@ -148,17 +149,17 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        die "$path must have each of $field as a yaml hash\n";
+        App::perlc::UsageError->throw("$path must have each of $field as a yaml hash\n");
     }
 
     my $name = $hash->{name};
 
     if ( !defined $name || ref \$name ne 'SCALAR' ) {
-        die "$path must have each of $field with a name as a string\n";
+        App::perlc::UsageError->throw("$path must have each of $field with a name as a string\n");
     }
 
     if ( my $error = $class->name_error($name) ) {
-        die "$path has $field $name, which $error\n";
+        App::perlc::UsageError->throw("$path has $field $name, which $error\n");
     }
 
     my $field_with_name = "$field $name";
@@ -167,24 +168,24 @@ sub FROM_HASH {
     my %is_field = map { $_->name => 1 } $class->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        die "$path has $field_with_name with unknown fields: @unknown\n";
+        App::perlc::UsageError->throw("$path has $field_with_name with unknown fields: @unknown\n");
     }
 
     my $description = $hash->{description};
 
     if ( !defined $description || ref \$description ne 'SCALAR' ) {
-        die "$path must have $field_with_name description as a string\n";
+        App::perlc::UsageError->throw("$path must have $field_with_name description as a string\n");
     }
 
     my $value_token = $hash->{value_token};
 
     if ( defined $value_token ) {
         if ( ref \$value_token ne 'SCALAR' ) {
-            die "$path must have $field_with_name value_token as a string\n";
+            App::perlc::UsageError->throw("$path must have $field_with_name value_token as a string\n");
         }
 
         if ( my $error = $class->value_token_error($value_token) ) {
-            die "$path has $field_with_name value_token $value_token, which $error\n";
+            App::perlc::UsageError->throw("$path has $field_with_name value_token $value_token, which $error\n");
         }
     }
 

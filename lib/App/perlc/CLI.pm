@@ -20,6 +20,7 @@ use App::perlc::Meta::Attribute::Trait::ImplementedByPlugin;
 use App::perlc::Meta::Attribute::Trait::Option;
 use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Meta::Class::Trait::CLI;
+use App::perlc::UsageError;
 use App::perlc::Util qw(
     shell_quote
     whole_word_regex
@@ -493,17 +494,17 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        die "$path must have $field as a yaml hash\n";
+        App::perlc::UsageError->throw("$path must have $field as a yaml hash\n");
     }
 
     my %cli_field_for_name = map { $_->name => $_ } $class->meta->savable_options;
 
     for my $name ( sort keys %$hash ) {
         my $cli_field = $cli_field_for_name{$name}
-            or die "$path has $field $name, which cannot be saved\n";
+            or App::perlc::UsageError->throw("$path has $field $name, which cannot be saved\n");
 
         if ( !$cli_field->type_constraint->check( $hash->{$name} ) ) {
-            die "$path has an invalid value for $field $name\n";
+            App::perlc::UsageError->throw("$path has an invalid value for $field $name\n");
         }
     }
 
