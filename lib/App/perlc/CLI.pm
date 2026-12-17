@@ -673,12 +673,20 @@ sub print_help {
         ? join( ', ', @single_value_flags[ 0 .. $#single_value_flags - 1 ] ) . " and $single_value_flags[-1]"
         : $single_value_flags[0];
 
-    my $repeat_note = do {
+    my @notes = ("Options with a value may be given more than once, except $single_value_list.");
+
+    # Compile check only: perlc config deletes a saved option instead
+    if ( !defined $self->config_action ) {
+        push @notes, 'Turn off a saved on/off option with --no-, such as --no-lib-print.';
+    }
+
+    # Each note on lines of its own
+    my $wrapped_notes = do {
         local $Text::Wrap::columns = 80;
-        wrap( '', '', "Options with a value may be given more than once, except $single_value_list." );
+        join "\n", map { wrap( '', '', $_ ) } @notes;
     };
 
-    print "\n$repeat_note\n";
+    print "\n$wrapped_notes\n";
     print "\n$footer";
     print "\nCustom options not listed: $perlcrc_error\n" if $perlcrc_error;
 

@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 11;
+plan 12;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -102,6 +102,21 @@ subtest 'says which options may be repeated' => sub {
     $result = run_perlc( qw(config --help --lib), $lib_dir );
     $note   = "Options with a value may be given more than once, except --description, --lib\nand --script-id.\n";
     like( $result->{stdout}, qr/^\Q$note\E/m, 'in perlc config too' );
+};
+
+subtest 'says how to turn off a saved option' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    like(
+        $result->{stdout},
+        qr/^Turn off a saved on\/off option with --no-, such as --no-lib-print\.$/m,
+        'in the compile check help'
+    );
+
+    $result = run_perlc( qw(config --help --lib), $lib_dir );
+    unlike( $result->{stdout}, qr/--no-/, 'not in perlc config, which deletes it instead' );
 };
 
 subtest 'wraps the descriptions to an 80-column terminal' => sub {
