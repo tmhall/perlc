@@ -262,26 +262,28 @@ sub new_from_argv {
     my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
     my @given_custom_options;
 
-    if ( $perlcrc && !defined $config_words{config_action} ) {
-        my $add_given_custom_option = sub {
+    if ( $perlcrc && !%config_words ) {
+        my $add_given_custom_option_sub = sub {
             my ( $name, $value ) = @_;
 
             # Name passed as an object that stringifies to it
             push @given_custom_options, { name => "$name", value => $value };
         };
 
-        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option } $perlcrc->custom_options->all;
+        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->all;
     }
 
     my %parsed;
     my @getopt_errors;
 
     my $is_parsed = do {
+        my @getopt_config = qw(bundling no_ignore_case);
+        push @getopt_config, 'pass_through' if !$perlcrc;
+
         # Getopt::Long reports errors only by warning
         local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
 
-        Getopt::Long::Parser->new( config => [ qw(bundling no_ignore_case), $perlcrc ? () : 'pass_through' ] )
-            ->getoptionsfromarray( \@argv, \%parsed, @getopt_specs );
+        Getopt::Long::Parser->new( config => \@getopt_config )->getoptionsfromarray( \@argv, \%parsed, @getopt_specs );
     };
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};
@@ -301,11 +303,13 @@ sub new_from_argv {
         }
     }
 
-    my %cli_field_for_option_name = map { $_->option_name => $_ } $class->meta->getopt_options;
+    my %builtin_options = do {
+        my %field_name_for_option_name = map { $_->option_name => $_->name } $class->meta->getopt_options;
 
-    my %options = map { $cli_field_for_option_name{$_}->name => $parsed{$_} } keys %parsed;
+        map { $field_name_for_option_name{$_} => $parsed{$_} } keys %parsed;
+    };
 
-    my $cli = $class->new( %config_words, %options, given_custom_options => \@given_custom_options );
+    my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
 
     return $cli;
 }
