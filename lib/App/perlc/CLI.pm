@@ -88,7 +88,7 @@ has 'fake_missing_cpan' => (
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
     value_name    => '<package>',
-    documentation => 'Fake a missing CPAN package; warn on use.',
+    documentation => 'Fake a missing package; warn on use.',
 );
 
 # Option with plugin_setting: named as option with same plugin_module, plus
@@ -111,7 +111,7 @@ has 'ignore' => (
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
     value_name    => '<name>',
-    documentation => 'Ignore a file, dir, package, or namespace.',
+    documentation => 'Skip a file, dir, package, or namespace.',
 );
 
 has 'isolated_namespace' => (
@@ -121,7 +121,7 @@ has 'isolated_namespace' => (
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
     value_name    => '<name>',
-    documentation => 'Compile a namespace last; fail if loaded.',
+    documentation => 'Check a namespace last; fail if loaded.',
 );
 
 has 'isolated_namespace_require' => (
@@ -173,7 +173,7 @@ has 'script_only' => (
     isa           => 'Bool',
     traits        => ['Option'],
     cmd_flag      => 'script-only',
-    documentation => 'Only write the script, and print its path.',
+    documentation => 'Only write the script; print its path.',
 );
 
 has 'setup_do' => (
