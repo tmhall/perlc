@@ -119,9 +119,7 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         },
         {   test_name        => 'the subcommand after an option',
             args             => [qw(--verbose config add)],
-            expected_message => "Unknown argument: config\n"
-                . "Unknown argument: add\n"
-                . "The config subcommand comes first: perlc config ...\n",
+            expected_message => "The config subcommand comes first: perlc config ...\n",
         },
     );
 

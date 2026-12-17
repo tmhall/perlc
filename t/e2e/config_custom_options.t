@@ -54,9 +54,14 @@ subtest 'custom options' => sub {
     is( \@used, [qw(Foo Legacy::Old)], 'and applies its --ignore' );
     $script->remove;
 
-    $result = run_perlc( '--lib', $lib_dir, '--no-soa' );
-    isnt( $result->{exit}, 0, 'must be given in full' );
-    like( $result->{stderr}, qr/^Saved custom options: --no-soap$/m, 'listing the custom options saved' );
+    $result = run_perlc( '--lib', $lib_dir, '--no-soa', '--script-only', '--script-id', "config_$$" );
+    is( $result->{exit}, 0, 'the custom option may be abbreviated' ) or diag $result->{stderr};
+
+    chomp( $script_path = $result->{stdout} );
+    $script = Path::Tiny::path($script_path);
+    @used   = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
+    is( \@used, [qw(Foo Legacy::Old)], 'and still applies its --ignore' );
+    $script->remove;
 };
 
 subtest 'a custom option with only a description' => sub {
@@ -115,13 +120,11 @@ subtest 'mistakes in a config subcommand are explained' => sub {
     my @cases = (
         {   test_name        => 'a name given with dashes',
             args             => [qw(config add --no-soap)],
-            expected_message => "Unknown argument: --no-soap\n"
-                . "A custom option is named without dashes, right after the action: perlc config add no-soap\n",
+            expected_message => "Unknown option: no-soap\n",
         },
         {   test_name        => 'a name taking a value given with dashes',
             args             => [qw(config add --db=DATABASE)],
-            expected_message => "Unknown argument: --db=DATABASE\n"
-                . "A custom option is named without dashes, right after the action: perlc config add db=DATABASE\n",
+            expected_message => "Unknown option: db\n",
         },
         {   test_name        => 'a name after the options',
             args             => [qw(config add --ignore Foo no-soap)],

@@ -324,8 +324,6 @@ sub validate_config_command {
             pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
         }
 
-        $cli->validate_only_builtin_options;
-
         if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
             $cli->validate_only_savable( allow_global_and_config_only => 1 );
         }

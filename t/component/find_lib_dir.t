@@ -187,7 +187,7 @@ subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
     my $missing = temp_dir('missing')->child('lib');
 
     my $perlc = new_perlc(undef);
-    $perlc->cli_initial( App::perlc::CLI->new_with_options( argv => [ '--lib', "$missing" ] ) );
+    $perlc->cli_initial( App::perlc::CLI->new_from_argv( argv => [ '--lib', "$missing" ] ) );
 
     my $error = dies { $perlc->find_lib_dir };
 

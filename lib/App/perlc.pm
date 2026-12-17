@@ -7,7 +7,6 @@ our $VERSION = '0.037';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
-use Getopt::Long ();
 use List::Util qw(
     all
     any
@@ -225,7 +224,8 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
+    # Lenient, as custom options not yet known: enough for the lib dir and --help
+    my $cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
@@ -250,10 +250,21 @@ sub process_configuration {
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
+    # Strict, with the custom options: any other argument a usage error
+    my $strict_cli_initial = eval { App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc ) };
+
+    if ( !$strict_cli_initial ) {
+        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+    }
+
+    $self->cli_initial($strict_cli_initial);
+
     $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;
 
-    $self->process_custom_argv;
+    $self->merge_cli_final;
 
     # Lib dir in @INC, so custom plugins load
     lib->import( $self->lib_path->stringify );
@@ -437,55 +448,14 @@ sub get_inc_lib_dirs {
     return @inc_lib_dirs;
 }
 
-sub process_custom_argv {
+# Defaults first, then each custom option as given, then the rest of the
+# command line: command line replaces a default scalar, appends to default arrays
+sub merge_cli_final {
     my $self = shift;
 
-    my $perlcrc = $self->perlcrc;
-
-    # Options unknown to CLI passed through: last check, each a custom option in .perlcrc
-    my @extra_argv = @{ $self->cli_initial->extra_argv || [] };
-    my @given_custom_option_clis;
-    my @warnings;
-
-    my $is_valid_parse_of_custom_options = do {
-        # Each custom option given adds its saved options to @given_custom_option_clis.  One that
-        # takes a value parses as name=s, its value filled in for its value token
-        my @getopt_long_spec;
-        for my $custom_option ( $perlcrc->custom_options->all ) {
-            my $name = $custom_option->name;
-            my $spec = defined $custom_option->value_token ? "$name=s" : $name;
-
-            push @getopt_long_spec, $spec => sub {
-                my ( undef, $value ) = @_;
-                push @given_custom_option_clis, $custom_option->default_cli_for_value($value);
-            };
-        }
-
-        local $SIG{__WARN__} = sub { push @warnings, @_ };
-
-        # Own parser, as Getopt::Long::Descriptive changes global config
-        Getopt::Long::Parser->new( config => [qw(no_pass_through no_auto_abbrev)] )
-            ->getoptionsfromarray( \@extra_argv, @getopt_long_spec );
-    };
-
-    if ( !$is_valid_parse_of_custom_options || @extra_argv ) {
-        my $getopt_warnings   = join '', @warnings;
-        my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
-        my $config_hint   = ( any { $_ eq 'config' } @extra_argv ) ? "The config subcommand comes first: perlc config ...\n" : '';
-        my @saved_options = map { '--' . $_->flag } $perlcrc->custom_options->all;
-        my $saved_options = @saved_options ? join( ', ', @saved_options ) : 'none';
-
-        pod2usage(
-            -msg     => $getopt_warnings . $unknown_arguments . $config_hint . "Saved custom options: $saved_options\n",
-            -verbose => 0,
-        );
-    }
-
-    # Defaults first, then each custom option as given: command line replaces a
-    # default scalar, appends to default arrays
     my $cli_final = App::perlc::CLI->new;
-    $cli_final->merge_cli( $perlcrc->default_cli );
-    $cli_final->merge_cli($_) for @given_custom_option_clis;
+    $cli_final->merge_cli( $self->perlcrc->default_cli );
+    $cli_final->merge_cli($_) for @{ $self->cli_initial->given_custom_option_clis };
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 

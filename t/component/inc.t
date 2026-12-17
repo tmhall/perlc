@@ -219,7 +219,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
     my $lib_dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     my $perlc = new_perlc(undef);
-    $perlc->cli_initial( App::perlc::CLI->new_with_options( argv => [] ) );
+    $perlc->cli_initial( App::perlc::CLI->new_from_argv( argv => [] ) );
 
     my $cwd = Path::Tiny->cwd;
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
