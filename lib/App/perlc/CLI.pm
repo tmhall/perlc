@@ -63,11 +63,12 @@ has 'custom_option' => (
     traits => ['NoGetopt'],
 );
 
-# Defaults of each custom option given, in the order given, its value filled
-# in.  Only from the strict parse of new_from_argv
-has 'given_custom_option_clis' => (
+# Custom options given, in the order given, as Getopt::Long read them: each
+# { name => 'db', value => 'reporting' }, value 1 for one taking none.  Only
+# from the strict parse of new_from_argv
+has 'given_custom_options' => (
     is      => 'ro',
-    isa     => 'ArrayRef[App::perlc::CLI]',
+    isa     => 'ArrayRef[HashRef]',
     traits  => ['NoGetopt'],
     default => sub { [] },
 );
@@ -259,15 +260,17 @@ sub new_from_argv {
     }
 
     my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
-    my @given_custom_option_clis;
+    my @given_custom_options;
 
     if ( $perlcrc && !defined $config_words{config_action} ) {
-        for my $custom_option ( $perlcrc->custom_options->all ) {
-            push @getopt_specs, $custom_option->getopt_spec => sub {
-                my ( undef, $value ) = @_;
-                push @given_custom_option_clis, $custom_option->default_cli_for_value($value);
-            };
-        }
+        my $add_given_custom_option = sub {
+            my ( $name, $value ) = @_;
+
+            # Name passed as an object that stringifies to it
+            push @given_custom_options, { name => "$name", value => $value };
+        };
+
+        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option } $perlcrc->custom_options->all;
     }
 
     my %parsed;
@@ -302,7 +305,7 @@ sub new_from_argv {
 
     my %options = map { $cli_field_for_option_name{$_}->name => $parsed{$_} } keys %parsed;
 
-    my $cli = $class->new( %config_words, %options, given_custom_option_clis => \@given_custom_option_clis );
+    my $cli = $class->new( %config_words, %options, given_custom_options => \@given_custom_options );
 
     return $cli;
 }

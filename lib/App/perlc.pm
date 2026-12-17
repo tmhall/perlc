@@ -455,7 +455,12 @@ sub merge_cli_final {
 
     my $cli_final = App::perlc::CLI->new;
     $cli_final->merge_cli( $self->perlcrc->default_cli );
-    $cli_final->merge_cli($_) for @{ $self->cli_initial->given_custom_option_clis };
+
+    for my $given_custom_option ( @{ $self->cli_initial->given_custom_options } ) {
+        my $custom_option = $self->perlcrc->custom_options->get( $given_custom_option->{name} );
+        $cli_final->merge_cli( $custom_option->default_cli_for_value( $given_custom_option->{value} ) );
+    }
+
     $cli_final->merge_cli( $self->cli_initial );
     $self->cli_final($cli_final);
 

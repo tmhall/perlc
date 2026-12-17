@@ -64,24 +64,24 @@ subtest 'without the .perlcrc, unknown options and arguments are passed over' =>
 
     my $cli = cli(qw(--no-soap --ignore Foo:: --db reporting stray));
 
-    is( $cli->ignore,                   ['Foo::'], 'known options still parsed' );
-    is( $cli->given_custom_option_clis, [],        'and no custom option read' );
+    is( $cli->ignore,               ['Foo::'], 'known options still parsed' );
+    is( $cli->given_custom_options, [],        'and no custom option read' );
 };
 
 subtest 'with the .perlcrc, every argument is parsed' => sub {
     my @cases = (
         {   test_name               => 'a custom option',
             argv                    => [qw(--no-soap --ignore Foo::)],
-            expected_custom_options => [ { ignore => ['Soap::'] } ],
+            expected_custom_options => [ { name => 'no-soap', value => 1 } ],
         },
         {   test_name               => 'a custom option abbreviated',
             argv                    => [qw(--no-so)],
-            expected_custom_options => [ { ignore => ['Soap::'] } ],
+            expected_custom_options => [ { name => 'no-soap', value => 1 } ],
         },
         {   test_name               => 'a custom option taking a value, in the order given',
             argv                    => [qw(--db reporting --no-soap --db=test)],
             expected_custom_options =>
-                [ { plugin => ['My::Setup=reporting'] }, { ignore => ['Soap::'] }, { plugin => ['My::Setup=test'] } ],
+                [ { name => 'db', value => 'reporting' }, { name => 'no-soap', value => 1 }, { name => 'db', value => 'test' } ],
         },
         {   test_name               => 'no custom option given',
             argv                    => [qw(--ignore Foo::)],
@@ -142,8 +142,7 @@ subtest 'with the .perlcrc, every argument is parsed' => sub {
         } else {
             my $cli = strict_cli(@$argv);
 
-            is( [ map { $_->TO_HASH } @{ $cli->given_custom_option_clis } ],
-                $expected_custom_options, "$test_name: custom options given" );
+            is( $cli->given_custom_options, $expected_custom_options, "$test_name: custom options given" );
         }
     }
 };
