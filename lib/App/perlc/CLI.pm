@@ -247,10 +247,9 @@ around new_with_options => sub {
     my %prescanned;
 
     {
-        local @ARGV = @argv;
-        local $SIG{__WARN__} = sub { };
-
         my @builtin_getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+
+        local @ARGV = @argv;
 
         Getopt::Long::Parser->new( config => [qw(bundling no_ignore_case pass_through)] )
             ->getoptions( \%prescanned, @builtin_getopt_specs );
