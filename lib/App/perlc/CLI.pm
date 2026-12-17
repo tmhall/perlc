@@ -258,8 +258,6 @@ sub new_from_argv {
         }
     }
 
-    my %cli_field_for_option_name = map { $_->option_name => $_ } $class->meta->getopt_options;
-
     my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
     my @given_custom_option_clis;
 
@@ -299,6 +297,8 @@ sub new_from_argv {
             App::perlc::UsageError->throw( join "\n", map {"Unknown argument: $_"} @argv );
         }
     }
+
+    my %cli_field_for_option_name = map { $_->option_name => $_ } $class->meta->getopt_options;
 
     my %options = map { $cli_field_for_option_name{$_}->name => $parsed{$_} } keys %parsed;
 
