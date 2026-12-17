@@ -192,7 +192,7 @@ subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
     my $error = dies { $perlc->find_lib_dir };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
-    is( $error->message, "The --lib $missing does not exist.\n", 'with the message' );
+    is( $error->message, "The --lib $missing does not exist", 'with the message' );
 };
 
 # Source of a module declaring package $pkg

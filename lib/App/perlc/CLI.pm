@@ -494,17 +494,17 @@ sub FROM_HASH {
     my ( $class, $hash, $path, $field ) = @_;
 
     if ( ref $hash ne 'HASH' ) {
-        App::perlc::UsageError->throw("$path must have $field as a yaml hash\n");
+        App::perlc::UsageError->throw("$path must have $field as a yaml hash");
     }
 
     my %cli_field_for_name = map { $_->name => $_ } $class->meta->savable_options;
 
     for my $name ( sort keys %$hash ) {
         my $cli_field = $cli_field_for_name{$name}
-            or App::perlc::UsageError->throw("$path has $field $name, which cannot be saved\n");
+            or App::perlc::UsageError->throw("$path has $field $name, which cannot be saved");
 
         if ( !$cli_field->type_constraint->check( $hash->{$name} ) ) {
-            App::perlc::UsageError->throw("$path has an invalid value for $field $name\n");
+            App::perlc::UsageError->throw("$path has an invalid value for $field $name");
         }
     }
 
