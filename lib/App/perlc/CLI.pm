@@ -620,7 +620,10 @@ sub print_help {
 
         @listed_options = @run_options;
 
-        $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
+        $usage
+            = "Usage: $script [options]\n"
+            . "       $script config add|delete|list [<name>] [options]\n\n"
+            . "Compile check a whole Perl repository with a single perl -c.\n";
 
         @sections = (
             {   heading => "Options for $script:",

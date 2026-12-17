@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -71,6 +71,14 @@ subtest 'perlc config has its own help' => sub {
     $result = run_perlc( '--lib', $lib_dir, '--help' );
     unlike( $result->{stdout}, qr/--description/, 'which the compile check help leaves out' );
     like( $result->{stdout}, qr/^Options for perlc:$/m, 'under a heading naming perlc' );
+};
+
+subtest 'says what perlc does' => sub {
+    plan 1;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    like( $result->{stdout}, qr/\]\n\nCompile check a whole Perl repository/, 'after the usage' );
 };
 
 subtest 'names what each option takes' => sub {
