@@ -58,15 +58,9 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        # As given, as messages name its file
-        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path );
-
-        # Own .perlcrc badly formed: usage error
-        if ( !eval { $perlcrc->load; 1 } ) {
-            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-            pod2usage( -msg => "$usage_error", -verbose => 0 );
-        }
+        # As given, as messages name its file.  Badly formed: throws a
+        # usage error
+        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
 
         return $perlcrc;
     },
@@ -234,28 +228,27 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    # First, so --help prints even beside an invalid option, with no lib dir or
-    # with an invalid .perlcrc: then without custom options, saying why
-    if ( $cli_initial->help_flag ) {
-        my $help_perlcrc = eval {
-            $self->find_lib_dir;
-            App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
-        };
-        my $custom_options_error
-            = $help_perlcrc
-            ? undef
-            : App::perlc::UsageError->caught($@) // die $@;
+    my $perlcrc = eval {
+        $self->find_lib_dir;
+        $self->perlcrc;
+    };
 
-        $cli_initial->print_help( perlcrc => $help_perlcrc, custom_options_error => $custom_options_error );
-    }
-
-    if ( !eval { $self->find_lib_dir; 1 } ) {
+    # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
+    # invalid option, without custom options, saying why
+    if ( !$perlcrc ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+        if ( $cli_initial->help_flag ) {
+            $cli_initial->print_help( perlcrc_error => $usage_error );
+        } else {
+            pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+        }
     }
 
-    my $perlcrc = $self->perlcrc;
+    # First, so --help prints even beside an invalid option
+    if ( $cli_initial->help_flag ) {
+        $cli_initial->print_help( perlcrc => $perlcrc );
+    }
 
     $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;

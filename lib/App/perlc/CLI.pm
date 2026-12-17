@@ -530,13 +530,13 @@ sub FROM_HASH {
 
 # Short summary for --help, from the options' docs; full descriptions left to
 # --man.  perlc config gets its own.  .perlcrc custom options follow when its
-# App::perlc::Perlcrc is given; else the App::perlc::UsageError
-# custom_options_error says why not.
+# App::perlc::Perlcrc is given; else perlcrc_error, the App::perlc::UsageError
+# finding or loading it, says why they are not listed.
 sub print_help {
     my ( $self, %args ) = @_;
 
-    my $perlcrc              = delete $args{perlcrc};
-    my $custom_options_error = delete $args{custom_options_error};
+    my $perlcrc       = delete $args{perlcrc};
+    my $perlcrc_error = delete $args{perlcrc_error};
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
@@ -636,7 +636,7 @@ sub print_help {
     }
 
     print "\n$footer";
-    print "\nCustom options not listed: @{[ $custom_options_error->message =~ s/\n\z//r ]}\n" if $custom_options_error;
+    print "\nCustom options not listed: @{[ $perlcrc_error->message =~ s/\n\z//r ]}\n" if $perlcrc_error;
 
     exit 0;
 }
