@@ -35,8 +35,8 @@ subtest 'each spelling prints the help' => sub {
 
             my $result = run_perlc( '--lib', $lib_dir, $flag );
             is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,         'prints perlc\'s usage' );
-            like( $result->{stdout}, qr/^ {4}-i, --ignore <name>\s+Ignore/m, 'summarises the options, short flag first' );
+            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,       'prints perlc\'s usage' );
+            like( $result->{stdout}, qr/^ {4}-i, --ignore <name>\s+Skip/m, 'summarises the options, short flag first' );
         };
     }
 };
