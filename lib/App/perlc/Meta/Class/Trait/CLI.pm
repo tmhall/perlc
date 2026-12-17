@@ -52,11 +52,8 @@ sub getopt_names {
 
         push @names, @flags;
 
-        # help_flag, from MooseX::Getopt, has none
-        if ( my $type = $cli_field->type_constraint ) {
-            if ( $type->is_a_type_of('Bool') ) {
-                push @names, map { ( "no$_", "no-$_" ) } @flags;
-            }
+        if ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
+            push @names, map { ( "no$_", "no-$_" ) } @flags;
         }
     }
 

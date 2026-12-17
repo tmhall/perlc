@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 8;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -96,8 +96,33 @@ subtest 'wins over an unknown option' => sub {
     unlike( $result->{stderr}, qr/Unknown argument/, 'without rejecting the unknown option' );
 };
 
-subtest 'wins over an error finding the lib directory' => sub {
+subtest 'an abbreviation prints the help' => sub {
     plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--hel' );
+    is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
+    like( $result->{stdout}, qr/\AUsage: perlc \[options\]/, 'prints our usage, not MooseX::Getopt\'s' );
+};
+
+subtest 'wins over an invalid .perlcrc' => sub {
+    plan 4;
+
+    my $lib_dir = make_lib_dir( { 'Foo.pm' => $files{'Foo.pm'}, '.perlcrc' => "---\ncustom_options: 3\n" } );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
+    like( $result->{stdout}, qr/\AUsage: perlc \[options\]/, 'prints the usage' );
+    my ($why_not_listed) = $result->{stdout} =~ /\n\nCustom options not listed: (.+)\z/s;
+    like(
+        $why_not_listed,
+        qr/\A\Q$lib_dir\E\/\.perlcrc must have custom_options/,
+        'ending with why the custom options are not listed'
+    );
+    is( $result->{stderr}, '', 'without the usage error' );
+};
+
+subtest 'wins over an error finding the lib directory' => sub {
+    plan 4;
 
     my $dir = temp_dir('two_repos');
     # Two lib dirs in cwd, so neither can be chosen
@@ -108,4 +133,7 @@ subtest 'wins over an error finding the lib directory' => sub {
     my $result = run_perlc_in( $dir, '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/\AUsage: perlc \[options\]/, 'prints the usage' );
+    my ($why_not_listed) = $result->{stdout} =~ /\n\nCustom options not listed: (.+)\z/s;
+    like( $why_not_listed, qr/\AFound several lib directories/, 'ending with why the custom options are not listed' );
+    is( $result->{stderr}, '', 'without the usage error' );
 };

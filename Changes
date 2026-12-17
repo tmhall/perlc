@@ -1,5 +1,14 @@
 Revision history for App-perlc
 
+0.037     2026-12-17
+    [Changed]
+      - Print perlc --help even when the lib directory can't be found or its
+        .perlcrc is invalid, ending with why its custom options are not
+        listed (#426).
+      - Read --help, --man and --lib as the rest of the command line is read:
+        --description --help gives a description, and an abbreviation such
+        as --hel prints perlc's help, not MooseX::Getopt's (#426).
+
 0.036     2026-12-17
     [Changed]
       - Drop the final period from usage errors, such as "Choose one with

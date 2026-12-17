@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.036';
+our $VERSION = '0.037';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -58,15 +58,9 @@ has 'perlcrc' => (
     default => sub {
         my $self = shift;
 
-        # As given, as messages name its file
-        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path );
-
-        # Own .perlcrc badly formed: usage error
-        if ( !eval { $perlcrc->load; 1 } ) {
-            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-            pod2usage( -msg => "$usage_error", -verbose => 0 );
-        }
+        # As given, as messages name its file.  Badly formed: throws a
+        # usage error
+        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
 
         return $perlcrc;
     },
@@ -234,17 +228,26 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    if ( !eval { $self->find_lib_dir; 1 } ) {
+    my $perlcrc = eval {
+        $self->find_lib_dir;
+        $self->perlcrc;
+    };
+
+    # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
+    # invalid option, without custom options, saying why
+    if ( !$perlcrc ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+        if ( $cli_initial->help_flag ) {
+            $cli_initial->print_help( perlcrc_error => $usage_error );
+        } else {
+            pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+        }
     }
 
-    my $perlcrc = $self->perlcrc;
-
-    # First, so --help shows even beside an invalid option
+    # First, so --help prints even beside an invalid option
     if ( $cli_initial->help_flag ) {
-        $cli_initial->print_help($perlcrc);
+        $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
     $perlcrc->validate_config_command;
@@ -263,6 +266,7 @@ sub process_configuration {
     return;
 }
 
+# Sets lib_path from --lib or as found; dies with the usage error when none
 sub find_lib_dir {
     my $self = shift;
 
@@ -348,11 +352,6 @@ sub find_lib_dir {
         warn "Using the lib directory $inc_lib_dirs[0] from \@INC, as none was found from the cwd.\n\n";
         $self->lib_path( $inc_lib_dirs[0] );
         return 1;
-    }
-
-    # --help overrides an error finding --lib
-    if ( $self->cli_initial->help_flag ) {
-        $self->cli_initial->print_help;
     }
 
     $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib";

@@ -205,8 +205,12 @@ has 'warn_with_stack_trace' => (
     documentation => 'Add a stack trace to perl warnings.',
 );
 
-# From MooseX::Getopt's role, so missed by the attribute metarole
-has '+help_flag' => ( traits => ['Option'] );
+# From MooseX::Getopt's role, so missed by the attribute metarole.  Typed, for
+# its getopt_spec
+has '+help_flag' => (
+    isa    => 'Bool',
+    traits => ['Option'],
+);
 
 has 'man' => (
     is            => 'ro',
@@ -215,26 +219,18 @@ has 'man' => (
     documentation => 'Print the full documentation.',
 );
 
-# --help deferred until lib dir known, so its .perlcrc custom options list with the
-# rest.  MooseX::Getopt prints usage and exits on parsing the help flag, so taken
-# out of argv here, given to constructor, acted on by App::perlc process_configuration.
+# Pre-scan of a copy of argv, with the full built-in spec, so it reads argv as
+# the parse does: --description --help gives a description.  Only --lib, --help
+# and --man kept.  --man prints the documentation here; --help skips the parse,
+# so prints even beside invalid options, and is acted on by App::perlc
+# process_configuration once the lib dir's custom options are known.
 #
-# Exact spellings only: an abbreviation such as --us could be another option's.
-# A value spelled like the flag (--description --help) is taken as it, as this
-# pass knows no other options; --description=--help is not.
-#
-# Then perlc config's words, before the options: action (list when none), then
+# First, perlc config's words, before the options: action (list when none), then
 # custom option name.  Taken as given; App::perlc::Perlcrc validates, after --help.
 around new_with_options => sub {
     my ( $orig, $class, %params ) = @_;
 
-    my $help_field = $class->meta->find_attribute_by_name('help_flag');
-    my $help_spec  = join '|', $help_field->cmd_flags;
-
     my @argv = @{ $params{argv} // \@ARGV };
-    my $help;
-
-    Getopt::Long::Parser->new( config => [qw(pass_through no_auto_abbrev)] )->getoptionsfromarray( \@argv, $help_spec => \$help );
 
     my %config_words;
 
@@ -248,14 +244,34 @@ around new_with_options => sub {
         }
     }
 
-    return $class->$orig( %params, %config_words, argv => \@argv, ( $help ? ( help_flag => 1 ) : () ) );
+    my %prescanned;
+
+    {
+        my @builtin_getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+
+        local @ARGV = @argv;
+
+        Getopt::Long::Parser->new( config => [qw(bundling no_ignore_case pass_through)] )
+            ->getoptions( \%prescanned, @builtin_getopt_specs );
+    }
+
+    pod2usage( -verbose => 2, -exitval => 0 ) if $prescanned{man};
+
+    if ( $prescanned{help} ) {
+        my $help_cli = $class->new(
+            %config_words,
+            help_flag => 1,
+            ( defined $prescanned{lib} ? ( lib_dir => $prescanned{lib} ) : () ),
+        );
+
+        return $help_cli;
+    }
+
+    return $class->$orig( %params, %config_words, argv => \@argv );
 };
 
-# Calling script's full POD for --man, before acting on any other option
 sub BUILD {
     my $self = shift;
-
-    pod2usage( -verbose => 2, -exitval => 0 ) if $self->man;
 
     $self->validate_only_savable if $self->is_savable;
 
@@ -513,9 +529,15 @@ sub FROM_HASH {
 
 # Short summary for --help, from the options' docs; full descriptions left to
 # --man.  perlc config gets its own.  .perlcrc custom options follow when its
-# App::perlc::Perlcrc is given (lib dir known).
+# App::perlc::Perlcrc is given; else perlcrc_error, the App::perlc::UsageError
+# finding or loading it, says why they are not listed.
 sub print_help {
-    my ( $self, $perlcrc ) = @_;
+    my ( $self, %args ) = @_;
+
+    my $perlcrc       = delete $args{perlcrc};
+    my $perlcrc_error = delete $args{perlcrc_error};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->name ne 'help_flag' }
@@ -613,6 +635,7 @@ sub print_help {
     }
 
     print "\n$footer";
+    print "\nCustom options not listed: $perlcrc_error\n" if $perlcrc_error;
 
     exit 0;
 }
