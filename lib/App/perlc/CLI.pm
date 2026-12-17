@@ -140,7 +140,7 @@ has 'lib_dir' => (
     traits        => [qw(Option Global)],
     cmd_flag      => 'lib',
     value_name    => '<directory>',
-    documentation => 'The lib directory to compile check.',
+    documentation => 'The lib directory to check; found from the cwd if not given.',
 );
 
 has 'lib_print' => (
