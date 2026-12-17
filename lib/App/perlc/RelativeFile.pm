@@ -230,11 +230,13 @@ App::perlc::RelativeFile - A package or namespace in the lib directory, as perlc
 
 =head1 DESCRIPTION
 
-perlc gives plugin hooks each package or namespace in the lib directory as an App::perlc::RelativeFile.  See L<App::perlc::Plugin>.
+perlc gives plugin hooks each package or namespace in the lib directory as an App::perlc::RelativeFile.
 
-A package is a ".pm" file, such as Foo::Bar for Foo/Bar.pm.  A namespace is a directory, written with a trailing "::", such as Foo::Bar:: for Foo/Bar; it holds the packages beneath it, however deep.  A package and a namespace can share a name, as Foo::Bar and Foo::Bar:: do, and are different things.
+A package is a ".pm" file, such as Foo::Bar for Foo/Bar.pm.  A namespace is a directory, written with a trailing "::", such as Foo::Bar:: for Foo/Bar; it holds the packages beneath it, however deep.  A package and a namespace can share a name, as Foo::Bar and Foo::Bar:: do.
 
 =head1 METHODS
+
+These methods describe the package or namespace, and none changes it.
 
 =over 4
 
@@ -260,7 +262,7 @@ Returns all but the last component of file: Foo for Foo/Bar.pm and for Foo/Bar, 
 
 =item full_path
 
-Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.  A plugin uses it to read a package's source, such as in on_build_sort_setup.
+Returns the absolute path of the package's file, or of the namespace's directory: the lib directory's path, then file.
 
 =item namespaces
 
@@ -278,7 +280,7 @@ Returns true if the package's file, or the namespace's directory, exists in the 
 
 =head1 SEE ALSO
 
-L<App::perlc::Plugin>
+L<App::perlc::Plugin>, for the hooks that are given it.
 
 =head1 SUPPORT
 

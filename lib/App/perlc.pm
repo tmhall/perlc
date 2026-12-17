@@ -722,17 +722,13 @@ App::perlc - Compile check a whole Perl repository with a single perl -c
 
 =head1 DESCRIPTION
 
-This is the implementation behind the L<perlc> script.  It builds a startup
-file that uses every module in a repository, and compile checks that file
-with C<perl -wc>, so the repository is checked in one pass instead of one
-package at a time.
+This is the implementation behind L<perlc>.  It generates one script that uses every module in a repository, and runs C<perl -wc> on that script.
 
-See L<perlc> for the command line options, the F<.perlcrc> configuration and
-the plugins.
+See L<perlc> for the options, the .perlcrc configuration and the plugins.
 
 =head1 SEE ALSO
 
-L<perlc>, the script, and L<App::perlc::Plugin>.
+L<perlc>, the command, and L<App::perlc::Plugin>, to write a plugin.
 
 =head1 SUPPORT
 

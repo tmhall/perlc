@@ -122,7 +122,9 @@ App::perlc::Plugin::ProgressBar - Draw a progress bar during the compile check, 
 
 =head1 DESCRIPTION
 
-Draws a progress bar on STDERR, when it is a terminal, naming the package about to be loaded.  It skips packages already loaded by an earlier one, and redraws less often as the check goes on.  The line fits the terminal's width, found with L<Term::ReadKey> when it is installed and taken as 80 columns otherwise, by cutting the front off a long package name.  The bar is erased after the last package.  It does not work with --verbose, and a warning or failure prints on the bar's line.
+Draws a progress bar on STDERR, when it is a terminal, naming the package about to be loaded, and erases it after the last package.  The bar fits the terminal's width when L<Term::ReadKey> is installed, and 80 columns otherwise.
+
+It does not work with --verbose, and a warning or failure prints on the bar's line.
 
 =head1 SEE ALSO
 
