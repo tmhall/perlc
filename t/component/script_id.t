@@ -102,7 +102,7 @@ sub script_id {
     my ( $repo, @argv ) = @_;
 
     my $perlc = new_perlc( $repo->child('lib'), @argv );
-    $perlc->cli_final( App::perlc::CLI->new_with_options( argv => \@argv ) );
+    $perlc->cli_final( App::perlc::CLI->new_from_argv( argv => \@argv ) );
 
     return $perlc->determine_script_id;
 }

@@ -47,7 +47,7 @@ subtest 'a custom option that takes a value' => sub {
 
     $result = run_perlc( '--lib', $lib_dir, '--skip' );
     is( $result->{exit}, 2, 'the value is required' );
-    like( $result->{stderr}, qr/\AOption skip requires an argument\n.*Saved custom options: --skip=NAMESPACE\n/s, 'says so' );
+    like( $result->{stderr}, qr/\AOption skip requires an argument\n/, 'says so' );
 
     $result = run_perlc( qw(config add skip), '--lib', $lib_dir, '--ignore', 'Foo' );
     is( $result->{stdout},

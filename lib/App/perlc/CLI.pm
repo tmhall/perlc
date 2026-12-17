@@ -35,9 +35,8 @@ Moose::Util::MetaRole::apply_metaroles(
     },
 );
 
-# Unknown options pass through to extra_argv: may be custom options in the
-# .perlcrc, read only once lib dir known.  App::perlc process_custom_argv validates.
-with 'MooseX::Getopt::GLD' => { getopt_conf => ['pass_through'] };
+# For its traits only; new_from_argv parses
+with 'MooseX::Getopt::GLD';
 
 use namespace::autoclean;
 
@@ -62,6 +61,16 @@ has 'custom_option' => (
     is     => 'ro',
     isa    => 'Maybe[Str]',
     traits => ['NoGetopt'],
+);
+
+# Custom options given, in the order given, as Getopt::Long read them: each
+# { name => 'db', value => 'reporting' }, value 1 for one taking none.  Only
+# from the strict parse of new_from_argv
+has 'given_custom_options' => (
+    is      => 'ro',
+    isa     => 'ArrayRef[HashRef]',
+    traits  => ['NoGetopt'],
+    default => sub { [] },
 );
 
 has 'description' => (
@@ -219,18 +228,24 @@ has 'man' => (
     documentation => 'Print the full documentation.',
 );
 
-# Pre-scan of a copy of argv, with the full built-in spec, so it reads argv as
-# the parse does: --description --help gives a description.  Only --lib, --help
-# and --man kept.  --man prints the documentation here; --help skips the parse,
-# so prints even beside invalid options, and is acted on by App::perlc
-# process_configuration once the lib dir's custom options are known.
+# Parse of command line argv.  First, perlc config's words, before the options:
+# action (list when none), then custom option name.  Taken as given;
+# App::perlc::Perlcrc validates, after --help.
 #
-# First, perlc config's words, before the options: action (list when none), then
-# custom option name.  Taken as given; App::perlc::Perlcrc validates, after --help.
-around new_with_options => sub {
-    my ( $orig, $class, %params ) = @_;
+# Without perlcrc, lenient: built-in options only, the rest passed over, enough
+# to find the lib dir and print --help, even beside invalid options.  With the
+# lib dir's perlcrc, strict: its custom options too, unless perlc config, and
+# anything else a usage error.  Same spec both times, so both read argv alike:
+# --description --help gives a description.
+sub new_from_argv {
+    my ( $class, %args ) = @_;
 
-    my @argv = @{ $params{argv} // \@ARGV };
+    my $argv    = delete $args{argv} // confess 'argv is required';
+    my $perlcrc = delete $args{perlcrc};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my @argv = @$argv;
 
     my %config_words;
 
@@ -244,31 +259,60 @@ around new_with_options => sub {
         }
     }
 
-    my %prescanned;
+    my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+    my @given_custom_options;
 
-    {
-        my @builtin_getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+    if ( $perlcrc && !%config_words ) {
+        my $add_given_custom_option_sub = sub {
+            my ( $name, $value ) = @_;
 
-        local @ARGV = @argv;
+            # Name passed as an object that stringifies to it
+            push @given_custom_options, { name => "$name", value => $value };
+        };
 
-        Getopt::Long::Parser->new( config => [qw(bundling no_ignore_case pass_through)] )
-            ->getoptions( \%prescanned, @builtin_getopt_specs );
+        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->all;
     }
 
-    pod2usage( -verbose => 2, -exitval => 0 ) if $prescanned{man};
+    my %parsed;
+    my @getopt_errors;
 
-    if ( $prescanned{help} ) {
-        my $help_cli = $class->new(
-            %config_words,
-            help_flag => 1,
-            ( defined $prescanned{lib} ? ( lib_dir => $prescanned{lib} ) : () ),
-        );
+    my $is_parsed = do {
+        my @getopt_config = qw(bundling no_ignore_case);
+        push @getopt_config, 'pass_through' if !$perlcrc;
 
-        return $help_cli;
+        # Getopt::Long reports errors only by warning
+        local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
+
+        Getopt::Long::Parser->new( config => \@getopt_config )->getoptionsfromarray( \@argv, \%parsed, @getopt_specs );
+    };
+
+    pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};
+
+    if ($perlcrc) {
+        if ( !$is_parsed ) {
+            chomp( my $getopt_error = join '', @getopt_errors );
+            App::perlc::UsageError->throw($getopt_error);
+        }
+
+        if ( any { $_ eq 'config' } @argv ) {
+            App::perlc::UsageError->throw('The config subcommand comes first: perlc config ...');
+        }
+
+        if (@argv) {
+            App::perlc::UsageError->throw( join "\n", map {"Unknown argument: $_"} @argv );
+        }
     }
 
-    return $class->$orig( %params, %config_words, argv => \@argv );
-};
+    my %builtin_options = do {
+        my %field_name_for_option_name = map { $_->option_name => $_->name } $class->meta->getopt_options;
+
+        map { $field_name_for_option_name{$_} => $parsed{$_} } keys %parsed;
+    };
+
+    my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
+
+    return $cli;
+}
 
 sub BUILD {
     my $self = shift;
@@ -327,30 +371,6 @@ sub custom_option_value_token {
     my ( undef, $custom_option_value_token ) = split /=/, $name_and_value_token, 2;
 
     return $custom_option_value_token;
-}
-
-# Error on options that are not built in: custom options are only for the
-# compile check
-sub validate_only_builtin_options {
-    my $self = shift;
-
-    my @extra_argv = @{ $self->extra_argv || [] };
-
-    return if !@extra_argv;
-
-    my $unknown_arguments = join '', map {"Unknown argument: $_\n"} @extra_argv;
-
-    # Name given as the option: config add --no-soap
-    my $name_hint = '';
-
-    if ( !defined $self->custom_option_name ) {
-        if ( my ($dashed_name) = map {/\A--?([a-zA-Z0-9][\w-]*(?:=\w+)?)\z/x} @extra_argv ) {
-            my $action = $self->config_action;
-            $name_hint = "A custom option is named without dashes, right after the action: perlc config $action $dashed_name\n";
-        }
-    }
-
-    pod2usage( -msg => $unknown_arguments . $name_hint, -verbose => 0 );
 }
 
 # Error on given options that can't be saved.  With allow_global_and_config_only,

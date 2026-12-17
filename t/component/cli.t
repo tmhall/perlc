@@ -5,13 +5,37 @@ use warnings;
 
 use Test2::V0;
 
-plan 9;
+plan 10;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::CLI;
+use App::perlc::Perlcrc;
+use App::perlc::UsageError;
+
+use Local::PerlcTest qw(make_lib_dir);
+
+# Lib dir's .perlcrc, for the strict parse: custom options no-soap and db=DATABASE
+my $PERLCRC = do {
+    my $perlcrc_content = <<'END_OF_PERLCRC';
+custom_options:
+  - name: no-soap
+    description: Skip Soap
+    default_cli:
+      ignore:
+        - 'Soap::'
+  - name: db
+    description: Use a db
+    value_token: DATABASE
+    default_cli:
+      plugin:
+        - 'My::Setup=DATABASE'
+END_OF_PERLCRC
+
+    App::perlc::Perlcrc->new( dir => make_lib_dir( { '.perlcrc' => $perlcrc_content } ) )->load;
+};
 
 subtest 'parses options and aliases' => sub {
     plan 6;
@@ -35,13 +59,92 @@ subtest 'parses options and aliases' => sub {
     ok( $cli->warn_with_stack_trace, '--warn-with-stack-trace' );
 };
 
-subtest 'unknown options pass through to extra_argv' => sub {
+subtest 'without the .perlcrc, unknown options and arguments are passed over' => sub {
     plan 2;
 
-    my $cli = cli(qw(--no-soap --ignore Foo::));
+    my $cli = cli(qw(--no-soap --ignore Foo:: --db reporting stray));
 
-    is( $cli->extra_argv, ['--no-soap'], 'kept for the saved custom options' );
-    is( $cli->ignore,     ['Foo::'],     'known options still parsed' );
+    is( $cli->ignore,               ['Foo::'], 'known options still parsed' );
+    is( $cli->given_custom_options, [],        'and no custom option read' );
+};
+
+subtest 'with the .perlcrc, every argument is parsed' => sub {
+    my @cases = (
+        {   test_name               => 'a custom option',
+            argv                    => [qw(--no-soap --ignore Foo::)],
+            expected_custom_options => [ { name => 'no-soap', value => 1 } ],
+        },
+        {   test_name               => 'a custom option abbreviated',
+            argv                    => [qw(--no-so)],
+            expected_custom_options => [ { name => 'no-soap', value => 1 } ],
+        },
+        {   test_name               => 'a custom option taking a value, in the order given',
+            argv                    => [qw(--db reporting --no-soap --db=test)],
+            expected_custom_options =>
+                [ { name => 'db', value => 'reporting' }, { name => 'no-soap', value => 1 }, { name => 'db', value => 'test' } ],
+        },
+        {   test_name               => 'no custom option given',
+            argv                    => [qw(--ignore Foo::)],
+            expected_custom_options => [],
+        },
+        {   test_name      => 'an unknown option',
+            argv           => [qw(--no-sop)],
+            expected_error => 'Unknown option: no-sop',
+        },
+        {   test_name      => 'a custom option in the wrong case',
+            argv           => [qw(--No-Soap)],
+            expected_error => 'Unknown option: No-Soap',
+        },
+        {   test_name      => 'a custom option with one dash, read as bundled flags',
+            argv           => [qw(-no-soap)],
+            expected_error => "Unknown option: n\nUnknown option: o\nUnknown option: soap",
+        },
+        {   test_name      => 'a custom option missing its value',
+            argv           => [qw(--db)],
+            expected_error => 'Option db requires an argument',
+        },
+        {   test_name      => 'an ambiguous abbreviation',
+            argv           => [qw(--no-s)],
+            expected_error => 'Option no-s is ambiguous (no-script-only, no-soap)',
+        },
+        {   test_name      => 'arguments left over',
+            argv           => [qw(--verbose stray more)],
+            expected_error => "Unknown argument: stray\nUnknown argument: more",
+        },
+        {   test_name      => 'config after an option',
+            argv           => [qw(--verbose config add)],
+            expected_error => 'The config subcommand comes first: perlc config ...',
+        },
+        {   test_name      => 'a name after the options of perlc config',
+            argv           => [qw(config add --ignore A:: no-soap)],
+            expected_error => 'Unknown argument: no-soap',
+        },
+        {   test_name      => 'a custom option given to perlc config',
+            argv           => [qw(config add --no-soap)],
+            expected_error => 'Unknown option: no-soap',
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $test_name               = delete $case->{test_name} // confess 'test_name is required';
+        my $argv                    = delete $case->{argv}      // confess 'argv is required';
+        my $expected_custom_options = delete $case->{expected_custom_options};
+        my $expected_error          = delete $case->{expected_error};
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        if ( defined $expected_error ) {
+            my $error = dies { strict_cli(@$argv) };
+
+            is( App::perlc::UsageError->caught($error) && "$error", $expected_error, "$test_name: usage error" );
+        } else {
+            my $cli = strict_cli(@$argv);
+
+            is( $cli->given_custom_options, $expected_custom_options, "$test_name: custom options given" );
+        }
+    }
 };
 
 subtest 'specified_savable_options' => sub {
@@ -115,22 +218,22 @@ subtest format_savable => sub {
 END_OF_FORMAT
 };
 
-subtest 'the help flag is pre-scanned from argv, without exiting' => sub {
+subtest 'the help flag is read without the .perlcrc, without exiting' => sub {
     my @cases = (
-        { argv => ['--help'],                            help => 1, name    => '--help' },
-        { argv => ['-?'],                                help => 1, name    => '-?' },
-        { argv => ['-h'],                                help => 1, name    => '-h' },
-        { argv => ['--usage'],                           help => 1, name    => '--usage' },
-        { argv => ['--hel'],                             help => 1, name    => 'abbreviated' },
-        { argv => [qw(--lib /lib --help)],               help => 1, lib_dir => '/lib', name => 'keeping --lib' },
-        { argv => [qw(--ignore A:: --help --script-id)], help => 1, name    => 'beside an option missing its value' },
-        { argv => [qw(--ignore A::)],         help => 0, ignore      => ['A::'],         name => 'not given' },
-        { argv => [qw(-- --help)],            help => 0, extra_argv  => [qw(-- --help)], name => 'after the -- terminator' },
-        { argv => ['--description=--help'],   help => 0, description => '--help',        name => 'as an attached value' },
-        { argv => [qw(--description --help)], help => 0, description => '--help',        name => 'as a separate value' },
+        { argv => ['--help'],                            help => 1, name        => '--help' },
+        { argv => ['-?'],                                help => 1, name        => '-?' },
+        { argv => ['-h'],                                help => 1, name        => '-h' },
+        { argv => ['--usage'],                           help => 1, name        => '--usage' },
+        { argv => ['--hel'],                             help => 1, name        => 'abbreviated' },
+        { argv => [qw(--lib /lib --help)],               help => 1, lib_dir     => '/lib', name => 'keeping --lib' },
+        { argv => [qw(--ignore A:: --help --script-id)], help => 1, name        => 'beside an option missing its value' },
+        { argv => [qw(--ignore A::)],                    help => 0, ignore      => ['A::'], name => 'not given' },
+        { argv => [qw(-- --help)],                       help => 0, name        => 'after the -- terminator' },
+        { argv => ['--description=--help'],              help => 0, description => '--help', name => 'as an attached value' },
+        { argv => [qw(--description --help)],            help => 0, description => '--help', name => 'as a separate value' },
     );
 
-    plan scalar @cases + 1;
+    plan scalar @cases;
 
     for my $case (@cases) {
         my $name = delete $case->{name} // confess 'name is required';
@@ -141,7 +244,6 @@ subtest 'the help flag is pre-scanned from argv, without exiting' => sub {
         my %expected_attributes;
         $expected_attributes{ignore}      = delete $case->{ignore}      if exists $case->{ignore};
         $expected_attributes{lib_dir}     = delete $case->{lib_dir}     if exists $case->{lib_dir};
-        $expected_attributes{extra_argv}  = delete $case->{extra_argv}  if exists $case->{extra_argv};
         $expected_attributes{description} = delete $case->{description} if exists $case->{description};
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
@@ -158,9 +260,6 @@ subtest 'the help flag is pre-scanned from argv, without exiting' => sub {
             }
         };
     }
-
-    local @ARGV = ('--help');
-    ok( App::perlc::CLI->new_with_options->help_flag, 'read from @ARGV when no argv is given' );
 };
 
 subtest 'the config subcommand takes its words before the options' => sub {
@@ -169,74 +268,71 @@ subtest 'the config subcommand takes its words before the options' => sub {
             argv                   => [qw(config)],
             expected_config_action => 'list',
             expected_custom_option => undef,
-            expected_extra_argv    => [],
         },
         {   test_name              => 'an action',
             argv                   => [qw(config add --ignore A::)],
             expected_config_action => 'add',
             expected_custom_option => undef,
-            expected_extra_argv    => [],
         },
         {   test_name              => 'an action and a custom option name',
             argv                   => [qw(config delete no-soap --ignore A::)],
             expected_config_action => 'delete',
             expected_custom_option => 'no-soap',
-            expected_extra_argv    => [],
         },
         {   test_name              => 'options, then list',
             argv                   => [qw(config --lib lib)],
             expected_config_action => 'list',
             expected_custom_option => undef,
-            expected_extra_argv    => [],
         },
-        {   test_name              => 'a name after the options is left over',
+        {   test_name              => 'a name after the options is no custom option',
             argv                   => [qw(config add --ignore A:: no-soap)],
             expected_config_action => 'add',
             expected_custom_option => undef,
-            expected_extra_argv    => ['no-soap'],
         },
         {   test_name              => 'an unknown action is taken as given',
             argv                   => [qw(config frob)],
             expected_config_action => 'frob',
             expected_custom_option => undef,
-            expected_extra_argv    => [],
         },
         {   test_name              => 'config after an option is no subcommand',
             argv                   => [qw(--verbose config add)],
             expected_config_action => undef,
             expected_custom_option => undef,
-            expected_extra_argv    => [qw(config add)],
         },
         {   test_name              => 'config as an option value is no subcommand',
             argv                   => [qw(--ignore config)],
             expected_config_action => undef,
             expected_custom_option => undef,
-            expected_extra_argv    => [],
         },
     );
 
-    plan 3 * @cases;
+    plan 2 * @cases;
 
     for my $case (@cases) {
         my $test_name              = delete $case->{test_name} // confess 'test_name is required';
         my $argv                   = delete $case->{argv}      // confess 'argv is required';
         my $expected_config_action = delete $case->{expected_config_action};
         my $expected_custom_option = delete $case->{expected_custom_option};
-        my $expected_extra_argv    = delete $case->{expected_extra_argv} // confess 'expected_extra_argv is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         my $cli = cli(@$argv);
 
-        is( $cli->config_action,    $expected_config_action, "$test_name: config_action" );
-        is( $cli->custom_option,    $expected_custom_option, "$test_name: custom_option" );
-        is( $cli->extra_argv // [], $expected_extra_argv,    "$test_name: extra_argv" );
+        is( $cli->config_action, $expected_config_action, "$test_name: config_action" );
+        is( $cli->custom_option, $expected_custom_option, "$test_name: custom_option" );
     }
 };
 
-# App::perlc::CLI parsed from @argv
+# App::perlc::CLI parsed from @argv without the .perlcrc
 sub cli {
     my @argv = @_;
 
-    return App::perlc::CLI->new_with_options( argv => \@argv );
+    return App::perlc::CLI->new_from_argv( argv => \@argv );
+}
+
+# App::perlc::CLI parsed from @argv with $PERLCRC's custom options
+sub strict_cli {
+    my @argv = @_;
+
+    return App::perlc::CLI->new_from_argv( argv => \@argv, perlcrc => $PERLCRC );
 }

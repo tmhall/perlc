@@ -59,8 +59,8 @@ has 'default_cli' => (
     default => sub { App::perlc::CLI->new( is_savable => 1 ) },
 );
 
-# Why $name can't be a custom option, if so: no option Getopt::Long recognizes,
-# even abbreviated, as those are parsed first
+# Why $name can't be a custom option, if so: none Getopt::Long recognizes for a
+# built-in option, even abbreviated, so it takes over no abbreviation
 sub name_error {
     my ( $class, $name ) = @_;
 
@@ -89,6 +89,15 @@ sub flag {
     $flag .= '=' . $self->value_token if defined $self->value_token;
 
     return $flag;
+}
+
+# Getopt::Long spec: db=s when it takes a value, else no-soap
+sub getopt_spec {
+    my $self = shift;
+
+    my $getopt_spec = defined $self->value_token ? $self->name . '=s' : $self->name;
+
+    return $getopt_spec;
 }
 
 # Why $value_token can't be a value token, if so
