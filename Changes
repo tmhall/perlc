@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.034     2026-12-16
+    [Changed]
+      - Tighten the POD and README for an experienced Perl developer: say what
+        perlc does first, cut rationale, internals and argument mistakes, and
+        move the one-process limit to CAVEATS (#408).
+
 0.033     2026-12-16
     [Internal]
       - Fix the perltidy commit .git-blame-ignore-revs lists, which was never
