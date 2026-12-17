@@ -1,5 +1,12 @@
 Revision history for App-perlc
 
+0.040     2026-12-17
+    [Changed]
+      - Tighten perlc --help for a new user: say what perlc does, name each
+        option's value, put short flags first, say which options repeat and
+        how to turn off a saved option, and explain =<TOKEN> in perlc config
+        --help (#409).
+
 0.039     2026-12-17
     [Changed]
       - Drop MooseX::Getopt and Getopt::Long::Descriptive: perlc reads its
