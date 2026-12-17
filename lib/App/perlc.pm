@@ -237,26 +237,14 @@ sub process_configuration {
     # First, so --help prints even beside an invalid option, with no lib dir or
     # with an invalid .perlcrc: then without custom options, saying why
     if ( $cli_initial->help_flag ) {
-        my ( $help_perlcrc, $custom_options_error );
-
-        # Found without its notices, as only the help is wanted
-        my $is_lib_dir_found = eval {
-            local $SIG{__WARN__} = sub { };
+        my $help_perlcrc = eval {
             $self->find_lib_dir;
-            1;
+            App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
         };
-
-        if ( !$is_lib_dir_found ) {
-            $custom_options_error = App::perlc::UsageError->caught($@) // die $@;
-        } else {
-            my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path );
-
-            if ( eval { $perlcrc->load; 1 } ) {
-                $help_perlcrc = $perlcrc;
-            } else {
-                $custom_options_error = App::perlc::UsageError->caught($@) // die $@;
-            }
-        }
+        my $custom_options_error
+            = $help_perlcrc
+            ? undef
+            : App::perlc::UsageError->caught($@) // die $@;
 
         $cli_initial->print_help( perlcrc => $help_perlcrc, custom_options_error => $custom_options_error );
     }
