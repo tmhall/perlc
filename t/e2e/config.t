@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 8;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -221,6 +221,22 @@ subtest 'invalid .perlcrc' => sub {
     $lib_dir->child('.perlcrc')->spew_utf8("namespaces:\n  - 'Foo::'\n");
     $result = run_perlc( '--lib', $lib_dir );
     like( $result->{stderr}, qr/must have namespaces as a list of package names/, 'a namespace that is not a package name' );
+};
+
+# A bug or an error reading it is not a usage error: dies with it, without the usage
+subtest 'unreadable .perlcrc' => sub {
+    my $lib_dir = make_lib_dir( { %files, '.perlcrc' => $NAMESPACES } );
+    my $perlcrc = $lib_dir->child('.perlcrc');
+
+    $perlcrc->chmod(0);
+    skip_all 'this user can read a file without read permission, as root can' if -r $perlcrc;
+
+    plan 3;
+
+    my $result = run_perlc( '--lib', $lib_dir );
+    isnt( $result->{exit}, 0, 'non-zero exit' );
+    like( $result->{stderr}, qr/\Q$perlcrc\E.*: Permission denied/, 'the error reading it' );
+    unlike( $result->{stderr}, qr/^Usage:/m, 'without the usage' );
 };
 
 # Warning that $lib_dir's .perlcrc is out of date, as $reason

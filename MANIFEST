@@ -32,6 +32,7 @@ lib/App/perlc/PluginBuild.pm
 lib/App/perlc/PluginRuntime.pm
 lib/App/perlc/RelativeFile.pm
 lib/App/perlc/Runtime.pm
+lib/App/perlc/UsageError.pm
 lib/App/perlc/Util.pm
 LICENSE
 Makefile.PL

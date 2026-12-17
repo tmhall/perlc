@@ -14,6 +14,7 @@ use App::perlc::CLI;
 use App::perlc::LibEntry;
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::Perlcrc::CustomOptions;
+use App::perlc::UsageError;
 use App::perlc::Util qw(whole_word_regex);
 
 use namespace::autoclean;
@@ -196,20 +197,20 @@ sub load {
     my $hash = $self->_read_yaml;
 
     if ( ref $hash ne 'HASH' ) {
-        die "$path must be a yaml hash\n";
+        App::perlc::UsageError->throw("$path must be a yaml hash\n");
     }
 
     # Every attribute but dir is saved
     my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $self->meta->get_all_attributes;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        die "$path has unknown fields: @unknown\n";
+        App::perlc::UsageError->throw("$path has unknown fields: @unknown\n");
     }
 
     my $namespaces = $hash->{namespaces} // [];
 
     if ( ref $namespaces ne 'ARRAY' || any { ref || !defined || !/\A\w+(?:::\w+)*\z/x } @$namespaces ) {
-        die "$path must have namespaces as a list of package names\n";
+        App::perlc::UsageError->throw("$path must have namespaces as a list of package names\n");
     }
 
     # Each validated before any set, so a badly formed .perlcrc sets none
@@ -245,7 +246,7 @@ sub _read_yaml {
 
     if ( !$documents ) {
         ( my $error = $@ ) =~ s/[ ]at[ ]\S+[ ]line[ ]\d+[.]?\n?\z//x;
-        die "$path is not valid yaml: $error\n";
+        App::perlc::UsageError->throw("$path is not valid yaml: $error\n");
     }
 
     # Only comments, such as the HEADER with nothing saved
@@ -254,7 +255,7 @@ sub _read_yaml {
     }
 
     if ( @$documents > 1 ) {
-        die "$path must be a yaml hash\n";
+        App::perlc::UsageError->throw("$path must be a yaml hash\n");
     }
 
     return $documents->[0];
