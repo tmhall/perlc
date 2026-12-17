@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 9;
+plan 10;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -35,8 +35,8 @@ subtest 'each spelling prints the help' => sub {
 
             my $result = run_perlc( '--lib', $lib_dir, $flag );
             is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,        'prints perlc\'s usage' );
-            like( $result->{stdout}, qr/--ignore -i <name>\.\.\.\s+Ignore/, 'summarises the options' );
+            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,  'prints perlc\'s usage' );
+            like( $result->{stdout}, qr/--ignore -i <name>\s+Ignore/, 'summarises the options' );
         };
     }
 };
@@ -79,8 +79,21 @@ subtest 'names what each option takes' => sub {
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( '--lib', $lib_dir, '--help' );
     like( $result->{stdout}, qr/^\s+--lib <directory>\s+The lib directory/m, 'such as a directory' );
-    like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\S*\s+Add/m, 'or a module, with its configuration' );
+    like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\s+Add/m,    'or a module, with its configuration' );
     unlike( $result->{stdout}, qr/<value>/, 'never a bare value' );
+};
+
+subtest 'says which options may be repeated' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    my $note    = "Options with a value may be given more than once, except --lib and --script-id.\n";
+    like( $result->{stdout}, qr/^\Q$note\E/m, 'all with a value but those holding one' );
+
+    $result = run_perlc( qw(config --help --lib), $lib_dir );
+    $note   = "Options with a value may be given more than once, except --description, --lib\nand --script-id.\n";
+    like( $result->{stdout}, qr/^\Q$note\E/m, 'in perlc config too' );
 };
 
 subtest 'wraps the descriptions to an 80-column terminal' => sub {

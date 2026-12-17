@@ -573,7 +573,6 @@ sub print_help {
             confess "--@{[ $cli_field->option_name ]} needs a value_name" if !$cli_field->has_value_name;
 
             $flags .= ' ' . $cli_field->value_name;
-            $flags .= '...' if $cli_field->type_constraint->is_a_type_of('ArrayRef');
         }
 
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
@@ -583,11 +582,13 @@ sub print_help {
 
     ( my $script = $0 ) =~ s{.*/}{};
 
-    my ( $usage, @sections, $footer );
+    my ( $usage, @listed_options, @sections, $footer );
 
     if ( defined $self->config_action ) {
         my @global_and_config_only_options = grep { $_->does('Global') || $_->does('ConfigOnly') } @documented_options;
         my @savable_options                = grep { $_->does('Savable') } @documented_options;
+
+        @listed_options = ( @global_and_config_only_options, @savable_options );
 
         $usage
             = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>]\n"
@@ -612,6 +613,8 @@ sub print_help {
 
     } else {
         my @run_options = grep { !$_->does('ConfigOnly') } @documented_options;
+
+        @listed_options = @run_options;
 
         $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
 
@@ -655,6 +658,20 @@ sub print_help {
         }
     }
 
+    # Options with a value repeat, except those holding one
+    my @single_value_flags = map { '--' . $_->option_name }
+        grep { $_->takes_value && !$_->type_constraint->is_a_type_of('ArrayRef') } @listed_options;
+    my $single_value_list
+        = @single_value_flags > 1
+        ? join( ', ', @single_value_flags[ 0 .. $#single_value_flags - 1 ] ) . " and $single_value_flags[-1]"
+        : $single_value_flags[0];
+
+    my $repeat_note = do {
+        local $Text::Wrap::columns = 80;
+        wrap( '', '', "Options with a value may be given more than once, except $single_value_list." );
+    };
+
+    print "\n$repeat_note\n";
     print "\n$footer";
     print "\nCustom options not listed: $perlcrc_error\n" if $perlcrc_error;
 
