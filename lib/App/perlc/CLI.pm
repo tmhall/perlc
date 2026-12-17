@@ -67,6 +67,7 @@ has 'description' => (
     is            => 'ro',
     isa           => 'Str',
     traits        => [qw(Option ConfigOnly)],
+    value_name    => '<text>',
     documentation => 'The description of the custom option.',
 );
 
@@ -76,6 +77,7 @@ has 'env_override_json' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
+    value_name    => '<json>',
     documentation => 'Set %ENV keys from a JSON hash.',
 );
 
@@ -85,6 +87,7 @@ has 'fake_missing_cpan' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
+    value_name    => '<package>',
     documentation => 'Fake a missing CPAN package; warn on use.',
 );
 
@@ -107,6 +110,7 @@ has 'ignore' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
+    value_name    => '<name>',
     documentation => 'Ignore a file, dir, package, or namespace.',
 );
 
@@ -116,6 +120,7 @@ has 'isolated_namespace' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
+    value_name    => '<name>',
     documentation => 'Compile a namespace last; fail if loaded.',
 );
 
@@ -134,6 +139,7 @@ has 'lib_dir' => (
     isa           => 'Str',
     traits        => [qw(Option Global)],
     cmd_flag      => 'lib',
+    value_name    => '<directory>',
     documentation => 'The lib directory to compile check.',
 );
 
@@ -149,7 +155,8 @@ has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
     traits        => [qw(Option Savable)],
-    documentation => 'Add a plugin, as Module[=Configuration].',
+    value_name    => '<module[=config]>',
+    documentation => 'Add a plugin.',
 );
 
 has 'script_id' => (
@@ -157,6 +164,7 @@ has 'script_id' => (
     isa           => 'Str',
     traits        => [qw(Option Savable)],
     cmd_flag      => 'script-id',
+    value_name    => '<id>',
     documentation => 'Name the generated script perlc_<id>.pl.',
 );
 
@@ -174,6 +182,7 @@ has 'setup_do' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
+    value_name    => '<file>',
     documentation => 'Run a Perl file with do at start.',
 );
 
@@ -183,6 +192,7 @@ has 'setup_eval_cmd' => (
     traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
+    value_name    => '<command>',
     documentation => "Eval a command's Perl output at start.",
 );
 
@@ -559,10 +569,11 @@ sub print_help {
     for my $cli_field (@documented_options) {
         my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } $cli_field->cmd_flags;
 
-        my $type = $cli_field->type_constraint;
+        if ( $cli_field->takes_value ) {
+            confess "--@{[ $cli_field->option_name ]} needs a value_name" if !$cli_field->has_value_name;
 
-        if ( !$type->is_a_type_of('Bool') ) {
-            $flags .= $type->is_a_type_of('ArrayRef') ? ' <value>...' : ' <value>';
+            $flags .= ' ' . $cli_field->value_name;
+            $flags .= '...' if $cli_field->type_constraint->is_a_type_of('ArrayRef');
         }
 
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];

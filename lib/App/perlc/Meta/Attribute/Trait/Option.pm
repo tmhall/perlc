@@ -25,6 +25,13 @@ has 'cmd_aliases' => (
     default => sub { [] },
 );
 
+# What the option's value is, for --help, such as <dir>: one per option that takes a value
+has 'value_name' => (
+    is        => 'ro',
+    isa       => 'Str',
+    predicate => 'has_value_name',
+);
+
 # Command line option without dashes, for messages
 sub option_name {
     my $cli_field = shift;
@@ -41,6 +48,15 @@ sub cmd_flags {
     my @cmd_flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases } );
 
     return @cmd_flags;
+}
+
+# True if the option takes a value: not a Bool
+sub takes_value {
+    my $cli_field = shift;
+
+    my $takes_value = !$cli_field->type_constraint->is_a_type_of('Bool');
+
+    return $takes_value;
 }
 
 # Getopt::Long spec, from the flags and the type: Bool name|alias!, Str
