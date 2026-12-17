@@ -2,21 +2,16 @@
 
 Compile check a whole Perl repository with a single perl -c.
 
-The name is `perl -c`: perlc does what `perl -c` does, for every module in the
-repository at once.
+perlc compile checks every module in a repository at once, with one `perl -wc`.
 
 ## A tool for development
 
-Lazily loading modules saves memory and startup time, but it also means a
-service can start with syntax or strictures errors that are only discovered at
-runtime.
-
 perlc is for a developer in the middle of a change. Run it from anywhere inside
 any repository, without knowing which modules it holds or how its code starts
-up. perlc finds the lib directory, builds one startup file that uses every
-module in it, and runs `perl -c` on that file. The output is exactly what
-`perl -c` prints, and it comes back in seconds, fast enough to check after
-every edit.
+up. perlc finds the lib directory, generates one script that uses every module
+in it, and runs `perl -wc` on that script. The output is `perl -wc`'s own, the
+same you read when checking one file, and the check takes seconds, fast enough
+to run after every edit.
 
 When the check fails, perlc helps find where the error came from:
 
@@ -24,46 +19,26 @@ When the check fails, perlc helps find where the error came from:
   the package that raised it
 - `--warn-with-stack-trace` adds a stack trace to each warning, even one from
   within a CPAN module
-- `--script-only` writes the startup file without running it, so it can be run
-  by hand, such as with `perl -d`
+- `--script-only` generates the script without running it, so it can be run by
+  hand, such as with `perl -d`
 
 ## What perlc adds
 
+Options that change how the check is done can be given on the command line, or
+saved to the lib directory's `.perlcrc` with `perlc config`, as defaults for the
+repository or behind a custom option of your own. Among them:
+
+- `--ignore` leaves out a package or directory, such as QA code that does work
+  in a BEGIN block.
 - `--isolated-namespace` loads a namespace last, and fails if other code already
-  loaded it, such as QA code that primary services should never use.
-- `--fake-missing-cpan` gets past a newly added CPAN dependency that isn't
-  installed yet. CPAN has the opposite, `Test::Without::Module` and
-  `Devel::Hide`, which hide modules that are installed.
-- Options can be saved to the lib directory's `.perlcrc`, as defaults or behind
-  a custom option of your own.
-- `--env-override-json`, `--setup-do` and `--setup-eval-cmd` change the
-  configuration before any module loads, such as `%ENV` or `@INC`. Code that
-  reads its configuration as it loads can then be checked anywhere, and against
-  a test database rather than a live one, even on a production host.
-- Plugins can filter and order the modules loaded, and run code around each
-  one. Many of perlc's own options are plugins.
+  loaded it.
+- `--setup-do` and `--setup-eval-cmd` set up the process before any module
+  loads, from a Perl file or from the Perl code a command prints, such as to
+  check against a test database rather than a live one.
+- `--plugin` filters and orders the modules loaded, and runs code around each
+  one.
 
-## How it differs from other modules
-
-`Test::LoadAllModules` and `Test::UseAllModules` also load every module in one
-process, but from a test script, with a `use_ok` for each module, and they need
-to be told which modules: a namespace, or the `MANIFEST`. `Module::Find`'s
-`useall` loads a namespace from Perl code. perlc is a command that needs no
-setup, and prints `perl -c`'s own output rather than TAP.
-
-`Test::Compile` checks each file in its own process, which catches more but is
-slower; see the next section.
-
-## What one process can miss
-
-Because perlc loads every module in one process, a module missing a `use` line
-still passes when another module has already loaded what it needs.
-`Test::Compile` checks each file in its own process and can catch that, but in
-an interdependent code base it rarely does, since each file's own dependencies
-usually load the missing module anyway. In exchange, perlc is fast: checking
-each of 4000 interdependent packages on its own took 30 minutes, as each check
-loaded much of the code base all over again, while perlc checks them all in
-seconds.
+`perlc --man` lists them all.
 
 ## Install
 

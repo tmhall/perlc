@@ -93,23 +93,19 @@ Repeat an order with the seed it printed:
 
 =head1 DESCRIPTION
 
-All of a repository's packages are compile checked in one process, so a package can compile only because a package checked before it already loaded what it uses without saying so.  Moose is a common case: a string type name, such as C<isa =E<gt> 'PositiveInt'>, means the type a types library defines only when that library is already loaded; otherwise Moose quietly makes it a class type.  The same package then fails, or behaves differently, when it is loaded on its own or in a different order, such as by a service at startup.
+This plugin compile checks the packages in a random order, to find a package that compiles only because one checked before it loaded what it uses.  Each run picks a seed and prints it to STDOUT before the compile check starts.
 
-This plugin checks the packages in a random order, so such a hidden dependency shows up on some run.  Each run picks a seed and prints it to STDOUT before the compile check starts:
-
-    SortShuffle seed 2893467009.  Repeat this order with --plugin App::perlc::Plugin::SortShuffle=2893467009
+Moose is one case: a string type name, such as C<isa =E<gt> 'PositiveInt'>, means the type a types library defines only when that library is already loaded; otherwise Moose quietly makes it a class type.
 
 =head1 CONFIGURATION
 
-The configuration is the seed: a whole number from 0 to 4294967295.  With a seed, the packages are always in the same order, so a failure can be checked again after a fix, and nothing is printed.  If the plugin is given more than one seed, such as a saved one and one on the command line, the last one given is used.
+The configuration is the seed, a whole number from 0 to 4294967295.  With a seed, the order is the same on each run, and nothing is printed.  Given more than one seed, such as a saved one and one on the command line, the plugin uses the last.
 
-On Perl 5.20 and later, the same seed gives the same order on every platform; before 5.20, only with the same Perl on the same machine.  The order also depends on which packages are checked, so adding, removing or ignoring a package changes the order a seed gives.
+On Perl 5.20 and later, a seed gives the same order on every platform; before 5.20, only with the same Perl on the same machine.  The order also depends on which packages are checked, so adding, removing or ignoring one changes the order a seed gives.
 
-The generated script repeats the exact run too, as long as the packages it uses still exist: run it with C<perl -wc>, as perlc does.  perlc writes it to the same path on its next run, so use the seed, or --script-id, to keep an order across runs.  See L<perlc>.
+=head1 WITH OTHER SORT PLUGINS
 
-=head1 ORDER
-
-A shuffle never finds two packages equal, so this plugin decides the order of any two packages left equal by every other sort plugin, and perlc's natural sort is never reached.  Its build_sort_priority is -50, below the default of 0, so a sort plugin of your own still decides first, and the shuffle only orders what it leaves equal.  With L<App::perlc::Plugin::SortMostUsed>, the most used packages still come first, and packages with the same count of users are shuffled.  --isolated-namespace still checks isolated namespaces last.
+Its build_sort_priority is -50, below the default of 0, so it only orders what every other sort plugin leaves equal, and perlc's natural sort is never reached.  With L<App::perlc::Plugin::SortMostUsed>, packages with the same count of users are shuffled.  --isolated-namespace still checks isolated namespaces last.
 
 =head1 SEE ALSO
 
