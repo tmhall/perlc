@@ -563,11 +563,15 @@ sub print_help {
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->has_documentation } $self->meta->getopt_options;
 
-    # Each option's flags, with any value it takes, and its doc
+    # Each option's flags, with any value it takes, and its doc.  A short flag
+    # first, as -i, ; the long flags lined up after it
     my %row_for;
 
     for my $cli_field (@documented_options) {
-        my $flags = join ' ', map { length > 1 ? "--$_" : "-$_" } $cli_field->cmd_flags;
+        my @short_flags = grep { length == 1 } $cli_field->cmd_flags;
+        my @long_flags  = grep { length > 1 } $cli_field->cmd_flags;
+
+        my $flags = sprintf( '%-4s', join q{}, map {"-$_, "} @short_flags ) . join ' ', map {"--$_"} @long_flags;
 
         if ( $cli_field->takes_value ) {
             confess "--@{[ $cli_field->option_name ]} needs a value_name" if !$cli_field->has_value_name;
@@ -578,7 +582,7 @@ sub print_help {
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
     }
 
-    my $help_row = [ '--help -?', 'Print this summary of the options.' ];
+    my $help_row = [ '-?, --help', 'Print this summary of the options.' ];
 
     ( my $script = $0 ) =~ s{.*/}{};
 
@@ -630,7 +634,7 @@ sub print_help {
     if ( $perlcrc && ( my @custom_options = $perlcrc->custom_options->all ) ) {
         push @sections, {    #
             heading => "Custom options saved in @{[ $perlcrc->path ]}:",
-            rows    => [ map { [ '--' . $_->flag, $_->description ] } @custom_options ],
+            rows    => [ map { [ '    --' . $_->flag, $_->description ] } @custom_options ],
         };
     }
 
