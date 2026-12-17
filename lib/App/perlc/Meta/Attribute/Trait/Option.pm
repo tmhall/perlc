@@ -25,6 +25,13 @@ has 'cmd_aliases' => (
     default => sub { [] },
 );
 
+# What the option's value is, for --help, such as <dir>: one per option that takes a value
+has 'value_name' => (
+    is        => 'ro',
+    isa       => 'Str',
+    predicate => 'has_value_name',
+);
+
 # Command line option without dashes, for messages
 sub option_name {
     my $cli_field = shift;
@@ -43,6 +50,15 @@ sub cmd_flags {
     return @cmd_flags;
 }
 
+# True if the option takes a value: not a Bool
+sub takes_value {
+    my $cli_field = shift;
+
+    my $takes_value = !$cli_field->type_constraint->is_a_type_of('Bool');
+
+    return $takes_value;
+}
+
 # Getopt::Long spec, from the flags and the type: Bool name|alias!, Str
 # name|alias=s, ArrayRef[Str] name|alias=s@
 sub getopt_spec {
@@ -57,6 +73,11 @@ sub getopt_spec {
         : $type->is_a_type_of('Str')           ? "$flags=s"
         : $type->is_a_type_of('ArrayRef[Str]') ? "$flags=s@"
         :                                        confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
+
+    # Every option is specced on every run, so a value_name left out shows at once
+    if ( $cli_field->takes_value && !$cli_field->has_value_name ) {
+        confess "Option @{[ $cli_field->name ]} takes a value, so needs a value_name";
+    }
 
     return $getopt_spec;
 }
