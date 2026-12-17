@@ -108,7 +108,7 @@ sub FROM_HASH {
     my ( $class, $list, $path, $field ) = @_;
 
     if ( ref $list ne 'ARRAY' ) {
-        App::perlc::UsageError->throw("$path must have $field as a yaml list, each custom option with its name\n");
+        App::perlc::UsageError->throw("$path must have $field as a yaml list, each custom option with its name");
     }
 
     my $custom_options = $class->new;
@@ -118,7 +118,7 @@ sub FROM_HASH {
         my $name          = $custom_option->name;
 
         if ( $custom_options->is_saved($name) ) {
-            App::perlc::UsageError->throw("$path has $field $name more than once\n");
+            App::perlc::UsageError->throw("$path has $field $name more than once");
         }
 
         $custom_options->add($custom_option);

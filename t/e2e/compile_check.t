@@ -349,7 +349,7 @@ subtest '--lib must exist' => sub {
     my $result = run_perlc( '--lib', '/no/such/perlc/lib' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/lib does not exist\.\n\nUsage:}, 'explains why, before the usage' );
+    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/lib does not exist\n\nUsage:}, 'explains why, before the usage' );
 };
 
 subtest '--plugin must load' => sub {

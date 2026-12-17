@@ -42,7 +42,7 @@ App::perlc::UsageError - A mistake of the user's, such as a badly formed .perlcr
 
 =head1 SYNOPSIS
 
-    App::perlc::UsageError->throw("$path must be a yaml hash\n");
+    App::perlc::UsageError->throw("$path must be a yaml hash");
 
     if ( !eval { $perlcrc->load; 1 } ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
@@ -54,7 +54,7 @@ App::perlc::UsageError - A mistake of the user's, such as a badly formed .perlcr
 
 perlc throws an App::perlc::UsageError for a mistake the user can fix, and catches only these to show the usage.  Anything else it dies with is a bug, and is rethrown.
 
-It stringifies to its message.
+Its message is bare, with no final newline or period, for the catcher to format.  It stringifies to its message.
 
 =head1 METHODS
 

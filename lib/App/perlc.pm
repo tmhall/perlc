@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.035';
+our $VERSION = '0.036';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -65,7 +65,7 @@ has 'perlcrc' => (
         if ( !eval { $perlcrc->load; 1 } ) {
             my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-            pod2usage( -msg => "$usage_error" =~ s/\n\z//r, -verbose => 0 );
+            pod2usage( -msg => "$usage_error", -verbose => 0 );
         }
 
         return $perlcrc;
@@ -237,7 +237,7 @@ sub process_configuration {
     if ( !eval { $self->find_lib_dir; 1 } ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        pod2usage( -msg => "$usage_error", -verbose => 0 );
+        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
     }
 
     my $perlcrc = $self->perlcrc;
@@ -270,7 +270,7 @@ sub find_lib_dir {
         my $lib_path = path($lib_dir);
 
         if ( !$lib_path->exists ) {
-            App::perlc::UsageError->throw("The --lib $lib_path does not exist.\n");
+            App::perlc::UsageError->throw("The --lib $lib_path does not exist");
         }
 
         $self->lib_path($lib_path);
@@ -291,10 +291,10 @@ sub find_lib_dir {
             $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_lib_dir_list
-                . 'Choose one with --lib, and save it with perlc config add.';
+                . 'Choose one with --lib, and save it with perlc config add';
         } else {
             $error_finding_lib_dir
-                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib.';
+                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib';
         }
 
     } elsif ( @cwd_lib_dirs == 1 ) {
@@ -334,7 +334,7 @@ sub find_lib_dir {
         # @INC not searched: cwd is in a git repo, other than any there
         $error_finding_lib_dir
             = "Found no lib directory from the modules in the git repository at $cwd_git_root.\n"
-            . 'Choose the lib directory with --lib.';
+            . 'Choose the lib directory with --lib';
 
     } elsif ( @inc_lib_dirs > 1 ) {
         my $inc_lib_dir_list = join '', map {"    $_\n"} @inc_lib_dirs;
@@ -342,7 +342,7 @@ sub find_lib_dir {
         $error_finding_lib_dir
             = "Found several lib directories with a .perlcrc in \@INC, as none was found from the cwd:\n"
             . $inc_lib_dir_list
-            . 'Choose one with --lib.';
+            . 'Choose one with --lib';
 
     } elsif ( @inc_lib_dirs == 1 ) {
         warn "Using the lib directory $inc_lib_dirs[0] from \@INC, as none was found from the cwd.\n\n";
@@ -355,9 +355,9 @@ sub find_lib_dir {
         $self->cli_initial->print_help;
     }
 
-    $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib.";
+    $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib";
 
-    App::perlc::UsageError->throw("$error_finding_lib_dir\n");
+    App::perlc::UsageError->throw($error_finding_lib_dir);
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
@@ -419,7 +419,6 @@ sub get_inc_lib_dirs {
 
             my $perlcrc_path = $perlcrc->path;
             $load_error =~ s/\A\Q$perlcrc_path\E /it /;
-            $load_error =~ s/[.]?\n\z//;
 
             warn "Ignoring $perlcrc_path in \@INC, as $load_error.\n";
             next;

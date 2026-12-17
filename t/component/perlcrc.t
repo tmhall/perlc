@@ -133,7 +133,7 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
 
         my $dir = make_dir($content);
 
-        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected\n", $name );
+        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected", $name );
     }
 };
 
@@ -146,7 +146,7 @@ subtest 'a badly formed .perlcrc throws App::perlc::UsageError' => sub {
     my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
-    is( $error->message, "@{[ $dir->child('.perlcrc') ]} must be a yaml hash\n", 'with the message' );
+    is( $error->message, "@{[ $dir->child('.perlcrc') ]} must be a yaml hash", 'with the message' );
 };
 
 # Not the user's mistake in writing it, so no usage error

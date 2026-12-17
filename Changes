@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.036     2026-12-17
+    [Changed]
+      - Drop the final period from usage errors, such as "Choose one with
+        --lib", as App::perlc::UsageError now holds the bare message and
+        whoever catches it formats it (#432).
+
 0.035     2026-12-17
     [Changed]
       - Tell the user's mistakes from bugs: perlc shows the usage only for a
