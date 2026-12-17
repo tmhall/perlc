@@ -247,12 +247,13 @@ around new_with_options => sub {
     my %prescanned;
 
     {
-        my @argv_copy = @argv;
-
+        local @ARGV = @argv;
         local $SIG{__WARN__} = sub { };
 
+        my @builtin_getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+
         Getopt::Long::Parser->new( config => [qw(bundling no_ignore_case pass_through)] )
-            ->getoptionsfromarray( \@argv_copy, \%prescanned, map { $_->getopt_spec } $class->meta->getopt_options );
+            ->getoptions( \%prescanned, @builtin_getopt_specs );
     }
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $prescanned{man};

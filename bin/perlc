@@ -228,7 +228,7 @@ Add a stack trace to each warning, even one from within a CPAN module.
 
 =item --help -?
 
-Print a short summary of the options, followed by the custom options saved in the lib directory's .perlcrc, with their descriptions.  With perlc config, summarize the config subcommands and their options instead.  Other options, even invalid ones, are ignored.  When the lib directory or its .perlcrc can't be read, the summary ends with why no custom options are listed.
+Print a short summary of the options, followed by the custom options saved in the lib directory's .perlcrc, with their descriptions.  With perlc config, summarize the config subcommands and their options instead.
 
 =item --man
 

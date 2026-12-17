@@ -239,10 +239,13 @@ sub process_configuration {
     if ( $cli_initial->help_flag ) {
         my ( $help_perlcrc, $custom_options_error );
 
-        my $is_lib_dir_found = do {
+        # Found without its notices, as only the help is wanted
+        my $is_lib_dir_found;
+
+        {
             local $SIG{__WARN__} = sub { };
-            eval { $self->find_lib_dir; 1 };
-        };
+            $is_lib_dir_found = eval { $self->find_lib_dir; 1 };
+        }
 
         if ( !$is_lib_dir_found ) {
             $custom_options_error = App::perlc::UsageError->caught($@) // die $@;
