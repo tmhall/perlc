@@ -26,41 +26,32 @@ use App::perlc::Util qw(
     whole_word_regex
 );
 
-# Class queries, such as savable_options, on the metaclass; option_name and cmd_flags on every field
+# Class queries, such as savable_options, on the metaclass
 Moose::Util::MetaRole::apply_metaroles(
     for             => __PACKAGE__,
-    class_metaroles => {
-        class     => ['App::perlc::Meta::Class::Trait::CLI'],
-        attribute => ['App::perlc::Meta::Attribute::Trait::Option'],
-    },
+    class_metaroles => { class => ['App::perlc::Meta::Class::Trait::CLI'] },
 );
-
-# For its traits only; new_from_argv parses
-with 'MooseX::Getopt::GLD';
 
 use namespace::autoclean;
 
 # True for .perlcrc defaults: only savable options; command line overrides them
 has 'is_savable' => (
-    is     => 'ro',
-    isa    => 'Bool',
-    traits => ['NoGetopt'],
+    is  => 'ro',
+    isa => 'Bool',
 );
 
 # perlc config's action: add, delete or list, as given, validated by
 # App::perlc::Perlcrc.  Undef when running the compile check
 has 'config_action' => (
-    is     => 'ro',
-    isa    => 'Maybe[Str]',
-    traits => ['NoGetopt'],
+    is  => 'ro',
+    isa => 'Maybe[Str]',
 );
 
 # Custom option perlc config acts on, the word after its action; undef for the
 # lib dir's defaults
 has 'custom_option' => (
-    is     => 'ro',
-    isa    => 'Maybe[Str]',
-    traits => ['NoGetopt'],
+    is  => 'ro',
+    isa => 'Maybe[Str]',
 );
 
 # Custom options given, in the order given, as Getopt::Long read them: each
@@ -69,21 +60,20 @@ has 'custom_option' => (
 has 'given_custom_options' => (
     is      => 'ro',
     isa     => 'ArrayRef[HashRef]',
-    traits  => ['NoGetopt'],
     default => sub { [] },
 );
 
 has 'description' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt ConfigOnly)],
+    traits        => [qw(Option ConfigOnly)],
     documentation => 'The description of the custom option.',
 );
 
 has 'env_override_json' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::EnvOverrideJson',
     cmd_flag      => 'env-override-json',
     documentation => 'Set %ENV keys from a JSON hash.',
@@ -92,7 +82,7 @@ has 'env_override_json' => (
 has 'fake_missing_cpan' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::FakeMissingCpan',
     cmd_flag      => 'fake-missing-cpan',
     documentation => 'Fake a missing CPAN package; warn on use.',
@@ -104,7 +94,7 @@ has 'fake_missing_cpan' => (
 has 'fake_missing_cpan_quiet' => (
     is             => 'ro',
     isa            => 'Bool',
-    traits         => [qw(Getopt ImplementedByPlugin)],
+    traits         => [qw(Option ImplementedByPlugin)],
     plugin_module  => 'App::perlc::Plugin::FakeMissingCpan',
     plugin_setting => 'quiet',
     cmd_flag       => 'fake-missing-cpan-quiet',
@@ -114,7 +104,7 @@ has 'fake_missing_cpan_quiet' => (
 has 'ignore' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::Ignore',
     cmd_aliases   => [qw(i)],
     documentation => 'Ignore a file, dir, package, or namespace.',
@@ -123,7 +113,7 @@ has 'ignore' => (
 has 'isolated_namespace' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::IsolatedNamespace',
     cmd_flag      => 'isolated-namespace',
     documentation => 'Compile a namespace last; fail if loaded.',
@@ -132,7 +122,7 @@ has 'isolated_namespace' => (
 has 'isolated_namespace_require' => (
     is             => 'ro',
     isa            => 'Bool',
-    traits         => [qw(Getopt ImplementedByPlugin Savable)],
+    traits         => [qw(Option ImplementedByPlugin Savable)],
     plugin_module  => 'App::perlc::Plugin::IsolatedNamespace',
     plugin_setting => 'require_override',
     cmd_flag       => 'isolated-namespace-require',
@@ -142,7 +132,7 @@ has 'isolated_namespace_require' => (
 has 'lib_dir' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Global)],
+    traits        => [qw(Option Global)],
     cmd_flag      => 'lib',
     documentation => 'The lib directory to compile check.',
 );
@@ -150,7 +140,7 @@ has 'lib_dir' => (
 has 'lib_print' => (
     is            => 'ro',
     isa           => 'Bool',
-    traits        => [qw(Getopt Savable)],
+    traits        => [qw(Option Savable)],
     cmd_flag      => 'lib-print',
     documentation => 'Print the lib directory, then check it.',
 );
@@ -158,14 +148,14 @@ has 'lib_print' => (
 has 'plugin' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt Savable)],
+    traits        => [qw(Option Savable)],
     documentation => 'Add a plugin, as Module[=Configuration].',
 );
 
 has 'script_id' => (
     is            => 'ro',
     isa           => 'Str',
-    traits        => [qw(Getopt Savable)],
+    traits        => [qw(Option Savable)],
     cmd_flag      => 'script-id',
     documentation => 'Name the generated script perlc_<id>.pl.',
 );
@@ -173,7 +163,7 @@ has 'script_id' => (
 has 'script_only' => (
     is            => 'ro',
     isa           => 'Bool',
-    traits        => ['Getopt'],
+    traits        => ['Option'],
     cmd_flag      => 'script-only',
     documentation => 'Only write the script, and print its path.',
 );
@@ -181,7 +171,7 @@ has 'script_only' => (
 has 'setup_do' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupDo',
     cmd_flag      => 'setup-do',
     documentation => 'Run a Perl file with do at start.',
@@ -190,7 +180,7 @@ has 'setup_do' => (
 has 'setup_eval_cmd' => (
     is            => 'ro',
     isa           => 'ArrayRef[Str]',
-    traits        => [qw(Getopt ImplementedByPlugin Savable)],
+    traits        => [qw(Option ImplementedByPlugin Savable)],
     plugin_module => 'App::perlc::Plugin::SetupEval',
     cmd_flag      => 'setup-eval-cmd',
     documentation => "Eval a command's Perl output at start.",
@@ -199,7 +189,7 @@ has 'setup_eval_cmd' => (
 has 'verbose' => (
     is            => 'ro',
     isa           => 'Bool',
-    traits        => [qw(Getopt ImplementedByPlugin)],
+    traits        => [qw(Option ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::Verbose',
     cmd_aliases   => [qw(v)],
     documentation => 'Print each package as it is checked.',
@@ -208,23 +198,24 @@ has 'verbose' => (
 has 'warn_with_stack_trace' => (
     is            => 'ro',
     isa           => 'Bool',
-    traits        => [qw(Getopt ImplementedByPlugin)],
+    traits        => [qw(Option ImplementedByPlugin)],
     plugin_module => 'App::perlc::Plugin::WarnWithStackTrace',
     cmd_flag      => 'warn-with-stack-trace',
     documentation => 'Add a stack trace to perl warnings.',
 );
 
-# From MooseX::Getopt's role, so missed by the attribute metarole.  Typed, for
-# its getopt_spec
-has '+help_flag' => (
-    isa    => 'Bool',
-    traits => ['Option'],
+# Undocumented: print_help writes its own row, --help -?, last
+has 'help' => (
+    is          => 'ro',
+    isa         => 'Bool',
+    traits      => ['Option'],
+    cmd_aliases => [qw(h usage ?)],
 );
 
 has 'man' => (
     is            => 'ro',
     isa           => 'Bool',
-    traits        => ['Getopt'],
+    traits        => ['Option'],
     documentation => 'Print the full documentation.',
 );
 
@@ -560,7 +551,6 @@ sub print_help {
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
-        grep { $_->name ne 'help_flag' }
         grep { $_->has_documentation } $self->meta->getopt_options;
 
     # Each option's flags, with any value it takes, and its doc

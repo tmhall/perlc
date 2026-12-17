@@ -253,7 +253,7 @@ subtest 'the help flag is read without the .perlcrc, without exiting' => sub {
 
             my $cli = cli(@$argv);
 
-            is( !!$cli->help_flag, !!$help, $help ? 'help_flag set' : 'help_flag not set' );
+            is( !!$cli->help, !!$help, $help ? 'help set' : 'help not set' );
 
             for my $attribute ( sort keys %expected_attributes ) {
                 is( $cli->$attribute, $expected_attributes{$attribute}, $attribute );
