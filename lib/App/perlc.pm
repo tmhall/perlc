@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.038';
+our $VERSION = '0.039';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -238,7 +238,7 @@ sub process_configuration {
     if ( !$perlcrc ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        if ( $cli_initial->help_flag ) {
+        if ( $cli_initial->help ) {
             $cli_initial->print_help( perlcrc_error => $usage_error );
         } else {
             pod2usage( -msg => "$usage_error\n", -verbose => 0 );
@@ -246,7 +246,7 @@ sub process_configuration {
     }
 
     # First, so --help prints even beside an invalid option
-    if ( $cli_initial->help_flag ) {
+    if ( $cli_initial->help ) {
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 

@@ -26,7 +26,7 @@ sub getopt_options {
     my $meta = shift;
 
     my @getopt_options = sort { $a->name cmp $b->name }
-        grep { $_->does('Getopt') } $meta->get_all_attributes;
+        grep { $_->does('Option') } $meta->get_all_attributes;
 
     return @getopt_options;
 }

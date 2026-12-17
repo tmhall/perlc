@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.039     2026-12-17
+    [Changed]
+      - Drop MooseX::Getopt and Getopt::Long::Descriptive: perlc reads its
+        options with Getopt::Long alone (#428, #425).
+
 0.038     2026-12-17
     [Changed]
       - Parse the command line once, the custom options beside the built-in

@@ -8,27 +8,39 @@ use Moose::Role;
 
 use namespace::autoclean;
 
-# Every App::perlc::CLI field, applied by its Moose::Util::MetaRole call, so
-# not listed in traits.  help_flag, from MooseX::Getopt's role, added by has '+help_flag'.
+# App::perlc::CLI field that is a command line option: traits => ['Option']
 Moose::Util::meta_attribute_alias('Option');
+
+# Option's name, without dashes, when not the field's name
+has 'cmd_flag' => (
+    is        => 'ro',
+    isa       => 'Str',
+    predicate => 'has_cmd_flag',
+);
+
+# Option's other names, without dashes
+has 'cmd_aliases' => (
+    is      => 'ro',
+    isa     => 'ArrayRef[Str]',
+    default => sub { [] },
+);
 
 # Command line option without dashes, for messages
 sub option_name {
     my $cli_field = shift;
 
-    my $option_name = $cli_field->can('has_cmd_flag') && $cli_field->has_cmd_flag ? $cli_field->cmd_flag : $cli_field->name;
+    my $option_name = $cli_field->has_cmd_flag ? $cli_field->cmd_flag : $cli_field->name;
 
     return $option_name;
 }
 
-# Every flag for the option, without dashes: its name, then its aliases.
-# MooseX::Getopt leaves cmd_aliases undef when unset.
+# Every flag for the option, without dashes: its name, then its aliases
 sub cmd_flags {
     my $cli_field = shift;
 
     my @cmd_flags = ( $cli_field->option_name );
 
-    push @cmd_flags, @{ $cli_field->cmd_aliases // [] } if $cli_field->can('cmd_aliases');
+    push @cmd_flags, @{ $cli_field->cmd_aliases };
 
     return @cmd_flags;
 }
