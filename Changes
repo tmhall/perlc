@@ -1,5 +1,13 @@
 Revision history for App-perlc
 
+0.038     2026-12-17
+    [Changed]
+      - Parse the command line once, the custom options beside the built-in
+        ones: like them, a custom option takes two dashes, is case-sensitive,
+        and may be abbreviated.  A mistake gets Getopt::Long's own message,
+        without the hint that a custom option is named without dashes or the
+        list of those saved (#427).
+
 0.037     2026-12-17
     [Changed]
       - Print perlc --help even when the lib directory can't be found or its
