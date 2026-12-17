@@ -38,9 +38,7 @@ sub option_name {
 sub cmd_flags {
     my $cli_field = shift;
 
-    my @cmd_flags = ( $cli_field->option_name );
-
-    push @cmd_flags, @{ $cli_field->cmd_aliases };
+    my @cmd_flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases } );
 
     return @cmd_flags;
 }
