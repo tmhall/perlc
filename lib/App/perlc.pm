@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.036';
+our $VERSION = '0.037';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -234,6 +234,31 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_with_options( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
+    # First, so --help prints even beside an invalid option, with no lib dir or
+    # with an invalid .perlcrc: then without custom options, saying why
+    if ( $cli_initial->help_flag ) {
+        my ( $help_perlcrc, $custom_options_error );
+
+        my $is_lib_dir_found = do {
+            local $SIG{__WARN__} = sub { };
+            eval { $self->find_lib_dir; 1 };
+        };
+
+        if ( !$is_lib_dir_found ) {
+            $custom_options_error = App::perlc::UsageError->caught($@) // die $@;
+        } else {
+            my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path );
+
+            if ( eval { $perlcrc->load; 1 } ) {
+                $help_perlcrc = $perlcrc;
+            } else {
+                $custom_options_error = App::perlc::UsageError->caught($@) // die $@;
+            }
+        }
+
+        $cli_initial->print_help( perlcrc => $help_perlcrc, custom_options_error => $custom_options_error );
+    }
+
     if ( !eval { $self->find_lib_dir; 1 } ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
@@ -241,11 +266,6 @@ sub process_configuration {
     }
 
     my $perlcrc = $self->perlcrc;
-
-    # First, so --help shows even beside an invalid option
-    if ( $cli_initial->help_flag ) {
-        $cli_initial->print_help($perlcrc);
-    }
 
     $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;
@@ -263,6 +283,7 @@ sub process_configuration {
     return;
 }
 
+# Sets lib_path from --lib or as found; dies with the usage error when none
 sub find_lib_dir {
     my $self = shift;
 
@@ -348,11 +369,6 @@ sub find_lib_dir {
         warn "Using the lib directory $inc_lib_dirs[0] from \@INC, as none was found from the cwd.\n\n";
         $self->lib_path( $inc_lib_dirs[0] );
         return 1;
-    }
-
-    # --help overrides an error finding --lib
-    if ( $self->cli_initial->help_flag ) {
-        $self->cli_initial->print_help;
     }
 
     $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib";

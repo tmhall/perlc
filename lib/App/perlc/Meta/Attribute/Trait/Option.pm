@@ -3,6 +3,7 @@ package App::perlc::Meta::Attribute::Trait::Option;
 use strict;
 use warnings;
 
+use Carp qw(confess);
 use Moose::Role;
 
 use namespace::autoclean;
@@ -30,6 +31,24 @@ sub cmd_flags {
     push @cmd_flags, @{ $cli_field->cmd_aliases // [] } if $cli_field->can('cmd_aliases');
 
     return @cmd_flags;
+}
+
+# Getopt::Long spec, from the flags and the type: Bool name|alias!, Str
+# name|alias=s, ArrayRef[Str] name|alias=s@
+sub getopt_spec {
+    my $cli_field = shift;
+
+    my $flags = join '|', $cli_field->cmd_flags;
+    my $type  = $cli_field->type_constraint;
+
+    my $getopt_spec
+        = !$type                               ? confess "No type for option @{[ $cli_field->name ]}"
+        : $type->is_a_type_of('Bool')          ? "$flags!"
+        : $type->is_a_type_of('Str')           ? "$flags=s"
+        : $type->is_a_type_of('ArrayRef[Str]') ? "$flags=s@"
+        :                                        confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
+
+    return $getopt_spec;
 }
 
 # True if option given to $cli.  A field is set only when given; an empty list,

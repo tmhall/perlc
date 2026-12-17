@@ -115,16 +115,19 @@ subtest format_savable => sub {
 END_OF_FORMAT
 };
 
-subtest 'the help flag is taken from argv, without exiting' => sub {
+subtest 'the help flag is pre-scanned from argv, without exiting' => sub {
     my @cases = (
-        { argv => ['--help'],                              help => 1, name   => '--help' },
-        { argv => ['-?'],                                  help => 1, name   => '-?' },
-        { argv => ['-h'],                                  help => 1, name   => '-h' },
-        { argv => ['--usage'],                             help => 1, name   => '--usage' },
-        { argv => [qw(--ignore A:: --help --script-id x)], help => 1, ignore => ['A::'], name => 'alongside other options' },
-        { argv => [qw(--ignore A::)],                      help => 0, ignore => ['A::'], name => 'not given' },
-        { argv => [qw(-- --help)],          help => 0, extra_argv  => [qw(-- --help)],   name => 'after the -- terminator' },
-        { argv => ['--description=--help'], help => 0, description => '--help',          name => 'as an attached value' },
+        { argv => ['--help'],                            help => 1, name    => '--help' },
+        { argv => ['-?'],                                help => 1, name    => '-?' },
+        { argv => ['-h'],                                help => 1, name    => '-h' },
+        { argv => ['--usage'],                           help => 1, name    => '--usage' },
+        { argv => ['--hel'],                             help => 1, name    => 'abbreviated' },
+        { argv => [qw(--lib /lib --help)],               help => 1, lib_dir => '/lib', name => 'keeping --lib' },
+        { argv => [qw(--ignore A:: --help --script-id)], help => 1, name    => 'beside an option missing its value' },
+        { argv => [qw(--ignore A::)],         help => 0, ignore      => ['A::'],         name => 'not given' },
+        { argv => [qw(-- --help)],            help => 0, extra_argv  => [qw(-- --help)], name => 'after the -- terminator' },
+        { argv => ['--description=--help'],   help => 0, description => '--help',        name => 'as an attached value' },
+        { argv => [qw(--description --help)], help => 0, description => '--help',        name => 'as a separate value' },
     );
 
     plan scalar @cases + 1;
@@ -137,6 +140,7 @@ subtest 'the help flag is taken from argv, without exiting' => sub {
         # Optional: attributes expected besides the help flag
         my %expected_attributes;
         $expected_attributes{ignore}      = delete $case->{ignore}      if exists $case->{ignore};
+        $expected_attributes{lib_dir}     = delete $case->{lib_dir}     if exists $case->{lib_dir};
         $expected_attributes{extra_argv}  = delete $case->{extra_argv}  if exists $case->{extra_argv};
         $expected_attributes{description} = delete $case->{description} if exists $case->{description};
 
