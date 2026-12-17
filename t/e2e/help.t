@@ -53,7 +53,7 @@ subtest 'lists the custom options saved in the .perlcrc' => sub {
 };
 
 subtest 'perlc config has its own help' => sub {
-    plan 8;
+    plan 9;
 
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( qw(config --help --lib), $lib_dir );
@@ -63,6 +63,7 @@ subtest 'perlc config has its own help' => sub {
         qr/\AUsage: perlc config add \[<name>\[=<TOKEN>\]\] \[--description <text>\]/,
         'with the config usage'
     );
+    like( $result->{stdout}, qr/^--description\.  With =<TOKEN>, the custom option takes a value/m, 'explaining a value token' );
     like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--description <text>\s+The description/m, 'its own options' );
     like( $result->{stdout}, qr/^Options to save or delete:\n\n\s+--env-override-json/m, 'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
