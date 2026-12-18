@@ -41,9 +41,23 @@ sub perlc_ok {
     my %args = @_;
 
     my $name           = delete $args{name};
+    my $options        = delete $args{options} // [];
     my $allow_warnings = delete $args{allow_warnings};
+    my $perlc          = delete $args{perlc};
 
-    my $perlc_run = _run_perlc(%args);
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    if ( defined $perlc ) {
+        if ( !-f $perlc ) {
+            confess "No perlc script at $perlc";
+        }
+
+    } else {
+        ($perlc) = grep {-f} map { File::Spec->catfile( $_, 'perlc' ) } File::Spec->path
+            or confess "No perlc script found on PATH; give its path as perlc => '/path/to/perlc'";
+    }
+
+    my $perlc_run = _run_perlc( options => $options, perlc => $perlc );
 
     # perl's own last line on a clean check, as "perlc-1234.pl syntax OK"
     my $stderr_beyond_syntax_ok = $perlc_run->{stderr} =~ s/^ [^\n]+ [ ] syntax [ ] OK \n \z//xmr;
@@ -76,20 +90,10 @@ sub perlc_ok {
 sub _run_perlc {
     my %args = @_;
 
-    my $options = delete $args{options} // [];
-    my $perlc   = delete $args{perlc};
+    my $options = delete $args{options} // confess 'options is required';
+    my $perlc   = delete $args{perlc}   // confess 'perlc is required';
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    if ( defined $perlc ) {
-        if ( !-f $perlc ) {
-            confess "No perlc script at $perlc";
-        }
-
-    } else {
-        ($perlc) = grep {-f} map { File::Spec->catfile( $_, 'perlc' ) } File::Spec->path
-            or confess "No perlc script found on PATH; give its path as perlc => '/path/to/perlc'";
-    }
 
     # STDERR to a file, STDOUT through a pipe, so neither fills and blocks the
     # other; a file works on Windows, where select on pipes does not
