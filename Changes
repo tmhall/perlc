@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.050     2026-12-18
+    [Added]
+      - Add Test::perlc, with perlc_ok and perlc_no_warnings_ok, to run
+        perlc from a test suite (#234).
+
 0.049     2026-12-18
     [Changed]
       - perlc --help no longer repeats --man in its footer (#448).
