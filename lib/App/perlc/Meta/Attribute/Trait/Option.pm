@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
+use List::Util qw(any);
 use Moose::Role;
 
 use namespace::autoclean;
@@ -48,6 +49,23 @@ sub cmd_flags {
     my @cmd_flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases } );
 
     return @cmd_flags;
+}
+
+# The option's short flag, without the dash, such as i for -i, or undef.  For
+# --help, whose layout assumes an option's only alias is a short flag: dies if
+# not
+sub short_flag {
+    my $cli_field = shift;
+
+    my @cmd_aliases = @{ $cli_field->cmd_aliases };
+
+    if ( @cmd_aliases > 1 || any { length > 1 } @cmd_aliases ) {
+        confess "Option @{[ $cli_field->name ]} has aliases other than one short flag: @cmd_aliases";
+    }
+
+    my ($short_flag) = @cmd_aliases;
+
+    return $short_flag;
 }
 
 # True if the option takes a value: not a Bool

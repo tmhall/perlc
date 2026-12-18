@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.047     2026-12-17
+    [Changed]
+      - perlc --help puts the short flags first, as in -i, --ignore (#409).
+
 0.046     2026-12-17
     [Changed]
       - perlc config --help explains =<TOKEN> (#409).
