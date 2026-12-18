@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.044     2026-12-17
+    [Changed]
+      - perlc --help says --lib is found from the cwd if not given (#409).
+
 0.043     2026-12-17
     [Changed]
       - perlc --help says --setup-do and --setup-eval-cmd run before checking,
