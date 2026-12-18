@@ -89,7 +89,6 @@ sub perlc_no_warnings_ok {
 sub _run_perlc {
     my %args = @_;
 
-    my $lib     = delete $args{lib};
     my $options = delete $args{options} // [];
     my $perlc   = delete $args{perlc};
 
@@ -105,13 +104,11 @@ sub _run_perlc {
             or confess "No perlc script found on PATH; give its path as perlc => '/path/to/perlc'";
     }
 
-    my @lib_args = defined $lib ? ( '--lib', $lib ) : ();
-
     # STDERR to a file, STDOUT through a pipe, so neither fills and blocks the
     # other; a file works on Windows, where select on pipes does not
     my $stderr_fh = File::Temp->new;
 
-    my @perlc_command = ( $PERL, "-I$INSTALLED_LIB_DIR", $perlc, '--lib-print', @lib_args, @$options );
+    my @perlc_command = ( $PERL, "-I$INSTALLED_LIB_DIR", $perlc, '--lib-print', @$options );
 
     my $pid = open3( my $stdin_fh, my $stdout_fh, '>&' . fileno $stderr_fh, @perlc_command );
 
@@ -232,13 +229,9 @@ Passes when perlc exits 0 and writes nothing to STDERR but perl's one C<syntax O
 
 =over 4
 
-=item lib
-
-The lib directory to check, passed to perlc as --lib.  Without it, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.  A repository with several lib directories calls the assertion once for each.
-
 =item options
 
-A reference to a list of other perlc options, such as C<[ '--isolated-namespace-require' ]>.
+A reference to a list of perlc options, such as C<[ '--lib', 't/lib' ]>.  Without --lib, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.  A repository with several lib directories calls the assertion once for each.
 
 =item name
 

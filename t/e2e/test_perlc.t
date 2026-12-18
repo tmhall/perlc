@@ -34,9 +34,9 @@ subtest 'perlc_ok([invalid args])' => sub {
 
     my @cases = (
         {   test_name        => 'an unrecognized argument',
-            args             => [ perlc => stub_perlc(), dir => 'lib' ],
+            args             => [ perlc => stub_perlc(), lib => 'lib' ],
             path             => $ENV{PATH},
-            expected_message => qr{\A \QUnrecognized parameters: dir \E}x,
+            expected_message => qr{\A \QUnrecognized parameters: lib \E}x,
         },
         {   test_name        => 'a perlc that does not exist',
             args             => [ perlc => "$empty_dir/perlc" ],
@@ -109,22 +109,18 @@ subtest 'perlc_ok(perlc => ?)' => sub {
     }
 };
 
-subtest 'perlc_ok(lib => ?, options => ?)' => sub {
+subtest 'perlc_ok(options => ?)' => sub {
     my @cases = (
-        {   test_name     => 'neither',
+        {   test_name     => 'not given',
             args          => [],
             expected_argv => ['--lib-print'],
         },
-        {   test_name     => 'lib',
-            args          => [ lib => 'some/lib' ],
-            expected_argv => [ '--lib-print', '--lib', 'some/lib' ],
-        },
-        {   test_name     => 'options',
+        {   test_name     => 'given',
             args          => [ options => [ '--plugin', 'Some::Plugin=1' ] ],
             expected_argv => [ '--lib-print', '--plugin', 'Some::Plugin=1' ],
         },
-        {   test_name     => 'both',
-            args          => [ lib => 'some/lib', options => ['--verbose'] ],
+        {   test_name     => 'given, with --lib',
+            args          => [ options => [ '--lib', 'some/lib', '--verbose' ] ],
             expected_argv => [ '--lib-print', '--lib', 'some/lib', '--verbose' ],
         },
     );
@@ -344,7 +340,7 @@ subtest '[assertion]: the real perlc' => sub {
 
         my $lib_dir = make_lib_dir( { '.perlcrc' => "---\nnamespaces:\n$saved_namespaces", %$files } );
 
-        my @args = ( perlc => "$BIN_PERLC", lib => "$lib_dir", options => $options );
+        my @args = ( perlc => "$BIN_PERLC", options => [ '--lib', "$lib_dir", @$options ] );
 
         my ( undef, $perlc_ok_result )    = run_tests( sub { perlc_ok(@args) } );
         my ( undef, $no_warnings_result ) = run_tests( sub { perlc_no_warnings_ok(@args) } );
@@ -358,8 +354,10 @@ subtest '[assertion]: the real perlc' => sub {
 subtest 'perlc_ok: the SYNOPSIS on this repository' => sub {
     plan tests => 1;
 
+    my $repository_lib = path( $Bin, '..', '..', 'lib' )->stringify;
+
     my ( undef, $result )
-        = run_tests( sub { perlc_no_warnings_ok( perlc => "$BIN_PERLC", lib => path( $Bin, '..', '..', 'lib' )->stringify ) } );
+        = run_tests( sub { perlc_no_warnings_ok( perlc => "$BIN_PERLC", options => [ '--lib', $repository_lib ] ) } );
 
     ok( $result->{ok}, 'perlc_no_warnings_ok passes on perlc itself' ) or diag $result->{diag};
 };
