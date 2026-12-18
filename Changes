@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.043     2026-12-17
+    [Changed]
+      - perlc --help says --setup-do and --setup-eval-cmd run before checking,
+        not "at start" (#409).
+
 0.042     2026-12-17
     [Changed]
       - Shorten four option descriptions in perlc --help (#409).
