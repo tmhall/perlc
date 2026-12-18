@@ -34,6 +34,7 @@ lib/App/perlc/RelativeFile.pm
 lib/App/perlc/Runtime.pm
 lib/App/perlc/UsageError.pm
 lib/App/perlc/Util.pm
+lib/Test/perlc.pm
 LICENSE
 Makefile.PL
 MANIFEST			This list of files
@@ -69,6 +70,7 @@ t/e2e/setup_do.t
 t/e2e/setup_eval.t
 t/e2e/sort_most_used.t
 t/e2e/sort_shuffle.t
+t/e2e/test_perlc.t
 t/e2e/verbose.t
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t

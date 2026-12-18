@@ -332,6 +332,8 @@ Because perlc loads every module in one process, a module missing a use line sti
 
 L<App::perlc::Plugin>, to write a plugin.
 
+L<Test::perlc>, to run perlc from a test suite.
+
 L<Test::LoadAllModules> and L<Test::UseAllModules> do a C<use_ok> for every module, from a test script.
 
 L<Test::Compile> and L<Test::Strict> run C<perl -c> on each file in its own process, from a test suite.

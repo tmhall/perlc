@@ -4,3 +4,4 @@
 ---
 namespaces:
   - App::perlc
+  - Test::perlc
