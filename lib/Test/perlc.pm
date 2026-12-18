@@ -197,74 +197,87 @@ Test::perlc - Compile check a repository with perlc from its test suite
 
 =head1 SYNOPSIS
 
-    # t/00-perlc.t
+    # t/00-perlc.t: stop the run early if the repository doesn't compile cleanly
     use Test::More tests => 1;
     use Test::perlc;
 
     perlc_no_warnings_ok() or BAIL_OUT('perlc compile check failed');
 
-=head1 DESCRIPTION
-
-Runs L<perlc> as a test, so a repository's compile check can be the first test of its run.  Where the rest of the run isn't worth the time if the code doesn't compile, bail out as above; the assertions themselves never do.
-
-Each assertion runs the C<perlc> script and records one result.  A pass prints nothing more.  A failure shows how perlc exited, then its STDOUT and STDERR, as STDOUT holds what is worth having then, such as a SortShuffle seed or the --verbose list of packages, whose last one raised the exception.  Every failure is a failed test, an invalid command line or F<.perlcrc> included.
-
-=head1 FUNCTIONS
-
-Both are exported by default, take the same named arguments, and return true on a pass.
-
-=head2 perlc_ok
-
-    perlc_ok( %args );
-
-Passes when perlc exits 0, its own measure of success.
-
-=head2 perlc_no_warnings_ok
-
-    perlc_no_warnings_ok( %args );
-
-Passes when perlc exits 0 and writes nothing to STDERR but perl's one C<syntax OK> line.  Any warning fails it, as does any notice from perlc that needs attention, such as an out-of-date F<.perlcrc>.  See EXIT STATUS in L<perlc>.
-
-=head2 Arguments
-
-=over 4
-
-=item options
-
-A reference to a list of perlc options, such as C<[ '--lib', 't/lib' ]>.  Without --lib, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.  A repository with several lib directories calls the assertion once for each.
-
-=item name
-
-The test name.  It defaults to the assertion and the lib directory checked, such as C<perlc_ok /path/to/lib>, or the assertion alone if perlc failed before it found the lib directory.
-
-=item perlc
-
-The path to the C<perlc> script, such as F<local/bin/perlc> under Carton.  It defaults to the first C<perlc> on C<PATH>.  If there is none, the assertion dies.
-
-=back
-
-The script is always run by the perl running the test, never by its shebang line, and loads the App::perlc installed beside Test::perlc.  The assertions always pass --lib-print, for the default name.
-
-=head1 EXAMPLES
-
-A legacy repository with warnings starts with the looser check, and moves to C<perlc_no_warnings_ok> once they are fixed:
-
+    # A legacy repository with warnings: the looser check, until they're fixed
     perlc_ok() or BAIL_OUT('perlc compile check failed');
 
-A package can compile only because one checked before it loaded what it uses.  To find such hidden dependencies, check in many shuffled orders, with a seed for each run, so the failing test's name gives the seed that repeats it:
+    # Nightly: find packages that compile only because one checked before them
+    # loaded what they use.  A failing test's name has the seed to repeat it.
+    for ( 1 .. 100 ) {
+        my $seed = int rand 2**32;
 
-    for my $seed (@seeds) {
         perlc_no_warnings_ok(
-            options => [ '--plugin', "App::perlc::Plugin::SortShuffle=$seed" ],
             name    => "shuffled with seed $seed",
+            options => [ '--plugin', "App::perlc::Plugin::SortShuffle=$seed" ],
         );
     }
 
-Each run is a full compile check, so many runs belong in a nightly job rather than the run that bails out.
+=head1 DESCRIPTION
+
+Runs L<perlc> as a test, so a repository's compile check can be the first test of its run.  The assertions never bail out; to stop the run on a failure, call C<BAIL_OUT>, as above.
+
+Each assertion runs the C<perlc> script and records one result.  A failure shows how perlc exited, then its STDOUT and STDERR.
+
+=head1 FUNCTIONS
+
+perlc_ok and perlc_no_warnings_ok each run perlc and record one result.  Both are exported by default, take the same optional named arguments, and return true on a pass.  They differ in what counts as a pass: perlc_ok needs only a clean exit, perlc_no_warnings_ok a clean STDERR too.
+
+=head2 perlc_ok
+
+    perlc_ok(
+        name    => $name,
+        options => \@options,
+        perlc   => $perlc_path,
+    );
+
+Passes when perlc exits 0.
+
+=head2 perlc_no_warnings_ok
+
+    perlc_no_warnings_ok(
+        name    => $name,
+        options => \@options,
+        perlc   => $perlc_path,
+    );
+
+Passes when perlc exits 0 and writes nothing to STDERR but perl's one C<syntax OK> line.  Any warning fails it, as does any notice from perlc that needs attention, such as an out-of-date F<.perlcrc>.  See L<perlc/"EXIT STATUS">.
+
+=head2 Arguments
+
+=head3 name
+
+The test name.  It defaults to the assertion and the lib directory checked, such as C<perlc_ok /path/to/lib>, or the assertion alone if perlc failed before it found the lib directory.
+
+=head3 options
+
+A reference to a list of perlc options, such as C<[ '--lib', 't/lib' ]>.  The assertion always adds --lib-print.  Without --lib, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.
+
+=head3 perlc
+
+The path to the C<perlc> script, such as F<local/bin/perlc> under Carton.  It defaults to the first C<perlc> on C<PATH>; with none, the assertion dies.  The script is run by the perl running the test, never by its shebang line, and loads the App::perlc installed beside Test::perlc.
 
 =head1 SEE ALSO
 
-L<perlc>, L<App::perlc::Plugin::SortShuffle>
+L<perlc>, the command each assertion runs, for its options and exit status.
+
+L<App::perlc::Plugin::SortShuffle>, the random order the nightly example uses.
+
+L<Test::LoadAllModules> and L<Test::UseAllModules> do a C<use_ok> for each module, in the test's own process.
+
+L<Test::Compile> and L<Test::Strict> run C<perl -c> on each file in its own process, which catches more and takes far longer; L<perlc/CAVEATS> compares the two.
+
+=head1 SUPPORT
+
+Report bugs at L<https://github.com/tmhall/perlc/issues>.
+
+=head1 SOURCE
+
+L<https://github.com/tmhall/perlc>
 
 =head1 AUTHOR
 

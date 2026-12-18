@@ -103,7 +103,7 @@ plugins, and `perldoc App::perlc::Plugin` to write a plugin of your own.
 of a regression run, and stop it when the code doesn't compile:
 
 ```perl
-# t/00-perlc.t
+# t/00-perlc.t: stop the run early if the repository doesn't compile cleanly
 use Test::More tests => 1;
 use Test::perlc;
 
