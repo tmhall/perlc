@@ -260,6 +260,8 @@ sub new_from_argv {
         }
     }
 
+    my %parsed;
+
     my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
     my @given_custom_options;
 
@@ -274,7 +276,6 @@ sub new_from_argv {
         push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->all;
     }
 
-    my %parsed;
     my @getopt_errors;
 
     my $is_parsed = do {
@@ -302,6 +303,21 @@ sub new_from_argv {
         if (@argv) {
             App::perlc::UsageError->throw( join "\n", map {"Unknown argument: $_"} @argv );
         }
+    }
+
+    # A Str option holds one value, parsed as a list so a second shows: strict,
+    # a usage error; lenient, the last wins
+    for my $cli_field ( grep { $_->type_constraint->is_a_type_of('Str') } $class->meta->getopt_options ) {
+        my $option_name = $cli_field->option_name;
+        my $values      = $parsed{$option_name};
+
+        next if !$values;
+
+        if ( $perlcrc && @$values > 1 ) {
+            App::perlc::UsageError->throw("--$option_name given more than once");
+        }
+
+        $parsed{$option_name} = $values->[-1];
     }
 
     my %builtin_options = do {

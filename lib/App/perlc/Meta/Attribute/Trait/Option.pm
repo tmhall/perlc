@@ -59,8 +59,8 @@ sub takes_value {
     return $takes_value;
 }
 
-# Getopt::Long spec, from the flags and the type: Bool name|alias!, Str
-# name|alias=s, ArrayRef[Str] name|alias=s@
+# Getopt::Long spec, from the flags and the type: Bool name|alias!, Str and
+# ArrayRef[Str] name|alias=s@, a Str's every value kept so a second shows
 sub getopt_spec {
     my $cli_field = shift;
 
@@ -70,7 +70,7 @@ sub getopt_spec {
     my $getopt_spec
         = !$type                               ? confess "No type for option @{[ $cli_field->name ]}"
         : $type->is_a_type_of('Bool')          ? "$flags!"
-        : $type->is_a_type_of('Str')           ? "$flags=s"
+        : $type->is_a_type_of('Str')           ? "$flags=s@"
         : $type->is_a_type_of('ArrayRef[Str]') ? "$flags=s@"
         :                                        confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
 
