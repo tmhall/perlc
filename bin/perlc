@@ -9,6 +9,8 @@ use FindBin qw($Bin);
 use if -e "$Bin/../lib/App/perlc.pm", lib => "$Bin/../lib";
 
 use App::perlc;
+use App::perlc::CLI;
+use App::perlc::UsageError;
 
 our $VERSION = $App::perlc::VERSION;    ## no critic (ProhibitComplexVersion RequireConstantVersion) versioned with the module
 
@@ -16,8 +18,26 @@ main();
 exit;
 
 sub main {
-    my $perlc  = App::perlc->initialize( argv => \@ARGV );
-    my $script = $perlc->build_script();
+    my $perlc;
+    my $script;
+
+    # A usage error, from anywhere in the build, printed once with the usage;
+    # anything else a bug, rethrown
+    my $is_built = eval {
+        $perlc  = App::perlc->initialize( argv => \@ARGV );
+        $script = $perlc->build_script();
+        1;
+    };
+
+    if ( !$is_built ) {
+        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+        # Before the parse finishes, so from argv
+        App::perlc::CLI->print_usage_error(
+            usage_error => $usage_error,
+            config      => ( $ARGV[0] // '' ) eq 'config',
+        );
+    }
 
     if ( $perlc->cli_final->script_only ) {
         print $script->absolute, "\n";

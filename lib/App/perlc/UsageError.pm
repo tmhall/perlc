@@ -44,10 +44,10 @@ App::perlc::UsageError - A mistake of the user's, such as a badly formed .perlcr
 
     App::perlc::UsageError->throw("$path must be a yaml hash");
 
-    if ( !eval { $perlcrc->load; 1 } ) {
+    if ( !eval { $perlc->build_script; 1 } ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        pod2usage( -msg => "$usage_error", -verbose => 0 );
+        App::perlc::CLI->print_usage_error( usage_error => $usage_error, config => 0 );
     }
 
 =head1 DESCRIPTION

@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.050';
+our $VERSION = '0.051';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -228,36 +228,28 @@ sub process_configuration {
     my $cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
-    my $perlcrc = eval {
-        $self->find_lib_dir;
-        $self->perlcrc;
-    };
-
-    # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
-    # invalid option, without custom options, saying why
-    if ( !$perlcrc ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-        if ( $cli_initial->help ) {
-            $cli_initial->print_help( perlcrc_error => $usage_error );
-        } else {
-            pod2usage( -msg => "$usage_error\n", -verbose => 0 );
-        }
-    }
-
-    # First, so --help prints even beside an invalid option
+    # First, so --help prints even beside an invalid option, and without a lib
+    # dir or beside an invalid .perlcrc, saying why custom options not listed
     if ( $cli_initial->help ) {
+        my $perlcrc = eval {
+            $self->find_lib_dir;
+            $self->perlcrc;
+        };
+
+        if ( !$perlcrc ) {
+            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+            $cli_initial->print_help( perlcrc_error => $usage_error );
+        }
+
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
+    $self->find_lib_dir;
+    my $perlcrc = $self->perlcrc;
+
     # Strict, with the custom options: any other argument a usage error
-    my $strict_cli_initial = eval { App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc ) };
-
-    if ( !$strict_cli_initial ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
-    }
+    my $strict_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
 
     $self->cli_initial($strict_cli_initial);
 
@@ -544,10 +536,8 @@ sub determine_script_id {
     if ( defined( my $script_id = $self->cli_final->script_id ) ) {
         # Part of a filename in shared tempdir: one plain component
         if ( $script_id !~ /\A[\w.-]+\z/ ) {
-            pod2usage(
-                -msg     => "--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots.",
-                -verbose => 0,
-            );
+            App::perlc::UsageError->throw(
+                "--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots");
         }
 
         return $script_id;

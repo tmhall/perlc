@@ -71,6 +71,7 @@ t/e2e/setup_eval.t
 t/e2e/sort_most_used.t
 t/e2e/sort_shuffle.t
 t/e2e/test_perlc.t
+t/e2e/usage_error.t
 t/e2e/verbose.t
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t

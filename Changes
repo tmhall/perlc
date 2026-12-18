@@ -1,5 +1,11 @@
 Revision history for App-perlc
 
+0.051     Not Released
+    [Changed]
+      - A usage error from the command line, the lib directory, the .perlcrc
+        or --script-id ends with the usage --help starts with, and a pointer
+        to --help (#450).
+
 0.050     2026-12-18
     [Added]
       - Add Test::perlc, whose perlc_ok runs perlc from a test suite (#234).

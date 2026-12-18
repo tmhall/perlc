@@ -565,6 +565,48 @@ sub FROM_HASH {
     return $class->new( %$hash, is_savable => 1 );
 }
 
+# Usage lines, which --help starts with and a usage error ends with: perlc
+# config's when config is true
+sub usage {
+    my ( $class, %args ) = @_;
+
+    my $config = delete $args{config} // confess 'config is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    ( my $script = $0 ) =~ s{.*/}{};
+
+    my $usage
+        = $config
+        ? "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>]\n"
+        . "                        [options to save]\n"
+        . "       $script config delete [<name>] [options to delete]\n"
+        . "       $script config list [<name>]\n"
+        : "Usage: $script [options]\n"    #
+        . "       $script config add|delete|list [<name>] [options]\n";
+
+    return $usage;
+}
+
+# usage_error, an App::perlc::UsageError, then the usage and where to find the
+# options, on STDERR: perlc config's when config is true.  Exits 2
+sub print_usage_error {
+    my ( $class, %args ) = @_;
+
+    my $usage_error = delete $args{usage_error} // confess 'usage_error is required';
+    my $config      = delete $args{config}      // confess 'config is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    ( my $script = $0 ) =~ s{.*/}{};
+
+    my $help_command = $config ? "$script config --help" : "$script --help";
+
+    print STDERR "$usage_error\n\n" . $class->usage( config => $config ) . "\nRun $help_command for the options.\n";
+
+    exit 2;
+}
+
 # Short summary for --help, from the options' docs; full descriptions left to
 # --man.  perlc config gets its own.  .perlcrc custom options follow when its
 # App::perlc::Perlcrc is given; else perlcrc_error, the App::perlc::UsageError
@@ -604,10 +646,7 @@ sub print_help {
         my @savable_options                = grep { $_->does('Savable') } @documented_options;
 
         $usage
-            = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>]\n"
-            . "                        [options to save]\n"
-            . "       $script config delete [<name>] [options to delete]\n"
-            . "       $script config list [<name>]\n\n"
+            = $self->usage( config => 1 ) . "\n"
             . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
             . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
             . "--description.  With =<TOKEN>, the custom option takes a value, filled in\n"
@@ -628,10 +667,7 @@ sub print_help {
     } else {
         my @run_options = grep { !$_->does('ConfigOnly') } @documented_options;
 
-        $usage
-            = "Usage: $script [options]\n"
-            . "       $script config add|delete|list [<name>] [options]\n\n"
-            . "Compile check a whole Perl repository with a single perl -c.\n";
+        $usage = $self->usage( config => 0 ) . "\n" . "Compile check a whole Perl repository with a single perl -c.\n";
 
         @sections = (
             {   heading => "Options for $script:",
