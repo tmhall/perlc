@@ -262,7 +262,7 @@ sub new_from_argv {
 
     my %parsed;
 
-    my @getopt_specs = map { $_->getopt_spec } $class->meta->getopt_options;
+    my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
     my @given_custom_options;
 
     if ( $perlcrc && !%config_words ) {
@@ -305,8 +305,8 @@ sub new_from_argv {
         }
     }
 
-    # A Str option holds one value, parsed as a list so a second shows: strict,
-    # a usage error; lenient, the last wins
+    # A Str option holds one value: given twice, strict, a usage error; lenient,
+    # the last wins
     for my $cli_field ( grep { $_->type_constraint->is_a_type_of('Str') } $class->meta->getopt_options ) {
         my $option_name = $cli_field->option_name;
         my $values      = $parsed{$option_name};

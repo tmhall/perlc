@@ -59,20 +59,25 @@ sub takes_value {
     return $takes_value;
 }
 
-# Getopt::Long spec, from the flags and the type: Bool name|alias!, Str and
-# ArrayRef[Str] name|alias=s@, a Str's every value kept so a second shows
+# Getopt::Long spec, from the flags and the type: Bool name|alias!, Str
+# name|alias=s (=s@ with str_as_array), ArrayRef[Str] name|alias=s@
 sub getopt_spec {
-    my $cli_field = shift;
+    my ( $cli_field, %args ) = @_;
+
+    my $str_as_array = delete $args{str_as_array};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my $flags = join '|', $cli_field->cmd_flags;
     my $type  = $cli_field->type_constraint;
 
     my $getopt_spec
-        = !$type                               ? confess "No type for option @{[ $cli_field->name ]}"
-        : $type->is_a_type_of('Bool')          ? "$flags!"
-        : $type->is_a_type_of('Str')           ? "$flags=s@"
-        : $type->is_a_type_of('ArrayRef[Str]') ? "$flags=s@"
-        :                                        confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
+        = !$type                                      ? confess "No type for option @{[ $cli_field->name ]}"
+        : $type->is_a_type_of('Bool')                 ? "$flags!"
+        : $type->is_a_type_of('Str') && $str_as_array ? "$flags=s@"
+        : $type->is_a_type_of('Str')                  ? "$flags=s"
+        : $type->is_a_type_of('ArrayRef[Str]')        ? "$flags=s@"
+        :   confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
 
     # Every option is specced on every run, so a value_name left out shows at once
     if ( $cli_field->takes_value && !$cli_field->has_value_name ) {
