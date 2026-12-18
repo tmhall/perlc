@@ -671,6 +671,11 @@ sub print_help {
         }
     }
 
+    # Compile check only: perlc config deletes a saved option instead
+    if ( !defined $self->config_action ) {
+        print "\nTurn off a saved on/off option with --no-, such as --no-lib-print.\n";
+    }
+
     print "\n$footer";
     print "\nCustom options not listed: $perlcrc_error\n" if $perlcrc_error;
 

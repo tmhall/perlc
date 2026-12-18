@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -89,6 +89,21 @@ subtest 'names what each option takes' => sub {
     like( $result->{stdout}, qr/^\s+--lib <directory>\s+Found/m,          'such as a directory' );
     like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\s+Add/m, 'or a module, with its configuration' );
     unlike( $result->{stdout}, qr/<value>/, 'never a bare value' );
+};
+
+subtest 'says how to turn off a saved option' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    like(
+        $result->{stdout},
+        qr/^Turn off a saved on\/off option with --no-, such as --no-lib-print\.$/m,
+        'in the compile check help'
+    );
+
+    $result = run_perlc( qw(config --help --lib), $lib_dir );
+    unlike( $result->{stdout}, qr/--no-/, 'not in perlc config, which deletes it instead' );
 };
 
 subtest 'wraps the descriptions to an 80-column terminal' => sub {
