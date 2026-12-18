@@ -563,15 +563,15 @@ sub print_help {
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->has_documentation } $self->meta->getopt_options;
 
-    # Each option's flags, with any value it takes, and its doc.  A short flag
-    # first, as -i, ; the long flags lined up after it
+    # Each option's flags, with any value it takes, and its doc
     my %row_for;
 
     for my $cli_field (@documented_options) {
-        my @short_flags = grep { length == 1 } $cli_field->cmd_flags;
-        my @long_flags  = grep { length > 1 } $cli_field->cmd_flags;
+        my $short_flags = join '',  map {"-$_, "} grep { length == 1 } $cli_field->cmd_flags;
+        my $long_flags  = join ' ', map {"--$_"} grep  { length > 1 } $cli_field->cmd_flags;
 
-        my $flags = sprintf( '%-4s', join q{}, map {"-$_, "} @short_flags ) . join ' ', map {"--$_"} @long_flags;
+        # Short flags first, as -i, padded to one width, so the long flags line up
+        my $flags = sprintf '%-4s%s', $short_flags, $long_flags;
 
         $flags .= ' ' . $cli_field->value_name if $cli_field->takes_value;
 
