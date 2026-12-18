@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.040     2026-12-17
+    [Changed]
+      - perlc --help names what each option takes, such as --lib <directory>,
+        instead of <value> (#409).
+
 0.039     2026-12-17
     [Changed]
       - Drop MooseX::Getopt and Getopt::Long::Descriptive: perlc reads its

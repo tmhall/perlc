@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 8;
+plan 9;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -35,8 +35,8 @@ subtest 'each spelling prints the help' => sub {
 
             my $result = run_perlc( '--lib', $lib_dir, $flag );
             is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,         'prints perlc\'s usage' );
-            like( $result->{stdout}, qr/--ignore -i <value>\.\.\.\s+Ignore/, 'summarises the options' );
+            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,        'prints perlc\'s usage' );
+            like( $result->{stdout}, qr/--ignore -i <name>\.\.\.\s+Ignore/, 'summarises the options' );
         };
     }
 };
@@ -63,7 +63,7 @@ subtest 'perlc config has its own help' => sub {
         qr/\AUsage: perlc config add \[<name>\[=<TOKEN>\]\] \[--description <text>\]/,
         'with the config usage'
     );
-    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--description <value>\s+The description/m, 'its own options' );
+    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--description <text>\s+The description/m, 'its own options' );
     like( $result->{stdout}, qr/^Options to save or delete:\n\n\s+--env-override-json/m, 'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );
     like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db$/m, 'and the custom options saved' );
@@ -71,6 +71,16 @@ subtest 'perlc config has its own help' => sub {
     $result = run_perlc( '--lib', $lib_dir, '--help' );
     unlike( $result->{stdout}, qr/--description/, 'which the compile check help leaves out' );
     like( $result->{stdout}, qr/^Options for perlc:$/m, 'under a heading naming perlc' );
+};
+
+subtest 'names what each option takes' => sub {
+    plan 3;
+
+    my $lib_dir = make_lib_dir( \%files );
+    my $result  = run_perlc( '--lib', $lib_dir, '--help' );
+    like( $result->{stdout}, qr/^\s+--lib <directory>\s+The lib directory/m, 'such as a directory' );
+    like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\S*\s+Add/m, 'or a module, with its configuration' );
+    unlike( $result->{stdout}, qr/<value>/, 'never a bare value' );
 };
 
 subtest 'wraps the descriptions to an 80-column terminal' => sub {
