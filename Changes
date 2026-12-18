@@ -1,5 +1,13 @@
 Revision history for App-perlc
 
+0.041     2026-12-17
+    [Incompatible]
+      - --lib, --script-id and perlc config's --description fail when given
+        more than once, instead of the last value winning (#409).
+    [Changed]
+      - perlc --help no longer marks the options that may be repeated with
+        ... (#409).
+
 0.040     2026-12-17
     [Changed]
       - perlc --help names what each option takes, such as --lib <directory>,
