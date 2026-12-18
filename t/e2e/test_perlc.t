@@ -24,11 +24,6 @@ use Local::PerlcTest qw(
 
 my $BIN_PERLC = path( $Bin, '..', '..', 'bin', 'perlc' )->realpath;
 
-my %ASSERTION_FOR_NAME = (
-    perlc_ok             => \&perlc_ok,
-    perlc_no_warnings_ok => \&perlc_no_warnings_ok,
-);
-
 subtest 'perlc_ok([invalid args])' => sub {
     my $empty_dir = temp_dir('empty');
 
@@ -142,7 +137,7 @@ subtest 'perlc_ok(options => ?)' => sub {
     }
 };
 
-subtest '[assertion](name => ?)' => sub {
+subtest 'perlc_ok(name => ?)' => sub {
     my @cases = (
         {   test_name     => 'given',
             args          => [ name => 'compiles' ],
@@ -154,17 +149,17 @@ subtest '[assertion](name => ?)' => sub {
             args          => [],
             stdout        => "/some/lib\nSortShuffle seed 1.\n",
             exit          => 0,
-            expected_name => '[assertion] /some/lib',
+            expected_name => 'perlc_ok /some/lib',
         },
         {   test_name     => 'not given, and perlc failed before printing the lib directory',
             args          => [],
             stdout        => '',
             exit          => 2,
-            expected_name => '[assertion]',
+            expected_name => 'perlc_ok',
         },
     );
 
-    plan tests => 2 * @cases;
+    plan tests => scalar @cases;
 
     for my $case (@cases) {
         my $test_name     = delete $case->{test_name}     // confess 'test_name is required';
@@ -177,59 +172,55 @@ subtest '[assertion](name => ?)' => sub {
 
         my $stub = stub_perlc( stdout => $stdout, exit => $exit );
 
-        for my $assertion_name ( sort keys %ASSERTION_FOR_NAME ) {
-            my $assertion = $ASSERTION_FOR_NAME{$assertion_name};
+        my ( undef, $result ) = run_tests( sub { perlc_ok( perlc => "$stub", @$args ) } );
 
-            my ( undef, $result ) = run_tests( sub { $assertion->( perlc => "$stub", @$args ) } );
-
-            is( $result->{name}, $expected_name =~ s{\[assertion\]}{$assertion_name}r, "$assertion_name, $test_name" );
-        }
+        is( $result->{name}, $expected_name, $test_name );
     }
 };
 
-subtest '[assertion]: what perlc printed and how it exited' => sub {
+subtest 'perlc_ok(allow_warnings => ?): what perlc printed and how it exited' => sub {
     my @cases = (
-        {   test_name                => 'exit 0 with only the syntax OK line',
-            stdout                   => "/some/lib\n",
-            stderr                   => "perlc_x.pl syntax OK\n",
-            expected_perlc_ok_diag   => undef,
-            expected_no_warning_diag => undef,
+        {   test_name            => 'exit 0 with only the syntax OK line',
+            stdout               => "/some/lib\n",
+            stderr               => "perlc_x.pl syntax OK\n",
+            expected_diag        => undef,
+            expected_strict_diag => undef,
         },
-        {   test_name                => 'exit 0 with a warning',
-            stdout                   => "/some/lib\n",
-            stderr                   => "Useless use of a constant at Foo.pm line 3.\nperlc_x.pl syntax OK\n",
-            expected_perlc_ok_diag   => undef,
-            expected_no_warning_diag => "  perlc wrote to STDERR more than the syntax OK line\n"
+        {   test_name            => 'exit 0 with a warning',
+            stdout               => "/some/lib\n",
+            stderr               => "Useless use of a constant at Foo.pm line 3.\nperlc_x.pl syntax OK\n",
+            expected_diag        => undef,
+            expected_strict_diag => "  perlc wrote to STDERR more than the syntax OK line\n"
                 . "  STDOUT:\n"
                 . "    /some/lib\n"
                 . "  STDERR:\n"
                 . "    Useless use of a constant at Foo.pm line 3.\n"
                 . "    perlc_x.pl syntax OK\n",
         },
-        {   test_name                => 'exit 0 with the syntax OK line not last',
-            stdout                   => "/some/lib\n",
-            stderr                   => "perlc_x.pl syntax OK\nA notice.\n",
-            expected_perlc_ok_diag   => undef,
-            expected_no_warning_diag => "  perlc wrote to STDERR more than the syntax OK line\n"
+        {   test_name            => 'exit 0 with the syntax OK line not last',
+            stdout               => "/some/lib\n",
+            stderr               => "perlc_x.pl syntax OK\nA notice.\n",
+            expected_diag        => undef,
+            expected_strict_diag => "  perlc wrote to STDERR more than the syntax OK line\n"
                 . "  STDOUT:\n"
                 . "    /some/lib\n"
                 . "  STDERR:\n"
                 . "    perlc_x.pl syntax OK\n"
                 . "    A notice.\n",
         },
-        {   test_name              => 'exit 2, with nothing on STDOUT',
-            stdout                 => '',
-            stderr                 => "Unknown option: nope\n",
-            exit                   => 2,
-            expected_perlc_ok_diag => "  perlc exited 2\n"                #
+        {   test_name     => 'exit 2, with nothing on STDOUT',
+            stdout        => '',
+            stderr        => "Unknown option: nope\n",
+            exit          => 2,
+            expected_diag => "  perlc exited 2\n"                #
                 . "  STDERR:\n"
                 . "    Unknown option: nope\n",
         },
-        {   test_name              => 'a failed check, with output not ending in a newline',
-            stdout                 => "/some/lib\nFoo",
-            stderr                 => 'Died at Foo.pm line 3.',
-            exit                   => 255,
-            expected_perlc_ok_diag => "  perlc exited 255\n"
+        {   test_name     => 'a failed check, with output not ending in a newline',
+            stdout        => "/some/lib\nFoo",
+            stderr        => 'Died at Foo.pm line 3.',
+            exit          => 255,
+            expected_diag => "  perlc exited 255\n"
                 . "  STDOUT:\n"
                 . "    /some/lib\n"
                 . "    Foo\n"
@@ -240,11 +231,11 @@ subtest '[assertion]: what perlc printed and how it exited' => sub {
 
     if ( $Config{osname} ne 'MSWin32' ) {
         push @cases, {
-            test_name              => 'killed by a signal',
-            stdout                 => "/some/lib\n",
-            stderr                 => '',
-            signal                 => 9,
-            expected_perlc_ok_diag => "  perlc died with signal 9\n"    #
+            test_name     => 'killed by a signal',
+            stdout        => "/some/lib\n",
+            stderr        => '',
+            signal        => 9,
+            expected_diag => "  perlc died with signal 9\n"    #
                 . "  STDOUT:\n" . "    /some/lib\n",
         };
     }
@@ -252,86 +243,94 @@ subtest '[assertion]: what perlc printed and how it exited' => sub {
     plan tests => 4 * @cases;
 
     for my $case (@cases) {
-        my $test_name              = delete $case->{test_name} // confess 'test_name is required';
-        my $stdout                 = delete $case->{stdout}    // confess 'stdout is required';
-        my $stderr                 = delete $case->{stderr}    // confess 'stderr is required';
-        my $exit                   = delete $case->{exit}      // 0;
-        my $signal                 = delete $case->{signal}    // 0;
-        my $expected_perlc_ok_diag = delete $case->{expected_perlc_ok_diag};
+        my $test_name     = delete $case->{test_name} // confess 'test_name is required';
+        my $stdout        = delete $case->{stdout}    // confess 'stdout is required';
+        my $stderr        = delete $case->{stderr}    // confess 'stderr is required';
+        my $exit          = delete $case->{exit}      // 0;
+        my $signal        = delete $case->{signal}    // 0;
+        my $expected_diag = delete $case->{expected_diag};
 
-        # A failed perlc_ok fails perlc_no_warnings_ok the same way
-        my $expected_no_warning_diag
-            = exists $case->{expected_no_warning_diag}
-            ? delete $case->{expected_no_warning_diag}
-            : $expected_perlc_ok_diag;
+        # A failure with warnings allowed fails the strict check the same way
+        my $expected_strict_diag
+            = exists $case->{expected_strict_diag}
+            ? delete $case->{expected_strict_diag}
+            : $expected_diag;
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         my $stub = stub_perlc( stdout => $stdout, stderr => $stderr, exit => $exit, signal => $signal );
 
-        my %expected_diag_for_assertion = (
-            perlc_ok             => $expected_perlc_ok_diag,
-            perlc_no_warnings_ok => $expected_no_warning_diag,
+        my @checks = (
+            {   check_name    => 'strict',
+                args          => [],
+                expected_diag => $expected_strict_diag,
+            },
+            {   check_name    => 'allow_warnings',
+                args          => [ allow_warnings => 1 ],
+                expected_diag => $expected_diag,
+            },
         );
 
-        for my $assertion_name ( sort keys %ASSERTION_FOR_NAME ) {
-            my $assertion     = $ASSERTION_FOR_NAME{$assertion_name};
-            my $expected_diag = $expected_diag_for_assertion{$assertion_name};
+        for my $check (@checks) {
+            my $check_name          = $check->{check_name};
+            my $check_args          = $check->{args};
+            my $check_expected_diag = $check->{expected_diag};
 
             my $returned;
-            my ( undef, $result ) = run_tests( sub { $returned = $assertion->( perlc => "$stub" ) } );
+            my ( undef, $result ) = run_tests( sub { $returned = perlc_ok( perlc => "$stub", @$check_args ) } );
 
-            is( $returned ? 1 : 0, defined $expected_diag ? 0 : 1, "$assertion_name, $test_name: passes only with no diag" );
-            is( $result->{diag},   $expected_diag // '', "$assertion_name, $test_name: shows perlc's output only on a failure" );
+            is( $returned ? 1 : 0, defined $check_expected_diag ? 0 : 1, "$check_name, $test_name: passes only with no diag" );
+            is( $result->{diag}, $check_expected_diag // '', "$check_name, $test_name: shows perlc's output only on a failure" );
         }
     }
 };
 
-subtest '[assertion]: a failure is reported at the line that called it' => sub {
+subtest 'perlc_ok: a failure is reported at the line that called it' => sub {
     plan tests => 2;
 
     my $stub = stub_perlc( exit => 255 );
 
-    my ( undef, $perlc_ok_result ) = run_tests( sub { perlc_ok( perlc => "$stub" ) } );
-    is( $perlc_ok_result->{depth}, 1, 'perlc_ok' );
+    my ( undef, $strict_result ) = run_tests( sub { perlc_ok( perlc => "$stub" ) } );
+    is( $strict_result->{depth}, 1, 'strict' );
 
-    my ( undef, $no_warnings_result ) = run_tests( sub { perlc_no_warnings_ok( perlc => "$stub" ) } );
-    is( $no_warnings_result->{depth}, 1, 'perlc_no_warnings_ok' );
+    my ( undef, $allow_warnings_result ) = run_tests( sub { perlc_ok( perlc => "$stub", allow_warnings => 1 ) } );
+    is( $allow_warnings_result->{depth}, 1, 'allow_warnings' );
 };
 
-subtest '[assertion]: the real perlc' => sub {
+subtest 'perlc_ok: the real perlc' => sub {
     my @cases = (
-        {   test_name               => 'packages that compile cleanly',
-            files                   => { 'Clean.pm' => "package Clean;\n1;\n" },
-            expected_perlc_ok       => 1,
-            expected_no_warnings_ok => 1,
+        {   test_name                  => 'packages that compile cleanly',
+            files                      => { 'Clean.pm' => "package Clean;\n1;\n" },
+            expected_allow_warnings_ok => 1,
+            expected_strict_ok         => 1,
         },
-        {   test_name               => 'a package with a warning',
-            files                   => { 'Warns.pm' => "package Warns;\nmy \$x;\nmy \$x;\n1;\n" },
-            expected_perlc_ok       => 1,
-            expected_no_warnings_ok => 0,
+        {   test_name                  => 'a package with a warning',
+            files                      => { 'Warns.pm' => "package Warns;\nmy \$x;\nmy \$x;\n1;\n" },
+            expected_allow_warnings_ok => 1,
+            expected_strict_ok         => 0,
         },
-        {   test_name               => 'a package that does not compile',
-            files                   => { 'Broken.pm' => "package Broken;\nuse strict;\n\$x = 1;\n1;\n" },
-            expected_perlc_ok       => 0,
-            expected_no_warnings_ok => 0,
+        {   test_name                  => 'a package that does not compile',
+            files                      => { 'Broken.pm' => "package Broken;\nuse strict;\n\$x = 1;\n1;\n" },
+            expected_allow_warnings_ok => 0,
+            expected_strict_ok         => 0,
         },
-        {   test_name               => 'shuffled with a seed SortShuffle picks, which it prints to STDOUT',
-            files                   => { 'Clean.pm' => "package Clean;\n1;\n" },
-            options                 => [ '--plugin', 'App::perlc::Plugin::SortShuffle' ],
-            expected_perlc_ok       => 1,
-            expected_no_warnings_ok => 1,
+        {   test_name                  => 'shuffled with a seed SortShuffle picks, which it prints to STDOUT',
+            files                      => { 'Clean.pm' => "package Clean;\n1;\n" },
+            options                    => [ '--plugin', 'App::perlc::Plugin::SortShuffle' ],
+            expected_allow_warnings_ok => 1,
+            expected_strict_ok         => 1,
         },
     );
 
     plan tests => 3 * @cases;
 
     for my $case (@cases) {
-        my $test_name               = delete $case->{test_name}               // confess 'test_name is required';
-        my $files                   = delete $case->{files}                   // confess 'files is required';
-        my $options                 = delete $case->{options}                 // [];
-        my $expected_perlc_ok       = delete $case->{expected_perlc_ok}       // confess 'expected_perlc_ok is required';
-        my $expected_no_warnings_ok = delete $case->{expected_no_warnings_ok} // confess 'expected_no_warnings_ok is required';
+        my $test_name                  = delete $case->{test_name}          // confess 'test_name is required';
+        my $files                      = delete $case->{files}              // confess 'files is required';
+        my $options                    = delete $case->{options}            // [];
+        my $expected_strict_ok         = delete $case->{expected_strict_ok} // confess 'expected_strict_ok is required';
+        my $expected_allow_warnings_ok = delete $case->{expected_allow_warnings_ok}
+            // confess 'expected_allow_warnings_ok is required';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
@@ -342,12 +341,12 @@ subtest '[assertion]: the real perlc' => sub {
 
         my @args = ( perlc => "$BIN_PERLC", options => [ '--lib', "$lib_dir", @$options ] );
 
-        my ( undef, $perlc_ok_result )    = run_tests( sub { perlc_ok(@args) } );
-        my ( undef, $no_warnings_result ) = run_tests( sub { perlc_no_warnings_ok(@args) } );
+        my ( undef, $strict_result )         = run_tests( sub { perlc_ok(@args) } );
+        my ( undef, $allow_warnings_result ) = run_tests( sub { perlc_ok( @args, allow_warnings => 1 ) } );
 
-        is( $perlc_ok_result->{name},  "perlc_ok $lib_dir",      "$test_name: named for the lib directory" );
-        is( $perlc_ok_result->{ok},    $expected_perlc_ok,       "$test_name: perlc_ok" );
-        is( $no_warnings_result->{ok}, $expected_no_warnings_ok, "$test_name: perlc_no_warnings_ok" );
+        is( $strict_result->{name},       "perlc_ok $lib_dir",         "$test_name: named for the lib directory" );
+        is( $strict_result->{ok},         $expected_strict_ok,         "$test_name: strict" );
+        is( $allow_warnings_result->{ok}, $expected_allow_warnings_ok, "$test_name: allow_warnings" );
     }
 };
 
@@ -357,9 +356,9 @@ subtest 'perlc_ok: the SYNOPSIS on this repository' => sub {
     my $repository_lib = path( $Bin, '..', '..', 'lib' )->stringify;
 
     my ( undef, $result )
-        = run_tests( sub { perlc_no_warnings_ok( perlc => "$BIN_PERLC", options => [ '--lib', $repository_lib ] ) } );
+        = run_tests( sub { perlc_ok( perlc => "$BIN_PERLC", options => [ '--lib', $repository_lib ] ) } );
 
-    ok( $result->{ok}, 'perlc_no_warnings_ok passes on perlc itself' ) or diag $result->{diag};
+    ok( $result->{ok}, 'perlc_ok passes on perlc itself' ) or diag $result->{diag};
 };
 
 # Stub perlc in a new temp_dir: records its arguments, one per line, then prints

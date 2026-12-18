@@ -6,7 +6,6 @@ use warnings;
 BEGIN {
     ## no critic (ProhibitAutomaticExportation) assertions, exported as Test::More's are
     our @EXPORT = qw(
-        perlc_no_warnings_ok
         perlc_ok
     );
     ## use critic
@@ -41,40 +40,28 @@ my $PERL = do {
 sub perlc_ok {
     my %args = @_;
 
-    my $name = delete $args{name};
-
-    my $perlc_run = _run_perlc(%args);
-
-    my $is_passing = $perlc_run->{wait_status} == 0;
-
-    $TEST_BUILDER->ok( $is_passing, $name // _default_name( assertion => 'perlc_ok', perlc_run => $perlc_run ) );
-
-    if ( !$is_passing ) {
-        my $summary = _format_wait_status( $perlc_run->{wait_status} );
-
-        $TEST_BUILDER->diag( _format_failure( summary => $summary, perlc_run => $perlc_run ) );
-    }
-
-    return $is_passing;
-}
-
-sub perlc_no_warnings_ok {
-    my %args = @_;
-
-    my $name = delete $args{name};
+    my $name           = delete $args{name};
+    my $allow_warnings = delete $args{allow_warnings};
 
     my $perlc_run = _run_perlc(%args);
 
     # perl's own last line on a clean check, as "perlc-1234.pl syntax OK"
     my $stderr_beyond_syntax_ok = $perlc_run->{stderr} =~ s/^ [^\n]+ [ ] syntax [ ] OK \n \z//xmr;
 
-    my $is_passing = $perlc_run->{wait_status} == 0 && $stderr_beyond_syntax_ok eq '';
+    my $is_exit_ok   = $perlc_run->{wait_status} == 0;
+    my $is_stderr_ok = $allow_warnings || $stderr_beyond_syntax_ok eq '';
+    my $is_passing   = $is_exit_ok && $is_stderr_ok;
 
-    $TEST_BUILDER->ok( $is_passing, $name // _default_name( assertion => 'perlc_no_warnings_ok', perlc_run => $perlc_run ) );
+    # Lib directory checked, from --lib-print's first line of STDOUT; none if
+    # perlc failed before finding one
+    my ($printed_lib) = $perlc_run->{stdout} =~ /\A ([^\n]+) \n/x;
+    my $default_name = defined $printed_lib ? "perlc_ok $printed_lib" : 'perlc_ok';
+
+    $TEST_BUILDER->ok( $is_passing, $name // $default_name );
 
     if ( !$is_passing ) {
         my $summary
-            = $perlc_run->{wait_status} != 0
+            = !$is_exit_ok
             ? _format_wait_status( $perlc_run->{wait_status} )
             : 'perlc wrote to STDERR more than the syntax OK line';
 
@@ -131,23 +118,6 @@ sub _run_perlc {
     return \%perlc_run;
 }
 
-# Assertion and the lib directory checked, from --lib-print's first line of
-# STDOUT; the assertion alone if perlc failed before finding one
-sub _default_name {
-    my %args = @_;
-
-    my $assertion = delete $args{assertion} // confess 'assertion is required';
-    my $perlc_run = delete $args{perlc_run} // confess 'perlc_run is required';
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    my ($printed_lib) = $perlc_run->{stdout} =~ /\A ([^\n]+) \n/x;
-
-    my $default_name = defined $printed_lib ? "$assertion $printed_lib" : $assertion;
-
-    return $default_name;
-}
-
 sub _format_wait_status {
     my ($wait_status) = @_;
 
@@ -201,17 +171,17 @@ Test::perlc - Compile check a repository with perlc from its test suite
     use Test::More tests => 1;
     use Test::perlc;
 
-    perlc_no_warnings_ok() or BAIL_OUT('perlc compile check failed');
-
-    # A legacy repository with warnings: the looser check, until they're fixed
     perlc_ok() or BAIL_OUT('perlc compile check failed');
+
+    # A legacy repository with warnings: allow them, until they're fixed
+    perlc_ok( allow_warnings => 1 ) or BAIL_OUT('perlc compile check failed');
 
     # Nightly: find packages that compile only because one checked before them
     # loaded what they use.  A failing test's name has the seed to repeat it.
     for ( 1 .. 100 ) {
         my $seed = int rand 2**32;
 
-        perlc_no_warnings_ok(
+        perlc_ok(
             name    => "shuffled with seed $seed",
             options => [ '--plugin', "App::perlc::Plugin::SortShuffle=$seed" ],
         );
@@ -219,47 +189,40 @@ Test::perlc - Compile check a repository with perlc from its test suite
 
 =head1 DESCRIPTION
 
-Runs L<perlc> as a test, so a repository's compile check can be the first test of its run.  The assertions never bail out; to stop the run on a failure, call C<BAIL_OUT>, as above.
+Runs L<perlc> as a test, so a repository's compile check can be the first test of its run.  C<perlc_ok> never bails out; to stop the run on a failure, call C<BAIL_OUT>, as above.
 
-Each assertion runs the C<perlc> script and records one result.  A failure shows how perlc exited, then its STDOUT and STDERR.
+C<perlc_ok> runs the C<perlc> script and records one result.  A failure shows how perlc exited, then its STDOUT and STDERR.
 
 =head1 FUNCTIONS
-
-perlc_ok and perlc_no_warnings_ok each run perlc and record one result.  Both are exported by default, take the same optional named arguments, and return true on a pass.  They differ in what counts as a pass: perlc_ok needs only a clean exit, perlc_no_warnings_ok a clean STDERR too.
 
 =head2 perlc_ok
 
     perlc_ok(
-        name    => $name,
-        options => \@options,
-        perlc   => $perlc_path,
+        name           => $name,
+        options        => \@options,
+        allow_warnings => $allow_warnings,
+        perlc          => $perlc_path,
     );
 
-Passes when perlc exits 0.
+Exported by default.  Passes when perlc exits 0 and writes nothing to STDERR but perl's one C<syntax OK> line, and returns true on a pass.  Any warning fails it, as does any notice from perlc that needs attention, such as an out-of-date F<.perlcrc>.  See L<perlc/"EXIT STATUS">.
 
-=head2 perlc_no_warnings_ok
-
-    perlc_no_warnings_ok(
-        name    => $name,
-        options => \@options,
-        perlc   => $perlc_path,
-    );
-
-Passes when perlc exits 0 and writes nothing to STDERR but perl's one C<syntax OK> line.  Any warning fails it, as does any notice from perlc that needs attention, such as an out-of-date F<.perlcrc>.  See L<perlc/"EXIT STATUS">.
-
-=head2 Arguments
+Every argument is optional.
 
 =head3 name
 
-The test name.  It defaults to the assertion and the lib directory checked, such as C<perlc_ok /path/to/lib>, or the assertion alone if perlc failed before it found the lib directory.
+The test name.  It defaults to C<perlc_ok> and the lib directory checked, such as C<perlc_ok /path/to/lib>, or C<perlc_ok> alone if perlc failed before it found the lib directory.
 
 =head3 options
 
-A reference to a list of perlc options, such as C<[ '--lib', 't/lib' ]>.  The assertion always adds --lib-print.  Without --lib, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.
+A reference to a list of perlc options, such as C<[ '--lib', 't/lib' ]>.  C<perlc_ok> always adds --lib-print.  Without --lib, perlc finds the lib directory from the working directory, which under C<prove> is the repository root.
+
+=head3 allow_warnings
+
+If true, passes when perlc exits 0, whatever it writes to STDERR.
 
 =head3 perlc
 
-The path to the C<perlc> script, such as F<local/bin/perlc> under Carton.  It defaults to the first C<perlc> on C<PATH>; with none, the assertion dies.  The script is run by the perl running the test, never by its shebang line, and loads the App::perlc installed beside Test::perlc.
+The path to the C<perlc> script, such as F<local/bin/perlc> under Carton.  It defaults to the first C<perlc> on C<PATH>; with none, C<perlc_ok> dies.  The script is run by the perl running the test, never by its shebang line, and loads the App::perlc installed beside Test::perlc.
 
 =head1 SEE ALSO
 

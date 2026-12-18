@@ -107,11 +107,11 @@ of a regression run, and stop it when the code doesn't compile:
 use Test::More tests => 1;
 use Test::perlc;
 
-perlc_no_warnings_ok() or BAIL_OUT('perlc compile check failed');
+perlc_ok() or BAIL_OUT('perlc compile check failed');
 ```
 
-`perlc_ok` passes when perlc exits 0, while `perlc_no_warnings_ok` fails on any
-warning too. See `perldoc Test::perlc`.
+`perlc_ok` fails on any warning too, unless given `allow_warnings => 1`. See
+`perldoc Test::perlc`.
 
 ## License
 
