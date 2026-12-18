@@ -35,8 +35,8 @@ subtest 'each spelling prints the help' => sub {
 
             my $result = run_perlc( '--lib', $lib_dir, $flag );
             is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,        'prints perlc\'s usage' );
-            like( $result->{stdout}, qr/--ignore -i <name>\.\.\.\s+Ignore/, 'summarises the options' );
+            like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,  'prints perlc\'s usage' );
+            like( $result->{stdout}, qr/--ignore -i <name>\s+Ignore/, 'summarises the options' );
         };
     }
 };
@@ -79,7 +79,7 @@ subtest 'names what each option takes' => sub {
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( '--lib', $lib_dir, '--help' );
     like( $result->{stdout}, qr/^\s+--lib <directory>\s+The lib directory/m, 'such as a directory' );
-    like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\S*\s+Add/m, 'or a module, with its configuration' );
+    like( $result->{stdout}, qr/^\s+--plugin <module\[=config\]>\s+Add/m,    'or a module, with its configuration' );
     unlike( $result->{stdout}, qr/<value>/, 'never a bare value' );
 };
 

@@ -123,6 +123,18 @@ subtest 'with the .perlcrc, every argument is parsed' => sub {
             argv           => [qw(config add --no-soap)],
             expected_error => 'Unknown option: no-soap',
         },
+        {   test_name      => 'an option holding one value, given twice',
+            argv           => [qw(--lib a/lib --lib b/lib)],
+            expected_error => '--lib given more than once',
+        },
+        {   test_name      => 'an option holding one value, given three times, said once',
+            argv           => [qw(--script-id x --script-id=y --script-id z)],
+            expected_error => '--script-id given more than once',
+        },
+        {   test_name      => 'perlc config\'s option holding one value, given twice',
+            argv           => [qw(config add --description a --description b)],
+            expected_error => '--description given more than once',
+        },
     );
 
     plan scalar @cases;
