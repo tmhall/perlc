@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -38,6 +38,19 @@ subtest 'each spelling prints the help' => sub {
             like( $result->{stdout}, qr/\AUsage: perlc \[options\]/,       'prints perlc\'s usage' );
             like( $result->{stdout}, qr/^ {4}-i, --ignore <name>\s+Skip/m, 'summarises the options, short flag first' );
         };
+    }
+};
+
+subtest 'lists only -? and --help of its spellings' => sub {
+    plan 4;
+
+    my $lib_dir = make_lib_dir( \%files );
+
+    for my $command ( ['perlc'], [qw(perlc config)] ) {
+        my ( undef, @words ) = @$command;
+        my $result = run_perlc( @words, '--lib', $lib_dir, '--help' );
+        like( $result->{stdout}, qr/^ {4}-\?, --help\s+Print this summary/m, "@$command --help lists -? and --help" );
+        unlike( $result->{stdout}, qr/(?<![\w-])(?:-h|--usage)\b/, 'but neither -h nor --usage' );
     }
 };
 

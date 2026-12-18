@@ -214,19 +214,20 @@ has 'warn_with_stack_trace' => (
     documentation => 'Add a stack trace to perl warnings.',
 );
 
-# Undocumented: print_help writes its own row, --help -?, last
-has 'help' => (
-    is          => 'ro',
-    isa         => 'Bool',
-    traits      => ['Option'],
-    cmd_aliases => [qw(h usage ?)],
-);
-
 has 'man' => (
     is            => 'ro',
     isa           => 'Bool',
     traits        => ['Option'],
     documentation => 'Print the full documentation.',
+);
+
+has 'help' => (
+    is                 => 'ro',
+    isa                => 'Bool',
+    traits             => [qw(Option Global)],
+    cmd_aliases        => [qw(?)],
+    hidden_cmd_aliases => [qw(h usage)],
+    documentation      => 'Print this summary of the options.',
 );
 
 # Parse of command line argv.  First, perlc config's words, before the options:
@@ -594,9 +595,6 @@ sub print_help {
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
     }
 
-    # Of help's flags, only -? and --help: -h and --usage go unlisted
-    my $help_row = [ '-?, --help', 'Print this summary of the options.' ];
-
     ( my $script = $0 ) =~ s{.*/}{};
 
     my ( $usage, @sections, $footer );
@@ -618,7 +616,7 @@ sub print_help {
 
         @sections = (
             {   heading => "Options for $script config:",
-                rows    => [ ( map { $row_for{ $_->name } } @global_and_config_only_options ), $help_row ],
+                rows    => [ map { $row_for{ $_->name } } @global_and_config_only_options ],
             },
             {   heading => 'Options to save or delete:',
                 rows    => [ map { $row_for{ $_->name } } @savable_options ],
@@ -637,7 +635,7 @@ sub print_help {
 
         @sections = (
             {   heading => "Options for $script:",
-                rows    => [ ( map { $row_for{ $_->name } } @run_options ), $help_row ],
+                rows    => [ map { $row_for{ $_->name } } @run_options ],
             },
         );
 

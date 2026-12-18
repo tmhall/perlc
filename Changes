@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.048     2026-12-17
+    [Internal]
+      - --help lists its own row like any other option; -h and --usage are
+        declared as hidden aliases in the Option trait (#446).
+
 0.047     2026-12-17
     [Changed]
       - perlc --help puts the short flags first, as in -i, --ignore (#409).
