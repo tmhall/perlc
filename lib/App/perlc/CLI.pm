@@ -573,11 +573,7 @@ sub print_help {
 
         my $flags = sprintf( '%-4s', join q{}, map {"-$_, "} @short_flags ) . join ' ', map {"--$_"} @long_flags;
 
-        if ( $cli_field->takes_value ) {
-            confess "--@{[ $cli_field->option_name ]} needs a value_name" if !$cli_field->has_value_name;
-
-            $flags .= ' ' . $cli_field->value_name;
-        }
+        $flags .= ' ' . $cli_field->value_name if $cli_field->takes_value;
 
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
     }

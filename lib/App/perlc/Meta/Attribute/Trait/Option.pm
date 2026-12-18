@@ -74,6 +74,11 @@ sub getopt_spec {
         : $type->is_a_type_of('ArrayRef[Str]') ? "$flags=s@"
         :                                        confess "No Getopt::Long spec for option @{[ $cli_field->name ]}'s type $type";
 
+    # Every option is specced on every run, so a value_name left out shows at once
+    if ( $cli_field->takes_value && !$cli_field->has_value_name ) {
+        confess "Option @{[ $cli_field->name ]} takes a value, so needs a value_name";
+    }
+
     return $getopt_spec;
 }
 
