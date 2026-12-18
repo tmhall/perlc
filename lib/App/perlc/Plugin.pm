@@ -143,7 +143,8 @@ App::perlc::Plugin - Base class for perlc plugins
         my ( $self, $assignment ) = @_;
 
         if ( $assignment !~ /\A\w+=/ ) {
-            die "My::Plugin::SetEnv: '$assignment' is not NAME=value\n";
+            require App::perlc::UsageError;
+            App::perlc::UsageError->throw("My::Plugin::SetEnv: '$assignment' is not NAME=value");
         }
 
         return $self->SUPER::build_add_config($assignment);
@@ -277,7 +278,7 @@ A plugin with only build hooks never runs in the compile check, so it can use an
 
 =item build_add_config( $configuration )
 
-Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.  Override it to validate the configuration, so that a bad value fails before the generated script is built, and call C<$self-E<gt>SUPER::build_add_config( $configuration )> to store it.
+Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.  Override it to validate the configuration, so that a bad value fails before the generated script is built, and call C<$self-E<gt>SUPER::build_add_config( $configuration )> to store it.  For a bad value, throw an L<App::perlc::UsageError>, and perlc prints its message with the usage.
 
 =item config
 

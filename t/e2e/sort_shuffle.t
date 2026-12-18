@@ -74,7 +74,7 @@ subtest 'a seed perlc can not use' => sub {
 
         isnt( $result->{exit}, 0, "$test_name: fails" );
         is( $first_stderr_line,
-            "--plugin $SORT_SHUFFLE=$seed: the seed must be a whole number from 0 to 4294967295.",
+            "--plugin $SORT_SHUFFLE=$seed: the seed must be a whole number from 0 to 4294967295",
             "$test_name: says why"
           );
     }

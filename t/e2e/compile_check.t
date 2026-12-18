@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 19;
+plan 20;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -366,6 +366,32 @@ subtest '--plugin must load' => sub {
         qr{\A\Q$heading\E    Can't locate No/Such/Plugin\.pm .*\n\nUsage:}s,
         "with Perl's error, indented, before the usage"
     );
+};
+
+subtest "a plugin's usage error prints with the usage" => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir(
+        {   %clean,
+            'Picky.pm' => <<'END_OF_PM',
+package Picky;
+use strict;
+use warnings;
+use App::perlc::UsageError;
+use parent 'App::perlc::Plugin';
+sub build_add_config {
+    my ( $self, $config ) = @_;
+    App::perlc::UsageError->throw("Picky: $config is not allowed");
+}
+1;
+END_OF_PM
+        }
+    );
+
+    my $result = run_perlc( '--lib', $lib_dir, '--plugin', 'Picky=nope' );
+
+    is( $result->{exit}, 2, 'exits as a usage error' );
+    like( $result->{stderr}, qr{\APicky: nope is not allowed\n\nUsage:}, 'with its message, before the usage' );
 };
 
 subtest '--lib needs no .perlcrc' => sub {

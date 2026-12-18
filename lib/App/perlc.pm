@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.050';
+our $VERSION = '0.051';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -269,7 +269,12 @@ sub process_configuration {
     # Lib dir in @INC, so custom plugins load
     lib->import( $self->lib_path->stringify );
 
-    $self->process_plugins();
+    # A bad plugin, or a bad configuration of one, a usage error
+    if ( !eval { $self->process_plugins; 1 } ) {
+        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+    }
 
     # Last, so other options validated before being saved
     $perlcrc->process_config_add;
@@ -521,7 +526,7 @@ sub process_plugin {
         if ( !eval { require $file; 1 } ) {
             my $indented_error = $@ =~ s/\n\z//r =~ s/^/    /gmr;
 
-            pod2usage( -msg => "Could not load --plugin $module:\n$indented_error\n", -verbose => 0 );
+            App::perlc::UsageError->throw("Could not load --plugin $module:\n$indented_error");
         }
 
         my $instance = $module->instance;
