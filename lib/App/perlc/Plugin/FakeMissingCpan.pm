@@ -31,10 +31,8 @@ sub quiet {
 sub build_add_config {
     my ( $self, $pkg ) = @_;
 
-    require App::perlc::UsageError;    # Lazily: never loads in checked process
-
     if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
-        App::perlc::UsageError->throw("--fake-missing-cpan $pkg is not a package name");
+        $self->throw_usage_error("--fake-missing-cpan $pkg is not a package name");
     }
 
     # Only packages outside the lib dir may be faked, including any within one of
@@ -46,7 +44,7 @@ sub build_add_config {
         || -d "$lib_path/$top_level"
         || -f "$lib_path/$top_level.pm" )
     {
-        App::perlc::UsageError->throw(
+        $self->throw_usage_error(
             "--fake-missing-cpan $pkg is within a namespace of the lib directory, only CPAN modules may be faked");
     }
 

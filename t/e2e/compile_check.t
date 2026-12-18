@@ -377,11 +377,10 @@ subtest "a plugin's usage error prints with the usage" => sub {
 package Picky;
 use strict;
 use warnings;
-use App::perlc::UsageError;
 use parent 'App::perlc::Plugin';
 sub build_add_config {
     my ( $self, $config ) = @_;
-    App::perlc::UsageError->throw("Picky: $config is not allowed");
+    $self->throw_usage_error("Picky: $config is not allowed");
 }
 1;
 END_OF_PM

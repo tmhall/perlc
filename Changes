@@ -2,10 +2,10 @@ Revision history for App-perlc
 
 0.051     2026-12-18
     [Changed]
-      - A plugin's build_add_config throws an App::perlc::UsageError for a
-        bad configuration, and perlc prints it with the usage; perlc's own
-        plugins, and a --plugin that fails to load, no longer exit on their
-        own (#451).
+      - A plugin calls throw_usage_error, a new App::perlc::Plugin method,
+        for a bad configuration, and perlc prints it with the usage; perlc's
+        own plugins, and a --plugin that fails to load, no longer exit on
+        their own (#451).
 
 0.050     2026-12-18
     [Added]

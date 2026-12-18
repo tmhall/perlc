@@ -3,8 +3,6 @@ package App::perlc::Plugin::SortShuffle;
 use strict;
 use warnings;
 
-use App::perlc::UsageError;
-
 use parent 'App::perlc::Plugin';
 
 # Packages in a seeded random order, to find one that compiles only because a
@@ -19,7 +17,7 @@ sub build_add_config {
     my ( $self, $seed ) = @_;
 
     if ( $seed !~ /\A\d+\z/ || $seed > $MAX_SEED ) {
-        App::perlc::UsageError->throw("--plugin @{[ ref $self ]}=$seed: the seed must be a whole number from 0 to $MAX_SEED");
+        $self->throw_usage_error("--plugin @{[ ref $self ]}=$seed: the seed must be a whole number from 0 to $MAX_SEED");
     }
 
     return $self->SUPER::build_add_config($seed);

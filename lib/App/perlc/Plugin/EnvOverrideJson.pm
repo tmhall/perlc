@@ -15,17 +15,15 @@ use parent 'App::perlc::Plugin';
 sub build_add_config {
     my ( $self, $json ) = @_;
 
-    require App::perlc::UsageError;    # Lazily: never loads in checked process
-
     my $overrides = eval { lazy_decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
-        App::perlc::UsageError->throw("--env-override-json $json must be a json hash");
+        $self->throw_usage_error("--env-override-json $json must be a json hash");
     }
 
     for my $key ( sort keys %$overrides ) {
         if ( ref $overrides->{$key} ) {
-            App::perlc::UsageError->throw("--env-override-json $key must be a string, number, or null");
+            $self->throw_usage_error("--env-override-json $key must be a string, number, or null");
         }
     }
 
