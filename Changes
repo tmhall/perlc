@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.042     2026-12-17
+    [Changed]
+      - Shorten four option descriptions in perlc --help (#409).
+
 0.041     2026-12-17
     [Incompatible]
       - --lib, --script-id and perlc config's --description fail when given
