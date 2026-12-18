@@ -563,22 +563,21 @@ sub print_help {
     my @documented_options = sort { $a->insertion_order <=> $b->insertion_order }
         grep { $_->has_documentation } $self->meta->getopt_options;
 
-    # Each option's flags, with any value it takes, and its doc
+    # Each option's short flags, its long flags with any value it takes, and its
+    # doc.  One-letter flags are short, as Getopt::Long's bundling has them
     my %row_for;
 
     for my $cli_field (@documented_options) {
-        my $short_flags = join '',  map {"-$_, "} grep { length == 1 } $cli_field->cmd_flags;
-        my $long_flags  = join ' ', map {"--$_"} grep  { length > 1 } $cli_field->cmd_flags;
+        my $short_flags = join ' ', map {"-$_,"} grep { length == 1 } $cli_field->cmd_flags;
+        my $long_flags  = join ' ', map {"--$_"} grep { length > 1 } $cli_field->cmd_flags;
 
-        # Short flags first, as -i, padded to one width, so the long flags line up
-        my $flags = sprintf '%-4s%s', $short_flags, $long_flags;
+        $long_flags .= ' ' . $cli_field->value_name if $cli_field->takes_value;
 
-        $flags .= ' ' . $cli_field->value_name if $cli_field->takes_value;
-
-        $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
+        $row_for{ $cli_field->name } = [ $short_flags, $long_flags, $cli_field->documentation ];
     }
 
-    my $help_row = [ '-?, --help', 'Print this summary of the options.' ];
+    # Of help's flags, only -? and --help: -h and --usage go unlisted
+    my $help_row = [ '-?,', '--help', 'Print this summary of the options.' ];
 
     ( my $script = $0 ) =~ s{.*/}{};
 
@@ -634,13 +633,15 @@ sub print_help {
     if ( $perlcrc && ( my @custom_options = $perlcrc->custom_options->all ) ) {
         push @sections, {    #
             heading => "Custom options saved in @{[ $perlcrc->path ]}:",
-            rows    => [ map { [ '    --' . $_->flag, $_->description ] } @custom_options ],
+            rows    => [ map { [ '', '--' . $_->flag, $_->description ] } @custom_options ],
         };
     }
 
-    my $flags_width = max map { length $_->[0] } map { @{ $_->{rows} } } @sections;
-
-    my $description_indent = ' ' x ( 4 + $flags_width + 2 );
+    # Short and long flags each in a column as wide as its widest
+    my @rows               = map     { @{ $_->{rows} } } @sections;
+    my $short_flags_width  = max map { length $_->[0] } @rows;
+    my $long_flags_width   = max map { length $_->[1] } @rows;
+    my $description_indent = ' ' x ( 4 + $short_flags_width + 1 + $long_flags_width + 2 );
 
     print $usage;
 
@@ -648,14 +649,15 @@ sub print_help {
         print "\n$section->{heading}\n\n";
 
         for my $row ( @{ $section->{rows} } ) {
-            my ( $flags, $description ) = @$row;
+            my ( $short_flags, $long_flags, $description ) = @$row;
 
             # Wrapped to an 80-column terminal, under one shared column
             my $wrapped_row = do {
                 local $Text::Wrap::columns  = 80;
                 local $Text::Wrap::huge     = 'overflow';
                 local $Text::Wrap::unexpand = 0;
-                wrap( sprintf( '    %-*s  ', $flags_width, $flags ), $description_indent, $description );
+                wrap( sprintf( '    %-*s %-*s  ', $short_flags_width, $short_flags, $long_flags_width, $long_flags ),
+                    $description_indent, $description );
             };
 
             print "$wrapped_row\n";
