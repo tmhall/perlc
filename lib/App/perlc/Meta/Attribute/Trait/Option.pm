@@ -26,6 +26,13 @@ has 'cmd_aliases' => (
     default => sub { [] },
 );
 
+# Other names that work but --help doesn't list, without dashes
+has 'hidden_cmd_aliases' => (
+    is      => 'ro',
+    isa     => 'ArrayRef[Str]',
+    default => sub { [] },
+);
+
 # What the option's value is, for --help, such as <dir>: one per option that takes a value
 has 'value_name' => (
     is        => 'ro',
@@ -42,18 +49,19 @@ sub option_name {
     return $option_name;
 }
 
-# Every flag for the option, without dashes: its name, then its aliases
+# Every flag for the option, without dashes: its name, then its aliases, hidden
+# ones last
 sub cmd_flags {
     my $cli_field = shift;
 
-    my @cmd_flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases } );
+    my @cmd_flags = ( $cli_field->option_name, @{ $cli_field->cmd_aliases }, @{ $cli_field->hidden_cmd_aliases } );
 
     return @cmd_flags;
 }
 
 # The option's short flag, without the dash, such as i for -i, or undef.  For
-# --help, whose layout assumes an option's only alias is a short flag: dies if
-# not
+# --help, whose layout assumes an option's only listed alias is a short flag:
+# dies if not
 sub short_flag {
     my $cli_field = shift;
 
