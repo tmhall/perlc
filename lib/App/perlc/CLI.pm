@@ -587,7 +587,6 @@ sub print_help {
 
         if ( $cli_field->takes_value ) {
             $flags .= ' ' . $cli_field->value_name;
-            $flags .= '...' if $cli_field->type_constraint->is_a_type_of('ArrayRef');
         }
 
         $row_for{ $cli_field->name } = [ $flags, $cli_field->documentation ];
