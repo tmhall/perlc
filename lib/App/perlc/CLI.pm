@@ -626,7 +626,10 @@ sub print_help {
     } else {
         my @run_options = grep { !$_->does('ConfigOnly') } @documented_options;
 
-        $usage = "Usage: $script [options]\n" . "       $script config add|delete|list [<name>] [options]\n";
+        $usage
+            = "Usage: $script [options]\n"
+            . "       $script config add|delete|list [<name>] [options]\n\n"
+            . "Compile check a whole Perl repository with a single perl -c.\n";
 
         @sections = (
             {   heading => "Options for $script:",
