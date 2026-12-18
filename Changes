@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.046     2026-12-17
+    [Changed]
+      - perlc --help says how to turn off a saved on/off option, with --no-
+        (#409).
+
 0.045     2026-12-17
     [Changed]
       - perlc --help says what perlc does, after its usage (#409).
