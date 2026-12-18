@@ -639,7 +639,7 @@ sub print_help {
             },
         );
 
-        $footer = "Run $script config --help for saving options in the .perlcrc,\n" . "or --man for the full documentation.\n";
+        $footer = "Run $script config --help for saving options in the .perlcrc.\n";
     }
 
     if ( $perlcrc && ( my @custom_options = $perlcrc->custom_options->all ) ) {

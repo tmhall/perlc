@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.049     2026-12-18
+    [Changed]
+      - perlc --help no longer repeats --man in its footer (#448).
+
 0.048     2026-12-17
     [Internal]
       - --help lists its own row like any other option; -h and --usage are

@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 11;
+plan 12;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -51,6 +51,19 @@ subtest 'lists only -? and --help of its spellings' => sub {
         my $result = run_perlc( @words, '--lib', $lib_dir, '--help' );
         like( $result->{stdout}, qr/^ {4}-\?, --help\s+Print this summary/m, "@$command --help lists -? and --help" );
         unlike( $result->{stdout}, qr/(?<![\w-])(?:-h|--usage)\b/, 'but neither -h nor --usage' );
+    }
+};
+
+subtest 'names --man once' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%files );
+
+    for my $command ( ['perlc'], [qw(perlc config)] ) {
+        my ( undef, @words ) = @$command;
+        my $result            = run_perlc( @words, '--lib', $lib_dir, '--help' );
+        my $man_mention_count = () = $result->{stdout} =~ /--man\b/g;
+        is( $man_mention_count, 1, "@$command --help" );
     }
 };
 
