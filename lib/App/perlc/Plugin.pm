@@ -78,6 +78,16 @@ use App::perlc::Util qw(lazy_confess);
     }
 }
 
+# A bad configuration: perlc prints it with the usage.  UsageError loaded
+# lazily, so never in checked process.
+sub throw_usage_error {
+    my ( $class, $message ) = @_;
+
+    require App::perlc::UsageError;
+
+    return App::perlc::UsageError->throw($message);
+}
+
 # ------------------------------------------------------------------------------
 # Constructor
 
@@ -143,7 +153,7 @@ App::perlc::Plugin - Base class for perlc plugins
         my ( $self, $assignment ) = @_;
 
         if ( $assignment !~ /\A\w+=/ ) {
-            die "My::Plugin::SetEnv: '$assignment' is not NAME=value\n";
+            $self->throw_usage_error("My::Plugin::SetEnv: '$assignment' is not NAME=value");
         }
 
         return $self->SUPER::build_add_config($assignment);
@@ -277,7 +287,11 @@ A plugin with only build hooks never runs in the compile check, so it can use an
 
 =item build_add_config( $configuration )
 
-Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.  Override it to validate the configuration, so that a bad value fails before the generated script is built, and call C<$self-E<gt>SUPER::build_add_config( $configuration )> to store it.
+Called with the string after "=" for each --plugin naming this class.  The default stores it, for L</config> to return.  Override it to validate the configuration, so that a bad value fails before the generated script is built, and call C<$self-E<gt>SUPER::build_add_config( $configuration )> to store it.  For a bad value, call throw_usage_error.
+
+=item throw_usage_error( $message )
+
+Dies with $message, which perlc prints with the usage.  Call it for a bad configuration, as in the L</SYNOPSIS>.
 
 =item config
 

@@ -5,7 +5,6 @@ use warnings;
 
 use App::perlc::Util qw(
     lazy_decode_json
-    lazy_pod2usage
 );
 
 use parent 'App::perlc::Plugin';
@@ -19,12 +18,12 @@ sub build_add_config {
     my $overrides = eval { lazy_decode_json($json) };
 
     if ( ref $overrides ne 'HASH' ) {
-        lazy_pod2usage( -msg => "--env-override-json $json must be a json hash", -verbose => 0 );
+        $self->throw_usage_error("--env-override-json $json must be a json hash");
     }
 
     for my $key ( sort keys %$overrides ) {
         if ( ref $overrides->{$key} ) {
-            lazy_pod2usage( -msg => "--env-override-json $key must be a string, number, or null", -verbose => 0 );
+            $self->throw_usage_error("--env-override-json $key must be a string, number, or null");
         }
     }
 

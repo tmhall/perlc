@@ -5,7 +5,6 @@ use warnings;
 
 use App::perlc::LibPath;
 use App::perlc::Util qw(
-    lazy_pod2usage
     perl_pkg_to_file
     perl_quote
 );
@@ -33,7 +32,7 @@ sub build_add_config {
     my ( $self, $pkg ) = @_;
 
     if ( $pkg !~ /\A[A-Za-z_]\w*(?:::\w+)*\z/x ) {
-        lazy_pod2usage( -msg => "--fake-missing-cpan $pkg is not a package name", -verbose => 0 );
+        $self->throw_usage_error("--fake-missing-cpan $pkg is not a package name");
     }
 
     # Only packages outside the lib dir may be faked, including any within one of
@@ -45,10 +44,8 @@ sub build_add_config {
         || -d "$lib_path/$top_level"
         || -f "$lib_path/$top_level.pm" )
     {
-        lazy_pod2usage(
-            -msg     => "--fake-missing-cpan $pkg is within a namespace of the lib directory, only CPAN modules may be faked",
-            -verbose => 0,
-        );
+        $self->throw_usage_error(
+            "--fake-missing-cpan $pkg is within a namespace of the lib directory, only CPAN modules may be faked");
     }
 
     return $self->SUPER::build_add_config($pkg);
