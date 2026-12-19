@@ -5,7 +5,7 @@ Revision history for App-perlc
       - The tests that set PERL5LIB keep the one already set, so they pass
         where the prerequisites are in a local::lib (#465).
     [Internal]
-      - CI also tests Perl 5.42 on Windows (#466).
+      - CI also tests the latest Strawberry Perl on Windows (#466).
 
 0.053  2026-12-19 (TRIAL RELEASE)
     [Added]

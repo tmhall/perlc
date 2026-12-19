@@ -1,9 +1,10 @@
 name: tests
 
 # Each push to a pull request tests the oldest and latest Perls on Linux, and
-# 5.42 on Windows.  The latest on Linux also runs the author tests and
-# builds the distribution.  The merge-when-green label adds the Perls in
-# between on Linux, on the same commit, and merge-when-green waits for them.
+# the latest Strawberry Perl on Windows.  The latest on Linux also runs the
+# author tests and builds the distribution.  The merge-when-green label adds
+# the Perls in between on Linux, on the same commit, and merge-when-green
+# waits for them.
 
 on:
   pull_request:
@@ -45,12 +46,12 @@ jobs:
         os: [ubuntu-latest]
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
 
-        # On Windows, 5.42, on each push only: 5.44 crashes loading perlc's
-        # prerequisites (#469).  5.14 on Linux catches the old Perls.  Windows
-        # runs only t: the author tests and the distribution are the same
-        # everywhere.  No macOS: development happens on a Mac, so the tests
-        # run there anyway.
-        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"5.42"}]') }}
+        # On Windows, the latest, on each push only.  Windows bugs come from
+        # paths and line endings, not the Perl version, and 5.14 on Linux
+        # catches the old Perls.  Windows runs only t: the author tests and
+        # the distribution are the same everywhere.  No macOS: development
+        # happens on a Mac, so the tests run there anyway.
+        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"latest"}]') }}
     name: perl ${{ matrix.perl }} on ${{ matrix.os }}
     steps:
       # xt/author/blame_ignore_revs.t looks up commits in the full history
@@ -60,22 +61,26 @@ jobs:
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
-      # would stop the Makefile step writing it
+      # would stop the Makefile step writing it.  On Windows, Strawberry, with
+      # the gcc it was built with: the runner's own gcc builds XS modules
+      # that crash perl when loaded (#469).
       - uses: shogo82148/actions-setup-perl@v1
         with:
           perl-version: ${{ matrix.perl }}
+          distribution: ${{ runner.os == 'Windows' && 'strawberry' || 'default' }}
 
       # Git's bash on Windows puts Git's own Perl first in the PATH, so perl,
       # cpanm and prove would run under it.  Each later bash step sources
-      # BASH_ENV, which puts this Perl back in front.
+      # BASH_ENV, which puts this Perl, and Strawberry's gcc, back in front.
       - name: Put this Perl ahead of Git's in bash
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $perl_bin = Split-Path (Get-Command perl).Source
+          $gcc_bin = Split-Path (Get-Command gcc).Source
           $bash_env = "$env:RUNNER_TEMP/setup-perl.sh" -replace '\\', '/'
           $lines = @(
-              "export PATH=`"`$(cygpath -u '$perl_bin'):`$PATH`""
+              "export PATH=`"`$(cygpath -u '$perl_bin'):`$(cygpath -u '$gcc_bin'):`$PATH`""
               'cpanm() { perl -S cpanm "$@"; }'
               'prove() { perl -S prove "$@"; }'
           )
