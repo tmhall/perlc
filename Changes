@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.053     Not Released
+    [Internal]
+      - App::perlc::UsageError no longer loads Scalar::Util (#457).
+
 0.052     2026-12-18
     [Changed]
       - App::perlc::RelativeFile throws an App::perlc::UsageError for a bad
