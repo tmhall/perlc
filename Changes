@@ -4,6 +4,8 @@ Revision history for App-perlc
     [Fixed]
       - The tests that set PERL5LIB keep the one already set, so they pass
         where the prerequisites are in a local::lib (#465).
+      - On Windows, perlc waits for the check and exits with its status,
+        rather than exiting 0 before the check reports (#466).
     [Internal]
       - CI also tests the latest Strawberry Perl on Windows (#466).
 

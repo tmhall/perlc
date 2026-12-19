@@ -3,6 +3,7 @@
 use strict;
 use warnings;
 
+use Config qw(%Config);
 use FindBin qw($Bin);
 
 # Run from a checkout, use its lib; once installed, use the installed App::perlc
@@ -29,7 +30,19 @@ sub main {
 
     # This perl, not the one on PATH: only this one is sure to have perlc's
     # dependencies
-    exec $^X, '-wc', $script->basename;
+    my @check_cmd = ( $^X, '-wc', $script->basename );
+
+    # Windows exec starts the check and exits 0 at once, before it reports:
+    # waited for instead, its exit status passed on
+    if ( $Config{osname} eq 'MSWin32' ) {
+        system(@check_cmd) != -1
+            or die "Can't run $^X: $!\n";
+
+        exit $? >> 8;
+    } else {
+        exec @check_cmd
+            or die "Can't run $^X: $!\n";
+    }
 }
 
 __END__
