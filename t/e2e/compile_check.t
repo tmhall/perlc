@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 20;
+plan 21;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -69,8 +69,12 @@ subtest '--ignore must match something' => sub {
     my $lib_dir = make_lib_dir( \%clean );
     my $result  = run_perlc( '--lib', $lib_dir, '--ignore', 'Nope::' );
 
-    isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr/--ignore Nope:: does not match anything/, 'explains why' );
+    is( $result->{exit}, 2, 'usage exit' );
+    like(
+        $result->{stderr},
+        qr{\A--ignore Nope:: does not match anything in \Q$lib_dir\E\n\nUsage:},
+        'explains why, before the usage'
+    );
 };
 
 subtest '--ignore rejects paths outside the lib directory' => sub {
@@ -84,9 +88,25 @@ subtest '--ignore rejects paths outside the lib directory' => sub {
     for my $value (@values) {
         my $result = run_perlc( '--lib', $lib_dir, '--ignore', $value );
 
-        isnt( $result->{exit}, 0, "$value: non-zero exit" );
-        like( $result->{stderr}, qr/path must be relative to the lib directory/, "$value: explains why" );
+        is( $result->{exit}, 2, "$value: usage exit" );
+        like(
+            $result->{stderr},
+            qr{\A--ignore path must be relative to the lib directory: \Q$value\E\n\nUsage:},
+            "$value: explains why, before the usage",
+        );
     }
+};
+
+subtest '--isolated-namespace rejects a file' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--isolated-namespace', 'Foo.pm' );
+
+    my $expected_message = '--isolated-namespace Foo.pm must be a namespace or directory, not a file';
+
+    is( $result->{exit}, 2, 'usage exit' );
+    like( $result->{stderr}, qr{\A\Q$expected_message\E\n\nUsage:}, 'explains why, before the usage' );
 };
 
 subtest '--script-only builds the script without running it' => sub {

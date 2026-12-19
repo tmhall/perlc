@@ -1,5 +1,12 @@
 Revision history for App-perlc
 
+0.052     2026-12-18
+    [Changed]
+      - App::perlc::RelativeFile throws an App::perlc::UsageError for a bad
+        value, such as a --ignore or --isolated-namespace that matches
+        nothing, and perlc prints it with the usage; it no longer exits on
+        its own (#452).
+
 0.051     2026-12-18
     [Changed]
       - A plugin calls throw_usage_error, a new App::perlc::Plugin method,

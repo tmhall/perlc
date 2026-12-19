@@ -9,7 +9,6 @@ BEGIN {
         lazy_confess
         lazy_decode_json
         lazy_longmess
-        lazy_pod2usage
         lazy_realpath
         lib_root_for_module
         natural_sort_cmp
@@ -45,13 +44,6 @@ sub lazy_longmess {
     require Carp;
 
     goto &Carp::longmess;
-}
-
-# Validation runs at build, never in compile check, so Pod::Usage never loads there
-sub lazy_pod2usage {
-    require Pod::Usage;
-
-    goto &Pod::Usage::pod2usage;
 }
 
 # Real paths are found at build, never in compile check, so Cwd never loads there

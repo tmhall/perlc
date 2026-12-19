@@ -15,10 +15,10 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Local::PerlcTest qw(
     make_lib_dir
     new_perlc
-    run_perlc
 );
 
 use App::perlc::RelativeFile;
+use App::perlc::UsageError;
 
 # Lib dir: Foo.pm, Foo/Bar.pm, Foo/Bazaar.pm, Foo/Baz/Qux.pm; so namespaces Foo:: and Foo::Baz::
 my $lib_dir = make_lib_dir(
@@ -150,47 +150,46 @@ subtest 'new(value => ?, ...)' => sub {
         },
     );
 
-    # A bad value is the user's: usage error naming the option, from bin/perlc
+    # A bad value is the user's: usage error naming the option, for perlc to print with the usage
     my @error_cases = (
-        {   argv             => [ '--ignore', 'Nope' ],
+        {   args             => [ option => '--ignore', value => 'Nope' ],
             expected_message => "--ignore Nope does not match anything in $lib_path",
         },
 
         # A package where only its namespace's dir exists: says how to name that
-        {   argv             => [ '--ignore', 'Foo::Baz' ],
+        {   args             => [ option => '--ignore', value => 'Foo::Baz' ],
             expected_message => "--ignore Foo::Baz does not match anything in $lib_path\n"
                 . 'For the namespace, use Foo::Baz:: or Foo/Baz/',
         },
 
         # A path to a .pm names a file, so no hint
-        {   argv             => [ '--ignore', 'Foo/Baz.pm' ],
+        {   args             => [ option => '--ignore', value => 'Foo/Baz.pm' ],
             expected_message => "--ignore Foo/Baz.pm does not match anything in $lib_path",
         },
-        {   argv             => [ '--ignore', '/etc/Foo.pm' ],
+        {   args             => [ option => '--ignore', value => '/etc/Foo.pm' ],
             expected_message => '--ignore path must be relative to the lib directory: /etc/Foo.pm',
         },
-        {   argv             => [ '--ignore', '../Foo.pm' ],
+        {   args             => [ option => '--ignore', value => '../Foo.pm' ],
             expected_message => '--ignore path must be relative to the lib directory: ../Foo.pm',
         },
-        {   argv             => [ '--isolated-namespace', 'Foo.pm' ],
+        {   args             => [ option => '--isolated-namespace', value => 'Foo.pm', is_namespace => 1 ],
             expected_message => '--isolated-namespace Foo.pm must be a namespace or directory, not a file',
         },
     );
 
-    plan @cases + 2 * @error_cases;
+    plan @cases + @error_cases;
 
     is_relative_file(%$_) for @cases;
 
     for my $error_case (@error_cases) {
-        my $argv             = delete $error_case->{argv}             // confess 'argv is required';
+        my $args             = delete $error_case->{args}             // confess 'args is required';
         my $expected_message = delete $error_case->{expected_message} // confess 'expected_message is required';
 
         confess "Unrecognized keys: @{[ keys %$error_case ]}" if keys %$error_case;
 
-        my $result = run_perlc( '--lib', $lib_dir, @$argv );
+        my $error = dies { App::perlc::RelativeFile->new(@$args) };
 
-        is( $result->{exit}, 2, "@$argv: usage exit" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E\nUsage:/x, "@$argv: names the option" );
+        is( App::perlc::UsageError->caught($error) && "$error", $expected_message, "new(@$args): usage error" );
     }
 };
 
