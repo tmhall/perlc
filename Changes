@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.054     Not Released
+    [Fixed]
+      - The tests that set PERL5LIB keep the one already set, so they pass
+        where the prerequisites are in a local::lib (#465).
+
 0.053  2026-12-19 (TRIAL RELEASE)
     [Added]
       - First release: perlc compile checks every module in a repository at
