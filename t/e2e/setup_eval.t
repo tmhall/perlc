@@ -20,25 +20,29 @@ use Local::PerlcTest qw(
     run_perlc
 );
 
+# Commands run from the lib dir, in sh or cmd.exe: perl by its full path,
+# quoted, then a script beside the modules, in a form both shells read alike
+my $PERL = qq{"$^X"};
+
 subtest '--setup-eval-cmd evals the printed code before any package is used' => sub {
     my @cases = (
         {   test_name => 'code setting %ENV',
-            cmds      => [q{echo '$ENV{PERLC_TEST_ENV} = "on";'}],
+            cmds      => ["$PERL env_on.pl"],
         },
         {   test_name => 'code without strict, in package main, as a file run with do',
-            cmds      => [q{echo '$Value = "on"; $ENV{PERLC_TEST_ENV} = $main::Value;'}],
+            cmds      => ["$PERL no_strict.pl"],
         },
         {   test_name => 'each command in order',
-            cmds      => [ q{echo '$Value = "on";'}, q{echo '$ENV{PERLC_TEST_ENV} = $Value;'} ],
+            cmds      => [ "$PERL value_on.pl", "$PERL env_from_value.pl" ],
         },
         {   test_name      => 'a failing command',
-            cmds           => [q{echo '$ENV{PERLC_TEST_ENV} = "on";'; exit 3}],
-            expected_error => q{--setup-eval-cmd echo '$ENV{PERLC_TEST_ENV} = "on";'; exit 3 exited with status 3},
+            cmds           => ["$PERL exit_3.pl"],
+            expected_error => "--setup-eval-cmd $PERL exit_3.pl exited with status 3",
         },
         {   test_name      => 'code that dies',
-            cmds           => [q{echo 'die "no setup"'}],
+            cmds           => ["$PERL dies.pl"],
             expected_error =>
-                q{--setup-eval-cmd echo 'die "no setup"' printed code that failed: no setup at setup-eval-cmd output line 1.},
+                "--setup-eval-cmd $PERL dies.pl printed code that failed: no setup at setup-eval-cmd output line 1.",
         },
     );
 
@@ -52,6 +56,12 @@ use warnings;
 BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'on' }
 1;
 END_OF_PM
+            'env_on.pl'         => q{print q{$ENV{PERLC_TEST_ENV} = "on";};},
+            'no_strict.pl'      => q{print q{$Value = "on"; $ENV{PERLC_TEST_ENV} = $main::Value;};},
+            'value_on.pl'       => q{print q{$Value = "on";};},
+            'env_from_value.pl' => q{print q{$ENV{PERLC_TEST_ENV} = $Value;};},
+            'exit_3.pl'         => q{print q{$ENV{PERLC_TEST_ENV} = "on";}; exit 3;},
+            'dies.pl'           => q{print q{die "no setup"};},
         }
     );
 
@@ -87,11 +97,13 @@ use warnings;
 BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'xxxy' }
 1;
 END_OF_PM
+
+            # Prints a value its own text doesn't hold
+            'print_env.pl' => q{print q{$ENV{PERLC_TEST_ENV} = "}, "x" x 3, q{y";};},
         }
     );
 
-    # Prints a value its own text doesn't hold
-    my @cmd_option = ( '--setup-eval-cmd', q{perl -e 'print q($ENV{PERLC_TEST_ENV} = "), "x" x 3, q(y";)'} );
+    my @cmd_option = ( '--setup-eval-cmd', "$PERL print_env.pl" );
 
     local $ENV{PERLC_TEST_ENV} = undef;
 

@@ -105,7 +105,8 @@ sub cmd_output {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    require Cwd;    # only when called, as Util loads nothing else
+    require Config;    # only when called, as Util loads nothing else
+    require Cwd;
 
     # Checked, as chdir undef would go to $HOME
     my $cwd = Cwd::getcwd()    #
@@ -114,18 +115,27 @@ sub cmd_output {
     chdir $working_dir
         or die "unable to chdir to $working_dir: $!\n";
 
-    # Always the shell: qx{} skips it for commands without metacharacters
-    my $output = do {
-        open my $fh, '-|', '/bin/sh', '-c', $cmd
-            or die "$cmd could not be run: $!\n";
-        my $fh_output = do { local $/ = undef; <$fh> };
+    # Always the shell: qx{} skips it for commands without metacharacters.  On
+    # Windows, cmd.exe as perl runs it, which passes the command on unquoted.
+    my @shell_cmd = $Config::Config{osname} eq 'MSWin32'    ## no critic (ProhibitPackageVars) Config's hash, as loaded by require
+        ? ( 'cmd.exe', '/x/d/c', $cmd )
+        : ( '/bin/sh', '-c', $cmd );
+
+    my $output;
+    my $is_started  = open my $fh, '-|', @shell_cmd;
+    my $start_error = $!;
+
+    if ($is_started) {
+        $output = do { local $/ = undef; <$fh> };
         close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
-        $fh_output;
-    };
+    }
+
     my $status = $?;
 
     chdir $cwd
         or die "unable to chdir back to $cwd: $!\n";
+
+    die "$cmd could not be run: $start_error\n" if !$is_started;
 
     if ($status) {
         my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";

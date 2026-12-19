@@ -223,7 +223,7 @@ A file that dies, or one that can't be read, stops the compile check.
 
 =item --setup-eval-cmd E<lt>commandE<gt>
 
-Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell runs the command from the lib directory.
+Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory.
 
     --setup-eval-cmd '../bin/testdb_env --as-perl'
 

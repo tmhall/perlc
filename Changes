@@ -10,6 +10,8 @@ Revision history for App-perlc
         as given (#466).
       - On Windows, perlc_ok passes a clean check, and names its test for the
         lib directory without a trailing carriage return (#466).
+      - On Windows, --setup-eval-cmd runs its command with cmd.exe, rather
+        than failing for want of /bin/sh (#466).
     [Internal]
       - CI also tests the latest Strawberry Perl on Windows (#466).
 
