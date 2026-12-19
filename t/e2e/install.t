@@ -13,6 +13,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use Capture::Tiny qw(capture);
+use File::Spec;
 use Path::Tiny qw(path);
 
 use Local::PerlcTest qw(temp_dir);
@@ -48,7 +49,10 @@ subtest 'lib/.perlcrc is not installed' => sub {
 
     my $makefile = $dist->child('Makefile')->slurp_utf8;
 
-    like( $makefile, qr{\Qblib/lib/App/perlc.pm\E}, q{the modules are still installed} );
+    # As MakeMaker writes it, with the platform's separators
+    my $installed_module = File::Spec->catfile(qw(blib lib App perlc.pm));
+
+    like( $makefile, qr{\Q$installed_module\E}, q{the modules are still installed} );
 
     for my $case (@cases) {
         unlike( $makefile, qr{\Q$case\E}, "$case is not installed" );

@@ -35,21 +35,19 @@ WriteMakefile(
     MIN_PERL_VERSION => '5.014',
     EXE_FILES        => ['bin/perlc'],
 
-    CONFIGURE_REQUIRES => {
-        'ExtUtils::MakeMaker' => '6.64',
-    },
+    CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
     # Minimum versions: the oldest that pass the tests on Perl 5.14 (#407)
     PREREQ_PM => {
-        'CPAN::Meta::YAML'          => 0,
-        'Data::Dump'                => 0,
-        'Getopt::Long'              => '2.39',
-        'JSON::PP'                  => 0,
-        'List::Util'                => '1.33',
-        'Moose'                     => '2.0600',
-        'MooseX::Singleton'         => '0.23',
-        'namespace::autoclean'      => 0,
-        'Path::Tiny'                => '0.125',
-        'Pod::Usage'                => 0,
+        'CPAN::Meta::YAML'     => 0,
+        'Data::Dump'           => 0,
+        'Getopt::Long'         => '2.39',
+        'JSON::PP'             => 0,
+        'List::Util'           => '1.33',
+        'Moose'                => '2.0600',
+        'MooseX::Singleton'    => '0.23',
+        'namespace::autoclean' => 0,
+        'Path::Tiny'           => '0.125',
+        'Pod::Usage'           => 0,
     },
     TEST_REQUIRES => {
         'Capture::Tiny'       => '0.12',
@@ -78,7 +76,10 @@ package MY;
 sub libscan {
     my ( $self, $path ) = @_;
 
-    return '' if $path =~ m{(?:\A|/)\.perlcrc\z};
+    # Install path, made by the platform's catfile, so blib\lib\.perlcrc on Windows
+    my $file = ( $self->splitpath($path) )[2];
+
+    return '' if $file eq '.perlcrc';
 
     return $self->SUPER::libscan($path);
 }
