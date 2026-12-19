@@ -3,6 +3,7 @@
 use strict;
 use warnings;
 
+use Config qw(%Config);
 use FindBin qw($Bin);
 
 # Run from a checkout, use its lib; once installed, use the installed App::perlc
@@ -29,7 +30,19 @@ sub main {
 
     # This perl, not the one on PATH: only this one is sure to have perlc's
     # dependencies
-    exec $^X, '-wc', $script->basename;
+    my @check_cmd = ( $^X, '-wc', $script->basename );
+
+    # Windows exec starts the check and exits 0 at once, before it reports:
+    # waited for instead, its exit status passed on
+    if ( $Config{osname} eq 'MSWin32' ) {
+        system(@check_cmd) != -1
+            or die "Can't run $^X: $!\n";
+
+        exit $? >> 8;
+    } else {
+        exec @check_cmd
+            or die "Can't run $^X: $!\n";
+    }
 }
 
 __END__
@@ -210,7 +223,7 @@ A file that dies, or one that can't be read, stops the compile check.
 
 =item --setup-eval-cmd E<lt>commandE<gt>
 
-Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell runs the command from the lib directory.
+Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory.
 
     --setup-eval-cmd '../bin/testdb_env --as-perl'
 

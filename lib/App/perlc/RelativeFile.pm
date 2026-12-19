@@ -48,10 +48,10 @@ sub new {
         lazy_confess('option is required with value') if !defined $option;
 
         if ($is_path_value) {
-            my $relative_path = File::Spec->canonpath($value);
-            my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
+            my @path_parts   = File::Spec->splitdir( File::Spec->canonpath($value) );
+            my $up_dir_count = grep { $_ eq File::Spec->updir } @path_parts;
 
-            if ( File::Spec->file_name_is_absolute($relative_path) || $up_dir_count ) {
+            if ( File::Spec->file_name_is_absolute($value) || $up_dir_count ) {
                 throw_usage_error("$option path must be relative to the lib directory: $value");
             }
 
@@ -60,7 +60,7 @@ sub new {
                 throw_usage_error("$option $value must be a namespace or directory, not a file");
             }
 
-            $pkg = perl_file_to_pkg($relative_path);
+            $pkg = perl_file_to_pkg( join '/', @path_parts );
         } else {
             $pkg
                 = $is_namespace

@@ -294,7 +294,7 @@ subtest "the checked process loads none of perlc's dependencies" => sub {
                 '--fake-missing-cpan'  => 'Not::Installed::Yet',
                 '--env-override-json'  => '{"PERLC_TEST_ENV":"on"}',
                 '--setup-do'           => 'setup.pl',
-                '--setup-eval-cmd'     => q{echo '$ENV{PERLC_TEST_ENV} = "on";'},
+                '--setup-eval-cmd'     => qq{"$^X" print_setup.pl},
                 '--isolated-namespace' => 'QA::',
             ],
         },
@@ -316,8 +316,9 @@ BEGIN { die "JSON::PP is loaded\n" if $INC{'JSON/PP.pm'} }
 BEGIN { die "List::Util is loaded\n" if $INC{'List/Util.pm'} }
 1;
 END_OF_PM
-            'QA/Helper.pm' => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
-            'setup.pl'     => qq{\$ENV{PERLC_TEST_ENV} = "on";\n},
+            'QA/Helper.pm'   => "package QA::Helper;\nuse strict;\nuse warnings;\n1;\n",
+            'setup.pl'       => qq{\$ENV{PERLC_TEST_ENV} = "on";\n},
+            'print_setup.pl' => q{print q{$ENV{PERLC_TEST_ENV} = "on";};},
         }
     );
 

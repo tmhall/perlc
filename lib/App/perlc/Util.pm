@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        args_for_spawn
         cmd_output
         lazy_confess
         lazy_decode_json
@@ -64,6 +65,35 @@ sub throw_usage_error {
     return App::perlc::UsageError->throw($message);
 }
 
+# Command for system LIST or open3, so the program gets each argument as
+# given.  On Windows perl joins them into one command line, which the program
+# splits again by the C runtime's rules, losing quotes and splitting at
+# spaces: each argument quoted for those rules there.  The program is left as
+# is, as perl finds it by that name.
+#
+#     system args_for_spawn( $^X, '-e', $code );
+sub args_for_spawn {
+    my ( $program, @args ) = @_;
+
+    require Config;    # only when called, as Util loads nothing else
+
+    return ( $program, @args ) if $Config::Config{osname} ne 'MSWin32';    ## no critic (ProhibitPackageVars) Config's hash, as loaded by require
+
+    my @quoted_args;
+
+    for my $arg (@args) {
+        # Backslashes before a quote doubled, and the quote escaped
+        my $quoted_arg = $arg =~ s{(\\*)"}{$1$1\\"}gr;
+
+        # Trailing backslashes doubled, so the closing quote stays a quote
+        $quoted_arg =~ s{(\\+)\z}{$1$1};
+
+        push @quoted_args, qq{"$quoted_arg"};
+    }
+
+    return ( $program, @quoted_args );
+}
+
 # STDOUT of shell command cmd, run from working_dir, so a relative script path
 # works from any cwd.  STDERR passes through.  Dies if it fails, message
 # lowercase, for caller to prefix its option.
@@ -75,7 +105,8 @@ sub cmd_output {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
-    require Cwd;    # only when called, as Util loads nothing else
+    require Config;    # only when called, as Util loads nothing else
+    require Cwd;
 
     # Checked, as chdir undef would go to $HOME
     my $cwd = Cwd::getcwd()    #
@@ -84,18 +115,27 @@ sub cmd_output {
     chdir $working_dir
         or die "unable to chdir to $working_dir: $!\n";
 
-    # Always the shell: qx{} skips it for commands without metacharacters
-    my $output = do {
-        open my $fh, '-|', '/bin/sh', '-c', $cmd
-            or die "$cmd could not be run: $!\n";
-        my $fh_output = do { local $/ = undef; <$fh> };
+    # Always the shell: qx{} skips it for commands without metacharacters.  On
+    # Windows, cmd.exe as perl runs it, which passes the command on unquoted.
+    my @shell_cmd = $Config::Config{osname} eq 'MSWin32'    ## no critic (ProhibitPackageVars) Config's hash, as loaded by require
+        ? ( 'cmd.exe', '/x/d/c', $cmd )
+        : ( '/bin/sh', '-c', $cmd );
+
+    my $output;
+    my $is_started  = open my $fh, '-|', @shell_cmd;
+    my $start_error = $!;
+
+    if ($is_started) {
+        $output = do { local $/ = undef; <$fh> };
         close $fh;    ## no critic (RequireCheckedClose) a failed command is reported from $? below
-        $fh_output;
-    };
+    }
+
     my $status = $?;
 
     chdir $cwd
         or die "unable to chdir back to $cwd: $!\n";
+
+    die "$cmd could not be run: $start_error\n" if !$is_started;
 
     if ($status) {
         my $reason = $status & 127 ? "died with signal @{[ $status & 127 ]}" : "exited with status @{[ $status >> 8 ]}";

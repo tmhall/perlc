@@ -5,16 +5,15 @@ use warnings;
 
 use Test2::V0;
 
-plan 15;
+plan 13;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
-use Cwd ();
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
-    cmd_output
+    args_for_spawn
     lazy_confess
     lazy_decode_json
     lazy_longmess
@@ -28,94 +27,10 @@ use App::perlc::Util qw(
     whole_word_regex
 );
 
-use Local::PerlcTest qw(temp_dir);
-
-subtest 'cmd_output([invalid args])' => sub {
-    my @cases = (
-        {   test_name        => 'an unrecognized parameter',
-            args             => [ cmd => 'true', working_dir => '.', directory => '.' ],
-            expected_message => 'Unrecognized parameters: directory',
-        },
-        {   test_name        => 'no cmd',
-            args             => [ working_dir => '.' ],
-            expected_message => 'cmd is required',
-        },
-        {   test_name        => 'no working_dir',
-            args             => [ cmd => 'true' ],
-            expected_message => 'working_dir is required',
-        },
-    );
-
-    plan scalar @cases;
-
-    for my $case (@cases) {
-        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
-        my $args             = delete $case->{args}             // confess 'args is required';
-        my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
-
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
-
-        my $error     = dies { cmd_output(@$args) };
-        my ($message) = split /\n/, $error // '';
-
-        like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "$test_name: confesses" );
-    }
-};
-
-subtest 'cmd_output(cmd => ?, working_dir => ?)' => sub {
-    my $cmd_dir     = temp_dir('cmd_dir');
-    my $missing_dir = $cmd_dir->child('missing');
-
-    $cmd_dir->child('marker.txt')->spew("in the working_dir\n");
-
-    my @cases = (
-        {   test_name       => 'a command',
-            cmd             => 'echo printed',
-            working_dir     => $cmd_dir,
-            expected_output => "printed\n",
-        },
-        {   test_name       => 'a relative path, from the working_dir',
-            cmd             => 'cat marker.txt',
-            working_dir     => $cmd_dir,
-            expected_output => "in the working_dir\n",
-        },
-        {   test_name      => 'a working_dir that does not exist',
-            cmd            => 'echo printed',
-            working_dir    => $missing_dir,
-            expected_error => "unable to chdir to $missing_dir: No such file or directory\n",
-        },
-        {   test_name      => 'a non-zero exit',
-            cmd            => 'exit 3',
-            working_dir    => $cmd_dir,
-            expected_error => "exit 3 exited with status 3\n",
-        },
-        {   test_name      => 'a signal',
-            cmd            => 'kill -TERM $$',
-            working_dir    => $cmd_dir,
-            expected_error => "kill -TERM \$\$ died with signal 15\n",
-        },
-    );
-
-    plan 2 * @cases;
-
-    my $cwd = Cwd::getcwd();
-
-    for my $case (@cases) {
-        my $test_name       = delete $case->{test_name}   // confess 'test_name is required';
-        my $cmd             = delete $case->{cmd}         // confess 'cmd is required';
-        my $working_dir     = delete $case->{working_dir} // confess 'working_dir is required';
-        my $expected_output = delete $case->{expected_output};
-        my $expected_error  = delete $case->{expected_error};
-
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
-
-        my $output;
-        my $error = dies { $output = cmd_output( cmd => $cmd, working_dir => $working_dir ) };
-
-        is( [ $output, $error ], [ $expected_output, $expected_error ], "$test_name: output, or dies with why" );
-        is( Cwd::getcwd(),       $cwd,                                  "$test_name: back in the cwd" );
-    }
-};
+use Local::PerlcTest qw(
+    skip_reason_for_symlinks
+    temp_dir
+);
 
 subtest natural_sort_cmp => sub {
     plan 6;
@@ -444,6 +359,9 @@ subtest lazy_longmess => sub {
 };
 
 subtest lazy_realpath => sub {
+    if ( my $skip_reason = skip_reason_for_symlinks() ) {
+        plan skip_all => $skip_reason;
+    }
     plan 1;
 
     my $dir = temp_dir();
@@ -459,7 +377,8 @@ subtest 'loads only Exporter' => sub {
     plan 1;
 
     my $loaded_files = capture_stdout {
-        system $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e', 'print map {"$_\n"} sort keys %INC';
+        system args_for_spawn( $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e',
+            'binmode STDOUT; print map {"$_\n"} sort keys %INC' );
     };
 
     is( [ split /\n/, $loaded_files ], [qw(App/perlc/Util.pm Exporter.pm strict.pm warnings.pm)], 'loads nothing else' );

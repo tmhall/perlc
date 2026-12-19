@@ -15,6 +15,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 use Local::PerlcTest qw(
     make_lib_dir
     run_perlc
+    skip_reason_for_symlinks
     temp_dir
 );
 
@@ -98,7 +99,9 @@ subtest 'build, from each build hook to the runtime' => sub {
 };
 
 subtest 'build lib_path, from a --lib through a symlink' => sub {
-    plan skip_all => 'symlinks unsupported' if !eval { symlink '', ''; 1 };
+    if ( my $skip_reason = skip_reason_for_symlinks() ) {
+        plan skip_all => $skip_reason;
+    }
     plan 2;
 
     my $linked_lib_dir = temp_dir('link')->child('lib');
