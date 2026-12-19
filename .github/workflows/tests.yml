@@ -1,7 +1,7 @@
 name: tests
 
 # Each push to a pull request tests the oldest and latest Perls on Linux, and
-# the latest on Windows.  The latest on Linux also runs the author tests and
+# 5.42 on Windows.  The latest on Linux also runs the author tests and
 # builds the distribution.  The merge-when-green label adds the Perls in
 # between on Linux, on the same commit, and merge-when-green waits for them.
 
@@ -45,12 +45,12 @@ jobs:
         os: [ubuntu-latest]
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
 
-        # On Windows, the latest, on each push only.  Windows bugs come from
-        # paths and line endings, not the Perl version, and 5.14 on Linux
-        # catches the old Perls.  Windows runs only t: the author tests and
-        # the distribution are the same everywhere.  No macOS: development
-        # happens on a Mac, so the tests run there anyway.
-        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"latest"}]') }}
+        # On Windows, 5.42, on each push only: 5.44 crashes loading perlc's
+        # prerequisites (#469).  5.14 on Linux catches the old Perls.  Windows
+        # runs only t: the author tests and the distribution are the same
+        # everywhere.  No macOS: development happens on a Mac, so the tests
+        # run there anyway.
+        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"5.42"}]') }}
     name: perl ${{ matrix.perl }} on ${{ matrix.os }}
     steps:
       # xt/author/blame_ignore_revs.t looks up commits in the full history
