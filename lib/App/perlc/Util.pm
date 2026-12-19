@@ -9,7 +9,6 @@ BEGIN {
         lazy_confess
         lazy_decode_json
         lazy_longmess
-        lazy_pod2usage
         lazy_realpath
         lib_root_for_module
         natural_sort_cmp
@@ -17,6 +16,7 @@ BEGIN {
         perl_pkg_to_file
         perl_quote
         shell_quote
+        throw_usage_error
         whole_word_regex
     );
 }
@@ -47,18 +47,21 @@ sub lazy_longmess {
     goto &Carp::longmess;
 }
 
-# Validation runs at build, never in compile check, so Pod::Usage never loads there
-sub lazy_pod2usage {
-    require Pod::Usage;
-
-    goto &Pod::Usage::pod2usage;
-}
-
 # Real paths are found at build, never in compile check, so Cwd never loads there
 sub lazy_realpath {
     require Cwd;
 
     goto &Cwd::realpath;
+}
+
+# A mistake of the user's: perlc prints it with the usage.  UsageError loaded
+# only when thrown, so never in checked process.
+sub throw_usage_error {
+    my $message = shift;
+
+    require App::perlc::UsageError;
+
+    return App::perlc::UsageError->throw($message);
 }
 
 # STDOUT of shell command cmd, run from working_dir, so a relative script path

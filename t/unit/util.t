@@ -5,12 +5,9 @@ use warnings;
 
 use Test2::V0;
 
-plan 16;
+plan 15;
 
-use Capture::Tiny qw(
-    capture
-    capture_stdout
-);
+use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
 use Cwd ();
 use FindBin qw($Bin);
@@ -455,34 +452,6 @@ subtest lazy_realpath => sub {
         or confess "Unable to make the symlink: $!";
 
     is( lazy_realpath( $dir->child('link')->stringify ), $dir->child('real')->realpath->stringify, 'resolves a symlink' );
-};
-
-# Exits, so runs in a script of its own, with the POD it prints from
-subtest lazy_pod2usage => sub {
-    plan 3;
-
-    my $script = temp_dir()->child('script.pl');
-    $script->spew(<<'END_OF_SCRIPT');
-use App::perlc::Util qw(lazy_pod2usage);
-lazy_pod2usage( -msg => 'bad option', -verbose => 0 );
-
-__END__
-
-=head1 SYNOPSIS
-
-script.pl [options]
-
-=cut
-END_OF_SCRIPT
-
-    my ( undef, $stderr, $exit ) = capture {
-        system $^X, "-I$Bin/../../lib", $script;
-        $? >> 8;
-    };
-
-    like( $stderr, qr/^bad[ ]option$/mx,           'prints the message' );
-    like( $stderr, qr/script[.]pl[ ]\[options\]/x, "and the script's usage" );
-    is( $exit, 2, 'exits 2' );
 };
 
 # Loads in checked process, so nothing but Exporter and pragmas
