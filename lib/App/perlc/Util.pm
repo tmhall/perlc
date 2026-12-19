@@ -5,6 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        args_for_spawn
         cmd_output
         lazy_confess
         lazy_decode_json
@@ -62,6 +63,35 @@ sub throw_usage_error {
     require App::perlc::UsageError;
 
     return App::perlc::UsageError->throw($message);
+}
+
+# Command for system LIST or open3, so the program gets each argument as
+# given.  On Windows perl joins them into one command line, which the program
+# splits again by the C runtime's rules, losing quotes and splitting at
+# spaces: each argument quoted for those rules there.  The program is left as
+# is, as perl finds it by that name.
+#
+#     system args_for_spawn( $^X, '-e', $code );
+sub args_for_spawn {
+    my ( $program, @args ) = @_;
+
+    require Config;    # only when called, as Util loads nothing else
+
+    return ( $program, @args ) if $Config::Config{osname} ne 'MSWin32';    ## no critic (ProhibitPackageVars) Config's hash, as loaded by require
+
+    my @quoted_args;
+
+    for my $arg (@args) {
+        # Backslashes before a quote doubled, and the quote escaped
+        my $quoted_arg = $arg =~ s{(\\*)"}{$1$1\\"}gr;
+
+        # Trailing backslashes doubled, so the closing quote stays a quote
+        $quoted_arg =~ s{(\\+)\z}{$1$1};
+
+        push @quoted_args, qq{"$quoted_arg"};
+    }
+
+    return ( $program, @quoted_args );
 }
 
 # STDOUT of shell command cmd, run from working_dir, so a relative script path

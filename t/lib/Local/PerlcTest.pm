@@ -28,6 +28,7 @@ use Test::TempDir::Tiny qw(tempdir);    ## no code_audit (temp_dirs) temp_dir wr
 
 use App::perlc;
 use App::perlc::Perlcrc;
+use App::perlc::Util qw(args_for_spawn);
 
 # Shared helpers for tests under t/.  Load with:
 #
@@ -189,7 +190,7 @@ sub run_perlc {
     my @args = @_;
 
     my ( $stdout, $stderr, $status ) = capture {
-        system $^X, $SCRIPT->stringify, @args;
+        system args_for_spawn( $^X, $SCRIPT->stringify, @args );
         $?;
     };
 

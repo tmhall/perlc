@@ -19,6 +19,8 @@ use File::Temp;
 use IPC::Open3 qw(open3);
 use Test::Builder;
 
+use App::perlc::Util qw(args_for_spawn);
+
 my $TEST_BUILDER = Test::Builder->new;
 
 # Dir this module loaded from, given to the perlc run so it loads the App::perlc
@@ -101,7 +103,7 @@ sub _run_perlc {
 
     my @perlc_command = ( $PERL, "-I$INSTALLED_LIB_DIR", $perlc, '--lib-print', @$options );
 
-    my $pid = open3( my $stdin_fh, my $stdout_fh, '>&' . fileno $stderr_fh, @perlc_command );
+    my $pid = open3( my $stdin_fh, my $stdout_fh, '>&' . fileno $stderr_fh, args_for_spawn(@perlc_command) );
 
     close $stdin_fh or confess "Unable to close perlc's STDIN: $!";
 
