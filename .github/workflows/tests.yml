@@ -98,9 +98,20 @@ jobs:
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
       # TEST_REQUIRES; upgrade it first
       - name: Install the prerequisites from Makefile.PL
+        id: install
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .
+
+      # cpanm names its build log on a failure but doesn't show it
+      - name: Show cpanm's build log
+        if: failure() && steps.install.outcome == 'failure'
+        run: |
+          for log in ~/.cpanm/work/*/build.log; do
+              echo "::group::$log"
+              cat "$log"
+              echo "::endgroup::"
+          done
 
       # Failures show their diagnostics; a passing run writes nothing to
       # stderr.  stderr is kept outside the checkout, where distcheck would
