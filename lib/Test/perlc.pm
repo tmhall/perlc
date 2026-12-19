@@ -107,12 +107,16 @@ sub _run_perlc {
 
     close $stdin_fh or confess "Unable to close perlc's STDIN: $!";
 
+    # perl on Windows ends lines with \r\n, which the pipe and the temp file
+    # keep: read back as \n
+    binmode $stdout_fh, ':crlf';
     my $stdout = do { local $/ = undef; <$stdout_fh> };
 
     waitpid $pid, 0;
     my $wait_status = $?;
 
     seek $stderr_fh, 0, 0;
+    binmode $stderr_fh, ':crlf';
     my $stderr = do { local $/ = undef; <$stderr_fh> };
 
     my %perlc_run = (

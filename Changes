@@ -8,6 +8,8 @@ Revision history for App-perlc
         rather than exiting 0 before the check reports (#466).
       - On Windows, Test::perlc passes options with spaces or quotes to perlc
         as given (#466).
+      - On Windows, perlc_ok passes a clean check, and names its test for the
+        lib directory without a trailing carriage return (#466).
     [Internal]
       - CI also tests the latest Strawberry Perl on Windows (#466).
 

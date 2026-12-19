@@ -151,6 +151,12 @@ subtest 'perlc_ok(name => ?)' => sub {
             exit          => 0,
             expected_name => 'perlc_ok /some/lib',
         },
+        {   test_name     => 'not given, with Windows line endings',
+            args          => [],
+            stdout        => "/some/lib\r\n",
+            exit          => 0,
+            expected_name => 'perlc_ok /some/lib',
+        },
         {   test_name     => 'not given, and perlc failed before printing the lib directory',
             args          => [],
             stdout        => '',
@@ -183,6 +189,12 @@ subtest 'perlc_ok(allow_warnings => ?): what perlc printed and how it exited' =>
         {   test_name            => 'exit 0 with only the syntax OK line',
             stdout               => "/some/lib\n",
             stderr               => "perlc_x.pl syntax OK\n",
+            expected_diag        => undef,
+            expected_strict_diag => undef,
+        },
+        {   test_name            => 'exit 0 with only the syntax OK line, with Windows line endings',
+            stdout               => "/some/lib\r\n",
+            stderr               => "perlc_x.pl syntax OK\r\n",
             expected_diag        => undef,
             expected_strict_diag => undef,
         },
@@ -390,7 +402,7 @@ use File::Basename qw(dirname);
 
 my \$dir = dirname(__FILE__);
 
-open my \$argv_fh, '>', "\$dir/argv" or die "\$dir/argv: \$!";
+open my \$argv_fh, '>:raw', "\$dir/argv" or die "\$dir/argv: \$!";
 print {\$argv_fh} map { "\$_\\n" } \@ARGV;
 close \$argv_fh;
 
