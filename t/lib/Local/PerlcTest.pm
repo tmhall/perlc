@@ -14,12 +14,14 @@ BEGIN {
         run_perlc
         run_perlc_in
         skip_reason_for_perlcrc_in_inc
+        skip_reason_for_symlinks
         temp_dir
     );
 }
 
 use Capture::Tiny qw(capture);
 use Carp qw(confess);
+use Config qw(%Config);
 use Exporter qw(import);
 use FindBin qw($Bin);
 use Path::Tiny qw(path);
@@ -239,6 +241,22 @@ sub skip_reason_for_perlcrc_in_inc {
         = @perlcrc_paths
         ? "\@INC holds @{[ join ', ', @perlcrc_paths ]}, which perlc finds or warns about"
         : undef;
+
+    return $skip_reason;
+}
+
+# Reason to skip a test of following symlinks: this perl can't make them, or
+# it's Windows, where realpath doesn't resolve a linked dir (#470).  undef if
+# neither.
+#
+#     if ( my $skip_reason = skip_reason_for_symlinks() ) {
+#         skip_all $skip_reason;
+#     }
+sub skip_reason_for_symlinks {
+    my $skip_reason
+        = !eval { symlink '', ''; 1 }  ? 'symlinks unsupported'
+        : $Config{osname} eq 'MSWin32' ? "realpath doesn't resolve symlinks on Windows (#470)"
+        :                                undef;
 
     return $skip_reason;
 }

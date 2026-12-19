@@ -27,7 +27,10 @@ use App::perlc::Util qw(
     whole_word_regex
 );
 
-use Local::PerlcTest qw(temp_dir);
+use Local::PerlcTest qw(
+    skip_reason_for_symlinks
+    temp_dir
+);
 
 subtest natural_sort_cmp => sub {
     plan 6;
@@ -356,6 +359,9 @@ subtest lazy_longmess => sub {
 };
 
 subtest lazy_realpath => sub {
+    if ( my $skip_reason = skip_reason_for_symlinks() ) {
+        plan skip_all => $skip_reason;
+    }
     plan 1;
 
     my $dir = temp_dir();

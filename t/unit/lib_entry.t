@@ -15,7 +15,10 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibEntry;
 
-use Local::PerlcTest qw(temp_dir);
+use Local::PerlcTest qw(
+    skip_reason_for_symlinks
+    temp_dir
+);
 
 # Each lib dir made from a list of its files
 
@@ -215,7 +218,9 @@ subtest contains_package => sub {
 };
 
 subtest 'symlinks: followed, as perl does, but never round a loop' => sub {
-    plan skip_all => 'symlinks unsupported' if !eval { symlink '', ''; 1 };
+    if ( my $skip_reason = skip_reason_for_symlinks() ) {
+        plan skip_all => $skip_reason;
+    }
 
     # Each lib dir: Foo/Baz.pm, plus any files.  Outside, beside it: real/Bar.pm.
     # Links relative to lib dir.
