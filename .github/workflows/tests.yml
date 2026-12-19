@@ -1,8 +1,9 @@
 name: tests
 
-# Each push to a pull request tests the oldest and latest Perls, and the latest
-# also builds the distribution.  The merge-when-green label adds the Perls in
-# between, on the same commit, and merge-when-green waits for them.
+# Each push to a pull request tests the oldest and latest Perls on Linux, and
+# the latest on Windows.  The latest on Linux also runs the author tests and
+# builds the distribution.  The merge-when-green label adds the Perls in
+# between on Linux, on the same commit, and merge-when-green waits for them.
 
 on:
   pull_request:
@@ -14,34 +15,48 @@ permissions:
 jobs:
   tests:
     if: github.event.action != 'labeled' || github.event.label.name == 'merge-when-green'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
 
     # Billed by wall clock.  Tests mostly wait, so 4 beats 2 vCPUs.  Covers
     # prove and make disttest.
     env:
       HARNESS_OPTIONS: j4
 
+    # The steps are bash scripts, Windows included
+    defaults:
+      run:
+        shell: bash
+
     # A push cancels the tests of the commit before it.  Each leg of a labeled
     # run is in a group of its own, so nothing cancels it: merge-when-green
     # would take a cancelled run on its commit for a failure.  Every group
     # names the leg, or the legs of one run would cancel each other.
     concurrency:
-      group: ${{ github.event.action == 'labeled' && format('tests-{0}-{1}', github.run_id, matrix.perl) || format('tests-pr-{0}-{1}', github.event.pull_request.number, matrix.perl) }}
+      group: ${{ github.event.action == 'labeled' && format('tests-{0}-{1}-{2}', github.run_id, matrix.os, matrix.perl) || format('tests-pr-{0}-{1}-{2}', github.event.pull_request.number, matrix.os, matrix.perl) }}
       cancel-in-progress: true
 
     strategy:
       # Every Perl reports, so one failure doesn't hide another
       fail-fast: false
       matrix:
-        # MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14, and the
-        # latest release, then a spread of the releases in between on the label
+        # On Linux, MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14,
+        # and the latest release, then a spread of the releases in between on
+        # the label
+        os: [ubuntu-latest]
         perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
-    name: perl ${{ matrix.perl }}
+
+        # On Windows, the latest, on each push only.  Windows bugs come from
+        # paths and line endings, not the Perl version, and 5.14 on Linux
+        # catches the old Perls.  Windows runs only t: the author tests and
+        # the distribution are the same everywhere.  No macOS: development
+        # happens on a Mac, so the tests run there anyway.
+        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"latest"}]') }}
+    name: perl ${{ matrix.perl }} on ${{ matrix.os }}
     steps:
       # xt/author/blame_ignore_revs.t looks up commits in the full history
       - uses: actions/checkout@v7
         with:
-          fetch-depth: ${{ matrix.perl == 'latest' && '0' || '1' }}
+          fetch-depth: ${{ matrix.perl == 'latest' && runner.os == 'Linux' && '0' || '1' }}
 
       # A Perl of its own, so nothing is installed or configured as root:
       # cpanm runs Makefile.PL in the checkout, and a MYMETA written by root
@@ -50,16 +65,33 @@ jobs:
         with:
           perl-version: ${{ matrix.perl }}
 
+      # Git's bash on Windows puts Git's own Perl first in the PATH, so perl,
+      # cpanm and prove would run under it.  Each later bash step sources
+      # BASH_ENV, which puts this Perl back in front.
+      - name: Put this Perl ahead of Git's in bash
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $perl_bin = Split-Path (Get-Command perl).Source
+          $bash_env = "$env:RUNNER_TEMP/setup-perl.sh" -replace '\\', '/'
+          $lines = @(
+              "export PATH=`"`$(cygpath -u '$perl_bin'):`$PATH`""
+              'cpanm() { perl -S cpanm "$@"; }'
+              'prove() { perl -S prove "$@"; }'
+          )
+          [IO.File]::WriteAllText($bash_env, ($lines -join "`n") + "`n")
+          "BASH_ENV=$bash_env" >> $env:GITHUB_ENV
+
       # Test::CodeAudit, for the audits in xt/author, at a pinned version, so a
-      # new release can't break CI here unseen.  Only the latest runs xt, so
-      # only the latest installs it.
+      # new release can't break CI here unseen.  Only the latest on Linux runs
+      # xt, so only it installs it.
       - name: Install Test::CodeAudit
-        if: matrix.perl == 'latest'
+        if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: cpanm --notest Test::CodeAudit@0.031
 
       # xt/author/changes.t reads Changes with it
       - name: Install CPAN::Changes
-        if: matrix.perl == 'latest'
+        if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: cpanm --notest CPAN::Changes
 
       # MakeMaker before 6.57 (Perl 5.10 and 5.12) doesn't write the MYMETA
@@ -73,11 +105,12 @@ jobs:
       # Failures show their diagnostics; a passing run writes nothing to
       # stderr.  stderr is kept outside the checkout, where distcheck would
       # list it as not in the MANIFEST.  The author tests in xt/ check what a
-      # user installing perlc doesn't need, so only the latest runs them.
+      # user installing perlc doesn't need, so only the latest on Linux runs
+      # them.
       - name: Run the tests
         env:
-          AUTHOR_TESTING: ${{ matrix.perl == 'latest' && '1' || '' }}
-          TEST_DIRS: ${{ matrix.perl == 'latest' && 't xt' || 't' }}
+          AUTHOR_TESTING: ${{ matrix.perl == 'latest' && runner.os == 'Linux' && '1' || '' }}
+          TEST_DIRS: ${{ matrix.perl == 'latest' && runner.os == 'Linux' && 't xt' || 't' }}
         run: |
           status=0
           prove -lr $TEST_DIRS 2> "$RUNNER_TEMP/stderr.txt" || status=$?
@@ -91,13 +124,13 @@ jobs:
           fi
 
       - name: Write the Makefile
-        if: matrix.perl == 'latest'
+        if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: perl Makefile.PL
 
       # distcheck lists the differences between the MANIFEST and the files in
       # the checkout, but exits 0 even when there are some
       - name: Check the MANIFEST against the tracked files
-        if: matrix.perl == 'latest'
+        if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: |
           make distcheck 2>&1 | tee "$RUNNER_TEMP/distcheck.out"
           if grep -E '^(Not in MANIFEST|No such file):' "$RUNNER_TEMP/distcheck.out"; then
@@ -108,5 +141,5 @@ jobs:
       # Builds the contents of the tarball from the MANIFEST and runs the tests
       # there, so a file the tests need but the MANIFEST leaves out fails
       - name: Run the tests from the contents of the tarball
-        if: matrix.perl == 'latest'
+        if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: make disttest
