@@ -10,6 +10,7 @@ use Test2::V0;
 plan 1;
 
 use Carp qw(confess);
+use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
@@ -19,6 +20,9 @@ use Local::PerlcTest qw(
 );
 
 subtest '--setup-do runs each file before any package is used' => sub {
+    # As perl names it: the absolute path perlc gives it, by the platform's rules
+    my $dies_file = File::Spec->catfile(qw(setup dies.pl));
+
     my @cases = (
         {   test_name => 'a file setting %ENV',
             files     => ['setup/env.pl'],
@@ -35,7 +39,7 @@ subtest '--setup-do runs each file before any package is used' => sub {
         },
         {   test_name      => 'code that dies',
             files          => ['setup/dies.pl'],
-            expected_error => qr/^--setup-do setup\/dies\.pl failed: no setup at \S+setup\/dies\.pl line 1\.$/m,
+            expected_error => qr/^--setup-do setup\/dies\.pl failed: no setup at \S+\Q$dies_file\E line 1\.$/m,
         },
     );
 

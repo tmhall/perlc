@@ -125,7 +125,7 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
         # Either, as Perl 5.44 gives a --setup-do file no frame of its own
         like(
             $result->{stderr},
-            qr{(?:^\Q$expected_error\E| called) at \S*/\Q$expected_using_file\E line \d+}m,
+            qr{(?:^\Q$expected_error\E| called) at \S*\Q$expected_using_file\E line \d+}m,
             "$test_name: reported at, or with a stack trace through, the file using it"
         );
     }
