@@ -3,8 +3,6 @@ package App::perlc::UsageError;
 use strict;
 use warnings;
 
-use Scalar::Util qw(blessed);
-
 use overload
     '""'     => sub { $_[0]->message },
     fallback => 1;
@@ -19,7 +17,7 @@ sub caught {
     my ( $class, $error ) = @_;
 
     my $usage_error
-        = blessed $error && $error->isa($class)
+        = ref $error eq $class
         ? $error
         : undef;
 
