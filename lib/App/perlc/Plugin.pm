@@ -81,9 +81,9 @@ use App::perlc::Util qw(lazy_confess);
 # A bad configuration: perlc prints it with the usage.  Qualified, as an
 # imported throw_usage_error would replace this method.
 sub throw_usage_error {
-    my ( $class, $message ) = @_;
+    shift;    # $self is unneeded.
 
-    return App::perlc::Util::throw_usage_error($message);
+    goto &App::perlc::Util::throw_usage_error;
 }
 
 # ------------------------------------------------------------------------------
