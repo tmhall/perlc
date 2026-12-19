@@ -12,6 +12,9 @@ Revision history for App-perlc
         lib directory without a trailing carriage return (#466).
       - On Windows, --setup-eval-cmd runs its command with cmd.exe, rather
         than failing for want of /bin/sh (#466).
+      - On Windows, options that take a path in the lib directory, such as
+        --test and --ignore, find it, and reject one outside the lib directory
+        (#466).
     [Internal]
       - CI also tests the latest Strawberry Perl on Windows (#466).
 

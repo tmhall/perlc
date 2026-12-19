@@ -13,6 +13,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Util qw(
+    args_for_spawn
     lazy_confess
     lazy_decode_json
     lazy_longmess
@@ -370,7 +371,8 @@ subtest 'loads only Exporter' => sub {
     plan 1;
 
     my $loaded_files = capture_stdout {
-        system $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e', 'print map {"$_\n"} sort keys %INC';
+        system args_for_spawn( $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e',
+            'binmode STDOUT; print map {"$_\n"} sort keys %INC' );
     };
 
     is( [ split /\n/, $loaded_files ], [qw(App/perlc/Util.pm Exporter.pm strict.pm warnings.pm)], 'loads nothing else' );
