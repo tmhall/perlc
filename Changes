@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.053     Not Released
+0.053  2026-12-19 (TRIAL RELEASE)
     [Added]
       - First release: perlc compile checks every module in a repository at
         once, with one perl -wc, from anywhere inside it (#461).
