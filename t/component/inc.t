@@ -256,11 +256,11 @@ subtest 'an unreadable .perlcrc in @INC' => sub {
     isa_ok( $error, ['Path::Tiny::Error'], 'dies with the error reading it' );
 };
 
-# Warnings of perlc config list run in $dir, with @inc in its @INC
+# Warnings of perlc config list run in $dir, with @inc in front of PERL5LIB
 sub stderr_with_inc {
     my ( $dir, @inc ) = @_;
 
-    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
+    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc, $ENV{PERL5LIB} || ();
 
     return run_perlc_in( $dir, qw(config list) )->{stderr};
 }

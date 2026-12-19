@@ -145,11 +145,11 @@ sub message {
     return $message;
 }
 
-# Result of perlc run in $dir, with @inc alone in PERL5LIB
+# Result of perlc run in $dir, with @inc in front of PERL5LIB
 sub run_perlc_with_inc {
     my ( $dir, @inc ) = @_;
 
-    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc;
+    local $ENV{PERL5LIB} = join $Config{path_sep}, @inc, $ENV{PERL5LIB} || ();
 
     return run_perlc_in( $dir, qw(config list) );
 }
