@@ -11,6 +11,7 @@ use App::perlc::Util qw(
     lazy_confess
     perl_file_to_pkg
     perl_pkg_to_file
+    throw_usage_error
 );
 
 # Existing file, dir, package or namespace in lib dir, from just one of:
@@ -51,12 +52,12 @@ sub new {
             my $up_dir_count  = grep { $_ eq '..' } split m{/}, $relative_path;
 
             if ( File::Spec->file_name_is_absolute($relative_path) || $up_dir_count ) {
-                _throw_usage_error("$option path must be relative to the lib directory: $value");
+                throw_usage_error("$option path must be relative to the lib directory: $value");
             }
 
             # Any other path already a dir
             if ( $is_namespace && $value =~ /\.pm\z/ ) {
-                _throw_usage_error("$option $value must be a namespace or directory, not a file");
+                throw_usage_error("$option $value must be a namespace or directory, not a file");
             }
 
             $pkg = perl_file_to_pkg($relative_path);
@@ -91,23 +92,13 @@ sub new {
                 $no_match_message .= "\nFor the namespace, use @{[ $relative_file->pkg ]}:: or $namespace_dir/";
             }
 
-            _throw_usage_error($no_match_message);
+            throw_usage_error($no_match_message);
         }
 
         lazy_confess("pkg @{[ $relative_file->pkg ]} (file @{[ $relative_file->file ]}) does not match anything in $lib_path");
     }
 
     return $relative_file;
-}
-
-# Bad value: perlc prints it with the usage.  UsageError loaded lazily, so
-# never in checked process.
-sub _throw_usage_error {
-    my $message = shift;
-
-    require App::perlc::UsageError;
-
-    return App::perlc::UsageError->throw($message);
 }
 
 sub option {

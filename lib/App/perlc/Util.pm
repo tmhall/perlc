@@ -16,6 +16,7 @@ BEGIN {
         perl_pkg_to_file
         perl_quote
         shell_quote
+        throw_usage_error
         whole_word_regex
     );
 }
@@ -51,6 +52,16 @@ sub lazy_realpath {
     require Cwd;
 
     goto &Cwd::realpath;
+}
+
+# A mistake of the user's: perlc prints it with the usage.  UsageError loaded
+# only when thrown, so never in checked process.
+sub throw_usage_error {
+    my $message = shift;
+
+    require App::perlc::UsageError;
+
+    return App::perlc::UsageError->throw($message);
 }
 
 # STDOUT of shell command cmd, run from working_dir, so a relative script path

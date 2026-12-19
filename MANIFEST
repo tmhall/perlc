@@ -78,3 +78,4 @@ t/unit/lib_entry_namespaces.t
 t/unit/lib_path.t
 t/unit/runtime.t
 t/unit/util.t
+t/unit/util_throw_usage_error.t

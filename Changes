@@ -6,6 +6,10 @@ Revision history for App-perlc
         value, such as a --ignore or --isolated-namespace that matches
         nothing, and perlc prints it with the usage; it no longer exits on
         its own (#452).
+    [Internal]
+      - App::perlc::Util gains throw_usage_error, which loads
+        App::perlc::UsageError only when it throws; RelativeFile and
+        App::perlc::Plugin's throw_usage_error call it (#452).
 
 0.051     2026-12-18
     [Changed]
