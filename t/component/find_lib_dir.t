@@ -17,7 +17,7 @@ use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-plan 5;
+plan 6;
 
 # Finding the lib dir by walking up from cwd, without --lib
 
@@ -178,6 +178,33 @@ subtest 'a .perlcrc above the git root is not reached' => sub {
     $repo->move($inner);
 
     is( search($inner), [ real($inner) ], 'stops at the git root with nothing found' );
+};
+
+# As / under Termux on Android (#475)
+subtest 'a directory above the cwd that perlc cannot read' => sub {
+    my $outer = temp_dir('outer');
+    $outer->child( 'lib', '.perlcrc' )->touchpath;
+
+    my $unreadable = $outer->child('unreadable');
+    my $cwd        = $unreadable->child('cwd')->mkdir;
+
+    $unreadable->chmod(0100);
+
+    if ( opendir my $dh, $unreadable ) {
+        $unreadable->chmod(0700);
+        skip_all 'this user can read a directory without read permission, as root can';
+    }
+
+    plan 1;
+
+    my $found = eval { search($cwd) };
+    my $error = $@;
+
+    $unreadable->chmod(0700);    # For temp_dir to remove, or keep
+
+    die $error if $error;
+
+    is( $found, [ undef, real( $outer->child('lib') ) ], 'walks on past it' );
 };
 
 # So perlc catches it, and only it, to show the usage
