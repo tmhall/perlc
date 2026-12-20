@@ -2,8 +2,6 @@
 
 Compile check a whole Perl repository with a single perl -c.
 
-perlc compile checks every module in a repository at once, with one `perl -wc`.
-
 ## A tool for development
 
 perlc is for a developer in the middle of a change. Run it from anywhere inside
