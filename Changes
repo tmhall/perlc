@@ -6,6 +6,8 @@ Revision history for App-perlc
         (#478).
       - App::perlc::UsageError's documentation is for plugin authors, who
         throw one with throw_usage_error (#479).
+      - perlc's SYNOPSIS gives saved configuration one line, rather than
+        three of its four (#482).
     [Fixed]
       - perlc looks past a directory above the cwd that it can't read, as /
         under Termux on Android, rather than dying (#475).
