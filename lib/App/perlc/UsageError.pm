@@ -36,23 +36,25 @@ __END__
 
 =head1 NAME
 
-App::perlc::UsageError - A mistake of the user's, such as a badly formed .perlcrc
+App::perlc::UsageError - A mistake the user can fix, such as a bad plugin configuration
 
 =head1 SYNOPSIS
 
-    App::perlc::UsageError->throw("$path must be a yaml hash");
+    sub build_add_config {
+        my ( $self, $assignment ) = @_;
 
-    if ( !eval { $perlcrc->load; 1 } ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+        if ( $assignment !~ /\A\w+=/ ) {
+            $self->throw_usage_error("My::Plugin::SetEnv: '$assignment' is not NAME=value");
+        }
 
-        pod2usage( -msg => "$usage_error", -verbose => 0 );
+        return $self->SUPER::build_add_config($assignment);
     }
 
 =head1 DESCRIPTION
 
-perlc throws an App::perlc::UsageError for a mistake the user can fix, and catches only these to show the usage.  Anything else it dies with is a bug, and is rethrown.
+perlc prints a usage error's message with the usage and exits.  It rethrows anything else as a bug.
 
-Its message is bare, with no final newline or period, for the catcher to format.  It stringifies to its message.
+A plugin throws one for a bad configuration with throw_usage_error, from L<App::perlc::Plugin>, which loads this class only when it throws.  The message is bare, with no final newline or period.  The error stringifies to its message.
 
 =head1 METHODS
 
