@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.054';
+our $VERSION = '0.055';
 
 use Carp qw(confess);
 use Data::Dump qw(pp);
@@ -385,7 +385,10 @@ sub search_cwd {
     my ( $cwd_git_root, @cwd_lib_dirs );
 
     while (1) {
-        if ( @cwd_lib_dirs = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } $dir->children ) {
+        # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
+        my @children = eval { $dir->children };
+
+        if ( @cwd_lib_dirs = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } @children ) {
             last;
         }
 

@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.055     Not Released
+    [Fixed]
+      - perlc looks past a directory above the cwd that it can't read, as /
+        under Termux on Android, rather than dying (#475).
+
 0.054  2026-12-19 (TRIAL RELEASE)
     [Fixed]
       - The tests that set PERL5LIB keep the one already set, so they pass
