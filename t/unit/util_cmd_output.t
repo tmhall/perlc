@@ -79,12 +79,16 @@ subtest 'cmd_output(cmd => ?, working_dir => ?)' => sub {
     );
 
     if ( $Config{osname} ne 'MSWin32' ) {
+
+        # perl, not the shell: OpenBSD's sh exits 128 + 15 on TERM (#474)
+        my $signal_cmd = qq{exec "$^X" -e 'kill TERM => \$\$'};
+
         push @cases,
             {
             test_name      => 'a signal',
-            cmd            => 'kill -TERM $$',
+            cmd            => $signal_cmd,
             working_dir    => $cmd_dir,
-            expected_error => "kill -TERM \$\$ died with signal 15\n",
+            expected_error => "$signal_cmd died with signal 15\n",
             };
     }
 
