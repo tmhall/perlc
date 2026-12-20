@@ -54,10 +54,7 @@ perlc - Compile check a whole Perl repository with a single perl -c
 =head1 SYNOPSIS
 
     perlc [options]
-    perlc config add [<name>[=<TOKEN>]] [--description <text>]
-        [options to save]
-    perlc config delete [<name>] [options to delete]
-    perlc config list [<name>]
+    perlc config add|delete|list [<name>] [...]
 
 =head1 DESCRIPTION
 
