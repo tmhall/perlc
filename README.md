@@ -41,7 +41,7 @@ repository or behind a custom option of your own. Among them:
 ## Install
 
 ```bash
-cpanm https://github.com/tmhall/perlc.git
+cpanm App::perlc
 ```
 
 Or from a checkout:
