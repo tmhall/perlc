@@ -35,8 +35,12 @@ subtest 'custom options' => sub {
     my $lib_dir = make_lib_dir( \%files );
 
     my $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore', 'Soap::' );
-    isnt( $result->{exit}, 0, 'a new custom option requires a description' );
-    like( $result->{stderr}, qr/The custom option no-soap is new, so needs a --description\./, 'explains why' );
+    is( $result->{exit}, 2, 'a new custom option requires a description' );
+    like(
+        $result->{stderr},
+        qr/\AThe custom option no-soap is new, so needs a --description\.\n\nUsage:/,
+        'explains why, before the usage'
+    );
 
     $result
         = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip the Soap modules', '--ignore', 'Soap::' );
@@ -120,15 +124,15 @@ subtest 'mistakes in a config subcommand are explained' => sub {
     my @cases = (
         {   test_name        => 'a name given with dashes',
             args             => [qw(config add --no-soap)],
-            expected_message => "Unknown option: no-soap\n",
+            expected_message => "Unknown option: no-soap",
         },
         {   test_name        => 'a name taking a value given with dashes',
             args             => [qw(config add --db=DATABASE)],
-            expected_message => "Unknown option: db\n",
+            expected_message => "Unknown option: db",
         },
         {   test_name        => 'a name after the options',
             args             => [qw(config add --ignore Foo no-soap)],
-            expected_message => "Unknown argument: no-soap\n",
+            expected_message => "Unknown argument: no-soap",
         },
         {   test_name        => 'a --description without a name',
             args             => [qw(config add --description x)],
@@ -170,6 +174,6 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E/, "$test_name: says why" );
+        like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, "$test_name: says why, before the usage" );
     }
 };

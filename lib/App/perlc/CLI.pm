@@ -408,10 +408,7 @@ sub validate_only_savable {
     } $self->specified_options;
 
     if (@unsavable) {
-        pod2usage(
-            -msg     => join( ', ', map { '--' . $_->option_name } @unsavable ) . ' cannot be saved',
-            -verbose => 0,
-        );
+        App::perlc::UsageError->throw( join( ', ', map { '--' . $_->option_name } @unsavable ) . ' cannot be saved' );
     }
 
     return;
@@ -476,7 +473,7 @@ sub remove_cli {
                 :                                    $present;
 
             if ( !any { $_ eq $remove } @values ) {
-                pod2usage( -msg => $self->_format_option( $cli_field, $remove ) . ' is not saved', -verbose => 0 );
+                App::perlc::UsageError->throw( $self->_format_option( $cli_field, $remove ) . ' is not saved' );
             }
 
             # Only a list keeps values: a scalar's one value was removed

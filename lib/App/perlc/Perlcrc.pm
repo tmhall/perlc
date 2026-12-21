@@ -6,7 +6,6 @@ use warnings;
 use CPAN::Meta::YAML ();
 use List::Util qw(any);
 use Moose;
-use Pod::Usage qw(pod2usage);
 
 # Circular: App::perlc also uses this package; only needed at runtime
 use App::perlc ();
@@ -327,7 +326,7 @@ sub validate_config_command {
 
     if ( defined $action ) {
         if ( !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
-            pod2usage( -msg => "Unknown config action: $action.  It may be add, delete or list.", -verbose => 0 );
+            App::perlc::UsageError->throw("Unknown config action: $action.  It may be add, delete or list.");
         }
 
         if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
@@ -337,7 +336,7 @@ sub validate_config_command {
 
     # Given even without perlc config
     if ( defined $cli->description && !( $cli->is_config_action('add') && defined $name ) ) {
-        pod2usage( -msg => '--description is only for perlc config add <name>.', -verbose => 0 );
+        App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
     }
 
     if ( defined $name && !$self->custom_options->is_saved($name) ) {
@@ -360,15 +359,15 @@ sub _validate_new_custom_option {
     my $name = $cli->custom_option_name;
 
     if ( !$cli->is_config_action('add') ) {
-        pod2usage( -msg => "The custom option $name is not saved.", -verbose => 0 );
+        App::perlc::UsageError->throw("The custom option $name is not saved.");
     }
 
     if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
-        pod2usage( -msg => "The custom option $name $error.", -verbose => 0 );
+        App::perlc::UsageError->throw("The custom option $name $error.");
     }
 
     if ( !defined $cli->description ) {
-        pod2usage( -msg => "The custom option $name is new, so needs a --description.", -verbose => 0 );
+        App::perlc::UsageError->throw("The custom option $name is new, so needs a --description.");
     }
 
     return;
@@ -385,7 +384,7 @@ sub _validate_option_value_token {
     my $value_token = $cli->custom_option_value_token // return;
 
     if ( my $error = App::perlc::Perlcrc::CustomOption->value_token_error($value_token) ) {
-        pod2usage( -msg => "In $name=$value_token, the value token $error.", -verbose => 0 );
+        App::perlc::UsageError->throw("In $name=$value_token, the value token $error.");
     }
 
     # Defaults as saved once added
@@ -395,10 +394,8 @@ sub _validate_option_value_token {
         my $custom_option = $self->custom_options->get($name);
 
         if ( ( my $saved_flag = $custom_option->flag ) ne "$name=$value_token" ) {
-            pod2usage(
-                -msg     => "The custom option $name is saved as --$saved_flag.  To change that, delete it and add it again.",
-                -verbose => 0,
-            );
+            App::perlc::UsageError->throw(
+                "The custom option $name is saved as --$saved_flag.  To change that, delete it and add it again.");
         }
 
         $default_cli_after_add->merge_cli( $custom_option->default_cli );
@@ -408,7 +405,7 @@ sub _validate_option_value_token {
 
     # Before plugins check a mistyped token as a literal value
     if ( !$default_cli_after_add->holds_word($value_token) ) {
-        pod2usage( -msg => "No option saved behind --$name=$value_token uses $value_token.", -verbose => 0 );
+        App::perlc::UsageError->throw("No option saved behind --$name=$value_token uses $value_token.");
     }
 
     return;
@@ -432,11 +429,8 @@ sub process_config_list_and_delete {
         # No options to delete: only the whole custom option can go
         if ( !$cli->specified_savable_options ) {
             if ( !defined $name ) {
-                pod2usage(
-                    -msg => 'perlc config delete needs a custom option name, or at least one of: '
-                        . join( ', ', map { '--' . $_->option_name } $cli->meta->savable_options ),
-                    -verbose => 0,
-                );
+                App::perlc::UsageError->throw( 'perlc config delete needs a custom option name, or at least one of: '
+                        . join( ', ', map { '--' . $_->option_name } $cli->meta->savable_options ) );
             }
 
             $self->custom_options->remove($name);
