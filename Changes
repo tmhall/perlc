@@ -9,6 +9,9 @@ Revision history for App-perlc
         config add, on a line of its own (#499).
       - perlc reads and writes the .perlcrc with YAML::Tiny 1.57, rather
         than CPAN::Meta::YAML, which is for CPAN metadata only (#510).
+      - perlc needs Perl 5.10 or later, rather than 5.14, and CI tests it
+        on 5.10 and 5.12. The README gives the two of Moose's prerequisites
+        to install first on 5.10 (#507).
     [Fixed]
       - The tests pass on Perl 5.14 and 5.16 when run from the
         distribution, as by a CPAN client, rather than only from a checkout

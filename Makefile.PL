@@ -1,7 +1,7 @@
 use strict;
 use warnings;
 
-use 5.014;
+use 5.010;
 
 use ExtUtils::MakeMaker;
 
@@ -32,7 +32,7 @@ WriteMakefile(
     ABSTRACT_FROM    => 'lib/App/perlc.pm',
     AUTHOR           => 'Miller Hall <tmhall@cpan.org>',
     LICENSE          => 'perl_5',
-    MIN_PERL_VERSION => '5.014',
+    MIN_PERL_VERSION => '5.010',
     EXE_FILES        => ['bin/perlc'],
 
     CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
