@@ -189,7 +189,7 @@ One string for each --plugin is all the configuration a plugin gets.  A plugin n
 
 Each hook is a method a plugin may implement.  Plugins are called in the order they were added: perlc's own plugins by option name, then each --plugin in the order given.  on_build_sort is the exception; see below.
 
-The hooks are given L<App::perlc::RelativeFile> objects, each for a package or a namespace in the lib directory.
+The hooks are given L<App::perlc::RelativeFile> objects, each for a package or a namespace in the lib directory.  perlc builds them; plugins only read them.
 
 =head2 Build hooks
 
