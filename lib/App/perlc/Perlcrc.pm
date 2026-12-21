@@ -311,7 +311,8 @@ sub format_option {
     my $custom_option = $self->custom_options->get($name);
 
     my $output = sprintf "--%s  # %s\n", $custom_option->flag, $custom_option->description;
-    $output .= $custom_option->default_cli->format_savable =~ s/^(?=.)/    /mgr;
+    ( my $indented_default = $custom_option->default_cli->format_savable ) =~ s/^(?=.)/    /mg;
+    $output .= $indented_default;
 
     return $output;
 }

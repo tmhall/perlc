@@ -295,7 +295,13 @@ sub reset_singletons {
 
 # Packages loaded so far, from %INC
 sub loaded_classes {
-    my @loaded_classes = map { s{/}{::}gr =~ s{\.pm\z}{}r } grep {/\.pm\z/} keys %INC;
+    my @loaded_classes = grep {/\.pm\z/} keys %INC;
+
+    # File names to package names
+    for my $loaded_class (@loaded_classes) {
+        $loaded_class =~ s{/}{::}g;
+        $loaded_class =~ s{\.pm\z}{};
+    }
 
     return @loaded_classes;
 }
