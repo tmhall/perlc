@@ -7,6 +7,8 @@ Revision history for App-perlc
       - The notice for a lib directory found from git's modules names it
         within the repository, and gives the command to save it, perlc
         config add, on a line of its own (#499).
+      - perlc requires CPAN::Meta::YAML 0.004. Perl 5.14's own 0.003 can't
+        read back the .perlcrc perlc writes (#506).
     [Fixed]
       - The tests pass on Perl 5.14 and 5.16 when run from the
         distribution, as by a CPAN client, rather than only from a checkout
