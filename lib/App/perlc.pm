@@ -630,7 +630,10 @@ sub open_script {
 sub perlc_lib_dir {
     my $self = shift;
 
-    return path(__FILE__)->parent( scalar( split /::/, __PACKAGE__ ) )->realpath->stringify;
+    my @package_name_parts = split /::/, __PACKAGE__;
+    my $perlc_lib_dir      = path(__FILE__)->parent( scalar @package_name_parts )->realpath->stringify;
+
+    return $perlc_lib_dir;
 }
 
 # Lib dir packages to compile check, as RelativeFiles: set up for, filtered,
