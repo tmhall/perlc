@@ -405,8 +405,7 @@ sub custom_option_name {
 sub custom_option_value_token {
     my $self = shift;
 
-    my $name_and_value_token = $self->custom_option;
-    return if !defined $name_and_value_token;
+    my $name_and_value_token = $self->custom_option or return;
     my ( undef, $custom_option_value_token ) = split /=/, $name_and_value_token, 2;
 
     return $custom_option_value_token;
