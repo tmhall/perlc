@@ -209,7 +209,13 @@ sub load {
 
     my $namespaces = $hash->{namespaces} // [];
 
-    if ( ref $namespaces ne 'ARRAY' || any { ref || !defined || !/\A\w+(?:::\w+)*\z/x } @$namespaces ) {
+    # grep, not List::Util's any: $_ seemed lost here on Perl 5.14 (#484)
+    my @malformed_namespaces
+        = ref $namespaces eq 'ARRAY'
+        ? grep { ref || !defined || !/\A\w+(?:::\w+)*\z/x } @$namespaces
+        : ();
+
+    if ( ref $namespaces ne 'ARRAY' || @malformed_namespaces ) {
         App::perlc::UsageError->throw("$path must have namespaces as a list of package names");
     }
 
