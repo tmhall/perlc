@@ -58,7 +58,10 @@ subtest 'a custom option that takes a value' => sub {
     $result = run_perlc( qw(config add skip=PACKAGE), '--lib', $lib_dir, '--ignore', 'PACKAGE' );
     is( $result->{exit}, 2, 'its value token is set only when created' );
     my $expected_message = 'The custom option skip is saved as --skip=NAMESPACE.  To change that, delete it and add it again.';
-    like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, 'says how to change it, before the usage' );
+    is( $result->{stderr},
+        "$expected_message\n\nRun perlc config --help for usage.\n",
+        'says how to change it, then where the usage is'
+      );
 
     $result = run_perlc( qw(config add skip=NAMESPACE), '--lib', $lib_dir, '--ignore', 'NAMESPACE' );
     is( $result->{stdout},
@@ -152,7 +155,10 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, "$test_name: says why, before the usage" );
+        is( $result->{stderr},
+            "$expected_message\n\nRun perlc config --help for usage.\n",
+            "$test_name: says why, then where the usage is"
+          );
     }
 };
 

@@ -55,8 +55,8 @@ sub lazy_realpath {
     goto &Cwd::realpath;
 }
 
-# A mistake of the user's: perlc prints it with the usage.  UsageError loaded
-# only when thrown, so never in checked process.
+# A mistake of the user's: perlc prints it, pointing to --help.  UsageError
+# loaded only when thrown, so never in checked process.
 sub throw_usage_error {
     my $message = shift;
 

@@ -78,7 +78,7 @@ use App::perlc::Util qw(lazy_confess);
     }
 }
 
-# A bad configuration: perlc prints it with the usage.  Qualified, as an
+# A bad configuration: perlc prints it, pointing to --help.  Qualified, as an
 # imported throw_usage_error would replace this method.
 sub throw_usage_error {
     shift;    # $self is unneeded.
@@ -289,7 +289,7 @@ Called with the string after "=" for each --plugin naming this class.  The defau
 
 =item throw_usage_error( $message )
 
-Dies with $message, which perlc prints with the usage.  Call it for a bad configuration, as in the L</SYNOPSIS>.
+Dies with $message, which perlc prints, pointing to --help.  Call it for a bad configuration, as in the L</SYNOPSIS>.
 
 =item config
 

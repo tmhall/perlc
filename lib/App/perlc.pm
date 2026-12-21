@@ -13,7 +13,6 @@ use List::Util qw(
 );
 use MooseX::Singleton;
 use Path::Tiny qw(path);
-use Pod::Usage qw(pod2usage);
 
 use App::perlc::CLI;
 use App::perlc::Git;
@@ -121,11 +120,19 @@ sub build_script {
 
     $self->purge_old_generated_perlc_scripts;
 
-    # A mistake in the options or .perlcrc, a usage error
+    # A mistake in the options or .perlcrc, a usage error: says why, and where
+    # the usage is
     if ( !eval { $self->process_configuration; 1 } ) {
         my $usage_error = App::perlc::UsageError->caught($@) // die $@;
 
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+        ( my $script = $0 ) =~ s{.*/}{};
+
+        # perlc config's own help, once the first parse has said it is config
+        my $is_config    = $self->cli_initial && defined $self->cli_initial->config_action;
+        my $help_command = $is_config ? "$script config --help" : "$script --help";
+
+        print STDERR "$usage_error\n\nRun $help_command for usage.\n";
+        exit 2;
     }
 
     # First line of STDOUT, before any plugin's output, for Test::perlc (#234) to read
@@ -264,6 +271,7 @@ sub process_configuration {
     $perlcrc->process_config_list_and_delete;
 
     $self->merge_cli_final;
+    $self->validate_script_id;
 
     # Lib dir in @INC, so custom plugins load
     lib->import( $self->lib_path->stringify );
@@ -540,18 +548,24 @@ sub process_plugin {
     return $plugin;
 }
 
+# Dies with the usage error when --script-id is not one plain filename component
+sub validate_script_id {
+    my $self = shift;
+
+    my $script_id = $self->cli_final->script_id;
+
+    # Part of a filename in shared tempdir
+    if ( defined $script_id && $script_id !~ /\A[\w.-]+\z/ ) {
+        App::perlc::UsageError->throw("--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots.");
+    }
+
+    return;
+}
+
 sub determine_script_id {
     my $self = shift;
 
     if ( defined( my $script_id = $self->cli_final->script_id ) ) {
-        # Part of a filename in shared tempdir: one plain component
-        if ( $script_id !~ /\A[\w.-]+\z/ ) {
-            pod2usage(
-                -msg     => "--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots.",
-                -verbose => 0,
-            );
-        }
-
         return $script_id;
     }
 

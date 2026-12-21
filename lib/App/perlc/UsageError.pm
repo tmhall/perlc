@@ -52,7 +52,7 @@ App::perlc::UsageError - A mistake the user can fix, such as a bad plugin config
 
 =head1 DESCRIPTION
 
-perlc prints a usage error's message with the usage and exits.  It rethrows anything else as a bug.
+perlc prints a usage error's message, points to --help and exits.  It rethrows anything else as a bug.
 
 A plugin throws one for a bad configuration with throw_usage_error, from L<App::perlc::Plugin>, which loads this class only when it throws.  The message is bare, with no final newline or period.  The error stringifies to its message.
 
