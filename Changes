@@ -10,6 +10,9 @@ Revision history for App-perlc
         three of its four (#482).
       - A mistake in perlc config is separated from the usage by a blank
         line, as other usage errors are (#453).
+      - App::perlc::RelativeFile's documentation says its listed methods
+        are all plugins can rely on, and App::perlc::Plugin's that perlc
+        builds the objects its hooks are given (#416).
     [Fixed]
       - perlc looks past a directory above the cwd that it can't read, as /
         under Termux on Android, rather than dying (#475).

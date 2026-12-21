@@ -237,7 +237,7 @@ A package is a ".pm" file, such as Foo::Bar for Foo/Bar.pm.  A namespace is a di
 
 =head1 METHODS
 
-These methods describe the package or namespace, and none changes it.
+Plugins can rely on these methods, and only these.
 
 =over 4
 
