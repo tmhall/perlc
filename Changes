@@ -4,6 +4,9 @@ Revision history for App-perlc
     [Changed]
       - The README installs perlc from CPAN, with cpanm App::perlc
         (#410).
+      - The notice for a lib directory found from git's modules names it
+        within the repository, and gives the command to save it, perlc
+        config add, on a line of its own (#499).
     [Fixed]
       - The tests pass on Perl 5.14 and 5.16 when run from the
         distribution, as by a CPAN client, rather than only from a checkout

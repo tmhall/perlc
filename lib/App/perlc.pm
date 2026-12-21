@@ -335,7 +335,7 @@ sub find_lib_dir {
 
         # One notice for both; paths lined up so where clones differ stands out
         my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
-        my $to_save    = $is_unsaved ? "Run perlc config add --lib $lib_path to save it.\n" : '';
+        my $to_save    = $is_unsaved ? "To save it, run:\n    perlc config add\n"           : '';
 
         if (@copies) {
             my $inc_copies = join "\n           ", @copies;
@@ -346,7 +346,13 @@ sub find_lib_dir {
                 . "A module missing from the cwd's copy may load from the one in \@INC.\n"
                 . "$to_save\n";
         } elsif ($is_unsaved) {
-            warn "Using the lib directory $lib_path, found from $found_from.\n$to_save\n";
+            # Relative, as the repository's path follows; the root itself in full
+            my $lib_dir_in_repo
+                = $lib_path eq $cwd_git_root
+                ? $lib_path
+                : $lib_path->relative($cwd_git_root);
+
+            warn "Using the lib directory $lib_dir_in_repo, found from $found_from.\n$to_save\n";
         }
 
         $self->lib_path($lib_path);

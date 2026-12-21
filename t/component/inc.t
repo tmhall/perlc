@@ -207,7 +207,7 @@ subtest 'the note that @INC holds a copy, for a lib directory found from git' =>
             found_from => "the modules in the git repository at $repo",
             lib        => $lib,
             copies     => [$copy],
-            to_save    => "Run perlc config add --lib $lib to save it.\n",
+            to_save    => "To save it, run:\n    perlc config add\n",
         ),
         'one notice, saying how it was found and how to save it'
       );
