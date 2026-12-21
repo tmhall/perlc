@@ -48,8 +48,8 @@ subtest 'defaults' => sub {
     is( $result->{stdout}, "--ignore Legacy::\n", 'only the given value is deleted' );
 
     $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Soap::' );
-    isnt( $result->{exit}, 0, 'deleting a value that is not saved is an error' );
-    like( $result->{stderr}, qr/--ignore Soap:: is not saved/, 'explains why' );
+    is( $result->{exit}, 2, 'deleting a value that is not saved is a usage error' );
+    like( $result->{stderr}, qr/\A--ignore Soap:: is not saved\n\nUsage:/, 'explains why, before the usage' );
 
     $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Legacy::' );
     is( $result->{exit}, 0, 'deleting the last value exits 0' ) or diag $result->{stderr};
@@ -83,15 +83,15 @@ subtest 'unsavable options are rejected' => sub {
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Foo', '--verbose' );
 
-    isnt( $result->{exit}, 0, 'config add: non-zero exit' );
-    like( $result->{stderr}, qr/--verbose cannot be saved/, 'config add: explains why' );
+    is( $result->{exit}, 2, 'config add: usage exit' );
+    like( $result->{stderr}, qr/\A--verbose cannot be saved\n\nUsage:/, 'config add: explains why, before the usage' );
 
     $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip Soap', '--ignore', 'Soap::' );
     is( $result->{exit}, 0, 'a custom option is saved' );
 
     $result = run_perlc( qw(config delete no-soap), '--lib', $lib_dir, '--verbose' );
-    isnt( $result->{exit}, 0, 'config delete <name>: non-zero exit' );
-    like( $result->{stderr}, qr/--verbose cannot be saved/, 'config delete <name>: explains why' );
+    is( $result->{exit}, 2, 'config delete <name>: usage exit' );
+    like( $result->{stderr}, qr/\A--verbose cannot be saved\n\nUsage:/, 'config delete <name>: explains why, before the usage' );
 
     $result = run_perlc( qw(config list no-soap), '--lib', $lib_dir );
     is( $result->{stdout}, "--no-soap  # Skip Soap\n    --ignore Soap::\n", 'the custom option is kept' );
@@ -115,11 +115,13 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         },
         {   test_name        => 'deleting nothing',
             args             => [qw(config delete)],
-            expected_message => 'perlc config delete needs a custom option name, or at least one of: --env-override-json, ',
+            expected_message => 'perlc config delete needs a custom option name, or at least one of: '
+                . '--env-override-json, --fake-missing-cpan, --ignore, --isolated-namespace, --isolated-namespace-require, '
+                . '--lib-print, --plugin, --script-id, --setup-do, --setup-eval-cmd',
         },
         {   test_name        => 'the subcommand after an option',
             args             => [qw(--verbose config add)],
-            expected_message => "The config subcommand comes first: perlc config ...\n",
+            expected_message => "The config subcommand comes first: perlc config ...",
         },
     );
 
@@ -137,7 +139,7 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E/, "$test_name: says why" );
+        like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, "$test_name: says why, before the usage" );
     }
 };
 
