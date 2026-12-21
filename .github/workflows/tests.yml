@@ -1,21 +1,19 @@
 name: tests
 
-# Each push to a pull request tests the oldest and latest Perls on Linux, and
-# the latest Strawberry Perl on Windows.  The latest on Linux also runs the
-# author tests and builds the distribution.  The merge-when-green label adds
-# the Perls in between on Linux, on the same commit, and merge-when-green
-# waits for them.
+# Each push to a pull request tests a spread of Perls on Linux, from the
+# oldest to the latest, and the latest Strawberry Perl on Windows.  The latest
+# on Linux also runs the author tests and builds the distribution.  all-tests
+# sums up the legs for the ruleset on main.
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
   tests:
-    if: github.event.action != 'labeled' || github.event.label.name == 'merge-when-green'
     runs-on: ${{ matrix.os }}
 
     # Billed by wall clock.  Tests mostly wait, so 4 beats 2 vCPUs.  Covers
@@ -28,12 +26,10 @@ jobs:
       run:
         shell: bash
 
-    # A push cancels the tests of the commit before it.  Each leg of a labeled
-    # run is in a group of its own, so nothing cancels it: merge-when-green
-    # would take a cancelled run on its commit for a failure.  Every group
-    # names the leg, or the legs of one run would cancel each other.
+    # A push cancels the tests of the commit before it.  Every group names the
+    # leg, or the legs of one run would cancel each other.
     concurrency:
-      group: ${{ github.event.action == 'labeled' && format('tests-{0}-{1}-{2}', github.run_id, matrix.os, matrix.perl) || format('tests-pr-{0}-{1}-{2}', github.event.pull_request.number, matrix.os, matrix.perl) }}
+      group: tests-pr-${{ github.event.pull_request.number }}-${{ matrix.os }}-${{ matrix.perl }}
       cancel-in-progress: true
 
     strategy:
@@ -41,17 +37,18 @@ jobs:
       fail-fast: false
       matrix:
         # On Linux, MIN_PERL_VERSION in Makefile.PL, which s///r sets at 5.14,
-        # and the latest release, then a spread of the releases in between on
-        # the label
+        # a spread of the releases in between, and the latest release
         os: [ubuntu-latest]
-        perl: ${{ fromJSON(github.event.action == 'labeled' && '["5.16", "5.20", "5.26", "5.32", "5.38"]' || '["5.14", "latest"]') }}
+        perl: ["5.14", "5.16", "5.20", "5.26", "5.32", "5.38", "latest"]
 
-        # On Windows, the latest, on each push only.  Windows bugs come from
-        # paths and line endings, not the Perl version, and 5.14 on Linux
-        # catches the old Perls.  Windows runs only t: the author tests and
-        # the distribution are the same everywhere.  No macOS: development
-        # happens on a Mac, so the tests run there anyway.
-        include: ${{ fromJSON(github.event.action == 'labeled' && '[]' || '[{"os":"windows-latest","perl":"latest"}]') }}
+        # On Windows, the latest only.  Windows bugs come from paths and line
+        # endings, not the Perl version, and Linux catches the old Perls.
+        # Windows runs only t: the author tests and the distribution are the
+        # same everywhere.  No macOS: development happens on a Mac, so the
+        # tests run there anyway.
+        include:
+          - os: windows-latest
+            perl: latest
     name: perl ${{ matrix.perl }} on ${{ matrix.os }}
     steps:
       # xt/author/blame_ignore_revs.t looks up commits in the full history
@@ -159,3 +156,20 @@ jobs:
       - name: Run the tests from the contents of the tarball
         if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: make disttest
+
+  # The ruleset on main requires this one check, rather than a check per leg.
+  # !cancelled() runs it, and fails it, when a leg fails; skipped, it would
+  # count as a pass.
+  all-tests:
+    needs: tests
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every leg passed
+        env:
+          RESULT: ${{ needs.tests.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+              echo "::error::the tests did not all pass: $RESULT"
+              exit 1
+          fi
