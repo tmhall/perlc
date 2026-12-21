@@ -152,8 +152,8 @@ sub natural_sort_cmp {
     my ( $padded_string_a, $padded_string_b ) = ( $string_a, $string_b );
 
     # Zero-pad digit runs to 8, so numbers sort by value
-    for my $padded_string ( $padded_string_a, $padded_string_b ) {
-        $padded_string =~ s{(?<!\d)(?=(\d+))}{ '0' x (8 - length $1) }eg;
+    for ( $padded_string_a, $padded_string_b ) {
+        s{(?<!\d)(?=(\d+))}{ '0' x (8 - length $1) }eg;
     }
 
     return $padded_string_a cmp $padded_string_b;

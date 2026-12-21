@@ -349,8 +349,8 @@ subtest 'perlc_ok: the real perlc' => sub {
         # Namespaces saved, so perlc writes no notice to STDERR
         my @namespaces = sort keys %$files;
 
-        for my $namespace (@namespaces) {
-            $namespace =~ s/\.pm\z//;
+        for (@namespaces) {
+            s/\.pm\z//;
         }
 
         my $saved_namespaces = join '', map {"  - $_\n"} @namespaces;

@@ -133,8 +133,8 @@ sub module_name_pattern {
 
     my @name_patterns = map {quotemeta} @module_names;
 
-    for my $name_pattern (@name_patterns) {
-        $name_pattern =~ s{\\\*}{\\w+}gx;
+    for (@name_patterns) {
+        s{\\\*}{\\w+}gx;
     }
 
     my $alternatives = join '|', @name_patterns;

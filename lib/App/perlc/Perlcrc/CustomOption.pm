@@ -124,17 +124,10 @@ sub default_cli_for_value {
     for my $name ( keys %$default_hash ) {
         my $default = $default_hash->{$name};
 
-        if ( ref $default eq 'ARRAY' ) {
-            my @filled_in_values = @$default;
+        $filled_in{$name} = ref $default eq 'ARRAY' ? [@$default] : $default;
 
-            for my $filled_in_value (@filled_in_values) {
-                $filled_in_value =~ s/$value_token_regex/$value/g;
-            }
-
-            $filled_in{$name} = \@filled_in_values;
-
-        } else {
-            ( $filled_in{$name} = $default ) =~ s/$value_token_regex/$value/g;
+        for ( ref $default eq 'ARRAY' ? @{ $filled_in{$name} } : $filled_in{$name} ) {
+            s/$value_token_regex/$value/g;
         }
     }
 
