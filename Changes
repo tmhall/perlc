@@ -16,6 +16,7 @@ Revision history for App-perlc
     [Internal]
       - CI runs make disttest on Perl 5.14 and 5.16 as well as the latest
         (#497).
+      - perlc no longer uses s///r, a step towards Perl 5.10 (#505).
 
 0.055  2026-12-21
     [Changed]

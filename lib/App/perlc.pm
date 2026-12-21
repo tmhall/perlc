@@ -159,8 +159,8 @@ sub build_script {
     my @runtime_hooks  = grep { $is_listed_hook{$_} } App::perlc::Runtime::RUNTIME_HOOKS();
 
     # Lined up beneath hooks => and plugins =>
-    my $runtime_hooks_dump   = pp( \@runtime_hooks )   =~ s/\n/\n        /gr;
-    my $runtime_plugins_dump = pp( \@runtime_plugins ) =~ s/\n/\n        /gr;
+    ( my $runtime_hooks_dump   = pp( \@runtime_hooks ) )   =~ s/\n/\n        /g;
+    ( my $runtime_plugins_dump = pp( \@runtime_plugins ) ) =~ s/\n/\n        /g;
 
     my $fh = $self->open_script;
 
@@ -535,7 +535,8 @@ sub process_plugin {
         my $file = perl_pkg_to_file($module);
 
         if ( !eval { require $file; 1 } ) {
-            my $indented_error = $@ =~ s/\n\z//r =~ s/^/    /gmr;
+            ( my $indented_error = $@ ) =~ s/\n\z//;
+            $indented_error =~ s/^/    /gm;
 
             App::perlc::UsageError->throw("Could not load --plugin $module:\n$indented_error");
         }
