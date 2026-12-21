@@ -97,15 +97,16 @@ my @cases = (
 );
 
 # Older Perls, such as 5.14, load parts of themselves from @INC on first use (as
-# utf8_heavy.pl for slurp_utf8).  Run once with the real @INC, as each case
-# replaces it.  Its warnings, about this machine's @INC, dropped.
+# utf8_heavy.pl for a regex on what slurp_utf8 read).  Load a .perlcrc once with
+# the real @INC, as each case replaces it.  Not as a cwd lib dir: its .perlcrc
+# is never read.  Its warnings, about this machine's @INC, dropped.
 {
     local $SIG{__WARN__} = sub { };
 
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
-    new_perlc(undef)->get_inc_lib_dirs( cwd_lib_dirs => [$dir] );
+    new_perlc(undef)->get_inc_lib_dirs;
 }
 
 subtest 'lib directories found from @INC' => sub {
