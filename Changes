@@ -15,6 +15,9 @@ Revision history for App-perlc
         signal rather than dying by it (#474).
       - On Perl 5.14, perlc no longer rejects a well-formed .perlcrc as
         having malformed namespaces (#484).
+    [Internal]
+      - build_script catches usage errors from process_configuration in one
+        place, rather than three (#486).
 
 0.054  2026-12-19 (TRIAL RELEASE)
     [Fixed]
