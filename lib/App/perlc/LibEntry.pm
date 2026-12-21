@@ -196,7 +196,7 @@ sub all_packages {
 sub namespaces {
     my ( $self, %args ) = @_;
 
-    my $as_finely_as = delete $args{as_finely_as} // [];
+    my $as_finely_as = delete $args{as_finely_as} || [];
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
@@ -252,7 +252,7 @@ sub namespaces {
 sub lib_dirs_sharing_namespaces {
     my ( $self, %args ) = @_;
 
-    my $among = delete $args{among} // confess 'among is required';
+    my $among = delete $args{among} or confess 'among is required';
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 

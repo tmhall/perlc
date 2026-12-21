@@ -36,6 +36,8 @@ Revision history for App-perlc
         (#497).
       - tools/critic-check passes on Perl 5.42 and later, where all is a
         builtin (#511).
+      - lib and bin no longer use the defined-or operator, a step towards
+        Perl 5.8 (#516).
 
 0.055  2026-12-21
     [Changed]

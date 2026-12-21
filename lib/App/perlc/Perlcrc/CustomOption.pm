@@ -203,7 +203,7 @@ sub FROM_HASH {
         name        => $name,
         description => $description,
         value_token => $value_token,
-        default_cli => App::perlc::CLI->FROM_HASH( $hash->{default_cli} // {}, $path, "$field_with_name default_cli" ),
+        default_cli => App::perlc::CLI->FROM_HASH( $hash->{default_cli} || {}, $path, "$field_with_name default_cli" ),
     );
 }
 

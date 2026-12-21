@@ -56,7 +56,7 @@ sub sorted {
 sub get {
     my ( $self, $name ) = @_;
 
-    my $custom_option = ( first { $_->name eq $name } @{ $self->_custom_options } ) // confess("No custom option $name is saved");
+    my $custom_option = ( first { $_->name eq $name } @{ $self->_custom_options } ) or confess("No custom option $name is saved");
 
     return $custom_option;
 }

@@ -237,10 +237,10 @@ has 'help' => (
 # lib dir's perlcrc, strict: its custom options too, unless perlc config, and
 # anything else a usage error.  Same spec both times, so both read argv alike:
 # --description --help gives a description.
-sub new_from_argv {
+sub new_from_argv {    ## no critic (ProhibitExcessComplexity) one pass over argv, read top-down
     my ( $class, %args ) = @_;
 
-    my $argv    = delete $args{argv} // confess 'argv is required';
+    my $argv    = delete $args{argv} or confess 'argv is required';
     my $perlcrc = delete $args{perlcrc};
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
@@ -394,7 +394,8 @@ sub is_config_action {
 sub custom_option_name {
     my $self = shift;
 
-    my $name_and_value_token = $self->custom_option // return;
+    my $name_and_value_token = $self->custom_option;
+    return if !defined $name_and_value_token;
     my ($custom_option_name) = split /=/, $name_and_value_token, 2;
 
     return $custom_option_name;
@@ -404,7 +405,8 @@ sub custom_option_name {
 sub custom_option_value_token {
     my $self = shift;
 
-    my $name_and_value_token = $self->custom_option // return;
+    my $name_and_value_token = $self->custom_option;
+    return if !defined $name_and_value_token;
     my ( undef, $custom_option_value_token ) = split /=/, $name_and_value_token, 2;
 
     return $custom_option_value_token;
