@@ -11,6 +11,8 @@ Revision history for App-perlc
       - The tests pass on Perl 5.14 and 5.16 when run from the
         distribution, as by a CPAN client, rather than only from a checkout
         (#484).
+      - The tests pass on Windows without the right to make symlinks,
+        skipping those that need them (#501).
     [Internal]
       - CI runs make disttest on Perl 5.14 and 5.16 as well as the latest
         (#497).
