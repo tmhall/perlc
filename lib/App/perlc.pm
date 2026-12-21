@@ -120,7 +120,13 @@ sub build_script {
     my $self = shift;
 
     $self->purge_old_generated_perlc_scripts;
-    $self->process_configuration;
+
+    # A mistake in the options or .perlcrc, a usage error
+    if ( !eval { $self->process_configuration; 1 } ) {
+        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+
+        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+    }
 
     # First line of STDOUT, before any plugin's output, for Test::perlc (#234) to read
     if ( $self->cli_final->lib_print ) {
@@ -241,7 +247,7 @@ sub process_configuration {
         if ( $cli_initial->help ) {
             $cli_initial->print_help( perlcrc_error => $usage_error );
         } else {
-            pod2usage( -msg => "$usage_error\n", -verbose => 0 );
+            die $usage_error;
         }
     }
 
@@ -251,14 +257,7 @@ sub process_configuration {
     }
 
     # Strict, with the custom options: any other argument a usage error
-    my $strict_cli_initial = eval { App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc ) };
-
-    if ( !$strict_cli_initial ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
-    }
-
+    my $strict_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
     $self->cli_initial($strict_cli_initial);
 
     $perlcrc->validate_config_command;
@@ -269,12 +268,7 @@ sub process_configuration {
     # Lib dir in @INC, so custom plugins load
     lib->import( $self->lib_path->stringify );
 
-    # A bad plugin, or a bad configuration of one, a usage error
-    if ( !eval { $self->process_plugins; 1 } ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
-
-        pod2usage( -msg => "$usage_error\n", -verbose => 0 );
-    }
+    $self->process_plugins;
 
     # Last, so other options validated before being saved
     $perlcrc->process_config_add;
