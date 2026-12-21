@@ -45,7 +45,14 @@ my $lib_dir = "$Bin/../../lib";
 
 my @manifest = map { m{\A(\S+)}x ? $1 : () } path("$Bin/../../MANIFEST")->lines_utf8( { chomp => 1 } );
 
-my @plugins = map { s{\Alib/}{}xr =~ s{\.pm\z}{}xr =~ s{/}{::}gxr } grep {m{\Alib/App/perlc/Plugin/.+\.pm\z}x} @manifest;
+my @plugins = grep {m{\Alib/App/perlc/Plugin/.+\.pm\z}x} @manifest;
+
+# File names to package names
+for my $plugin (@plugins) {
+    $plugin =~ s{\Alib/}{}x;
+    $plugin =~ s{\.pm\z}{}x;
+    $plugin =~ s{/}{::}gx;
+}
 
 my $runtime_load    = load_after_runtime();
 my @runtime_plugins = grep { $_->{has_runtime_hook} } map { load_after_runtime($_) } @plugins;
@@ -102,7 +109,14 @@ END_OF_CODE
     my ( $has_runtime_hook, @loaded_files ) = split ' ', $stdout;
 
     # Others' modules only, by name
-    my @loaded_modules = sort map { s{\.pm\z}{}xr =~ s{/}{::}gxr } grep { !m{\AApp/perlc/}x } @loaded_files;
+    my @loaded_modules = grep { !m{\AApp/perlc/}x } @loaded_files;
+
+    for my $loaded_module (@loaded_modules) {
+        $loaded_module =~ s{\.pm\z}{}x;
+        $loaded_module =~ s{/}{::}gx;
+    }
+
+    @loaded_modules = sort @loaded_modules;
 
     my $load = {
         plugin           => $plugin,
@@ -117,7 +131,13 @@ END_OF_CODE
 sub module_name_pattern {
     my @module_names = @_;
 
-    my $alternatives = join '|', map { quotemeta =~ s{\\\*}{\\w+}gxr } @module_names;
+    my @name_patterns = map {quotemeta} @module_names;
+
+    for my $name_pattern (@name_patterns) {
+        $name_pattern =~ s{\\\*}{\\w+}gx;
+    }
+
+    my $alternatives = join '|', @name_patterns;
 
     my $module_name_pattern = qr{\A(?:$alternatives)\z}x;
 
