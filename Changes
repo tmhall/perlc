@@ -13,6 +13,8 @@ Revision history for App-perlc
         under Termux on Android, rather than dying (#475).
       - The tests pass on OpenBSD, where /bin/sh exits with 128 plus a
         signal rather than dying by it (#474).
+      - On Perl 5.14, perlc no longer rejects a well-formed .perlcrc as
+        having malformed namespaces (#484).
 
 0.054  2026-12-19 (TRIAL RELEASE)
     [Fixed]
