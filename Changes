@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.055     Not Released
+0.055  2026-12-21
     [Changed]
       - The README no longer repeats its tagline in its first paragraph
         (#478).
