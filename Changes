@@ -8,6 +8,9 @@ Revision history for App-perlc
       - The tests pass on Perl 5.14 and 5.16 when run from the
         distribution, as by a CPAN client, rather than only from a checkout
         (#484).
+    [Internal]
+      - CI runs make disttest on Perl 5.14 and 5.16 as well as the latest
+        (#497).
 
 0.055  2026-12-21
     [Changed]

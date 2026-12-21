@@ -136,8 +136,10 @@ jobs:
               exit 1
           fi
 
+      # The latest Perl checks the MANIFEST and runs disttest; 5.14 and 5.16
+      # run disttest too
       - name: Write the Makefile
-        if: matrix.perl == 'latest' && runner.os == 'Linux'
+        if: (matrix.perl == 'latest' || matrix.perl == '5.14' || matrix.perl == '5.16') && runner.os == 'Linux'
         run: perl Makefile.PL
 
       # distcheck lists the differences between the MANIFEST and the files in
@@ -152,9 +154,13 @@ jobs:
           fi
 
       # Builds the contents of the tarball from the MANIFEST and runs the tests
-      # there, so a file the tests need but the MANIFEST leaves out fails
+      # there, so a file the tests need but the MANIFEST leaves out fails.  The
+      # distribution also leaves out files a checkout has, such as
+      # lib/.perlcrc, and 5.14 and 5.16 load parts of themselves, such as
+      # utf8_heavy.pl, from @INC on first use, so a test can pass from the
+      # checkout and fail from the tarball there.  They run it too.
       - name: Run the tests from the contents of the tarball
-        if: matrix.perl == 'latest' && runner.os == 'Linux'
+        if: (matrix.perl == 'latest' || matrix.perl == '5.14' || matrix.perl == '5.16') && runner.os == 'Linux'
         run: make disttest
 
   # The ruleset on main requires this one check, rather than a check per leg.
