@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.056  Not Released
+    [Changed]
+      - The README installs perlc from CPAN, with cpanm App::perlc
+        (#410).
+
 0.055  2026-12-21
     [Changed]
       - The README no longer repeats its tagline in its first paragraph
