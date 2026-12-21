@@ -136,11 +136,11 @@ sub module {
     return "package $pkg;\n1;\n";
 }
 
-# Error message in $stderr, before the usage
+# Error message in $stderr, before the pointer to --help
 sub message {
     my $stderr = shift;
 
-    my $message = $stderr =~ s/\n\nUsage:.*\z//sr;
+    my $message = $stderr =~ s/\n\nRun[ ]perlc[ ](?:config[ ])?--help[ ]for[ ]usage[.]\n\z//xr;
 
     return $message;
 }

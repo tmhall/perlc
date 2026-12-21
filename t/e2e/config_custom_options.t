@@ -3,8 +3,6 @@
 use strict;
 use warnings;
 
-## no critic (RequireExtendedFormatting) the patterns match literal messages
-
 use Test2::V0;
 
 plan 5;
@@ -36,11 +34,10 @@ subtest 'custom options' => sub {
 
     my $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore', 'Soap::' );
     is( $result->{exit}, 2, 'a new custom option requires a description' );
-    like(
-        $result->{stderr},
-        qr/\AThe custom option no-soap is new, so needs a --description\.\n\nUsage:/,
-        'explains why, before the usage'
-    );
+    is( $result->{stderr},
+        "The custom option no-soap is new, so needs a --description.\n\nRun perlc config --help for usage.\n",
+        'explains why, then where the usage is'
+      );
 
     $result
         = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip the Soap modules', '--ignore', 'Soap::' );
@@ -141,6 +138,7 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         {   test_name        => 'a --description when compile checking',
             args             => [qw(--description x)],
             expected_message => '--description is only for perlc config add <name>.',
+            help_command     => 'perlc --help',
         },
         {   test_name        => 'listing a custom option that is not saved',
             args             => [qw(config list nope)],
@@ -168,12 +166,16 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
         my $args             = delete $case->{args}             // confess 'args is required';
         my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
+        my $help_command     = delete $case->{help_command}     // 'perlc config --help';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, "$test_name: says why, before the usage" );
+        is( $result->{stderr},
+            "$expected_message\n\nRun $help_command for usage.\n",
+            "$test_name: says why, then where the usage is"
+          );
     }
 };

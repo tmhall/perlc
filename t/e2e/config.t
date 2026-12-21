@@ -49,7 +49,10 @@ subtest 'defaults' => sub {
 
     $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Soap::' );
     is( $result->{exit}, 2, 'deleting a value that is not saved is a usage error' );
-    like( $result->{stderr}, qr/\A--ignore Soap:: is not saved\n\nUsage:/, 'explains why, before the usage' );
+    is( $result->{stderr},
+        "--ignore Soap:: is not saved\n\nRun perlc config --help for usage.\n",
+        'explains why, then where the usage is'
+      );
 
     $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Legacy::' );
     is( $result->{exit}, 0, 'deleting the last value exits 0' ) or diag $result->{stderr};
@@ -84,27 +87,49 @@ subtest 'unsavable options are rejected' => sub {
     my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Foo', '--verbose' );
 
     is( $result->{exit}, 2, 'config add: usage exit' );
-    like( $result->{stderr}, qr/\A--verbose cannot be saved\n\nUsage:/, 'config add: explains why, before the usage' );
+    is( $result->{stderr},
+        "--verbose cannot be saved\n\nRun perlc config --help for usage.\n",
+        'config add: explains why, then where the usage is'
+      );
 
     $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--description', 'Skip Soap', '--ignore', 'Soap::' );
     is( $result->{exit}, 0, 'a custom option is saved' );
 
     $result = run_perlc( qw(config delete no-soap), '--lib', $lib_dir, '--verbose' );
     is( $result->{exit}, 2, 'config delete <name>: usage exit' );
-    like( $result->{stderr}, qr/\A--verbose cannot be saved\n\nUsage:/, 'config delete <name>: explains why, before the usage' );
+    is( $result->{stderr},
+        "--verbose cannot be saved\n\nRun perlc config --help for usage.\n",
+        'config delete <name>: explains why, then where the usage is'
+      );
 
     $result = run_perlc( qw(config list no-soap), '--lib', $lib_dir );
     is( $result->{stdout}, "--no-soap  # Skip Soap\n    --ignore Soap::\n", 'the custom option is kept' );
 };
 
 subtest 'invalid options are not saved' => sub {
-    plan 2;
+    my @cases = (
+        {   test_name => 'an --ignore matching nothing',
+            args      => [qw(--ignore Nope::)],
+        },
+        {   test_name => 'a --script-id that is not one filename component',
+            args      => [qw(--script-id a/b)],
+        },
+    );
 
-    my $lib_dir = make_lib_dir( \%files );
-    my $result  = run_perlc( qw(config add), '--lib', $lib_dir, '--ignore', 'Nope::' );
+    plan 2 * @cases;
 
-    isnt( $result->{exit}, 0, 'non-zero exit' );
-    is( $lib_dir->child('.perlcrc')->slurp_utf8, '', '.perlcrc is unchanged' );
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} // confess 'test_name is required';
+        my $args      = delete $case->{args}      // confess 'args is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $lib_dir = make_lib_dir( \%files );
+        my $result  = run_perlc( qw(config add), '--lib', $lib_dir, @$args );
+
+        is( $result->{exit},                         2,  "$test_name: is a usage error" );
+        is( $lib_dir->child('.perlcrc')->slurp_utf8, '', "$test_name: .perlcrc is unchanged" );
+    }
 };
 
 subtest 'mistakes in a config subcommand are explained' => sub {
@@ -122,6 +147,7 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         {   test_name        => 'the subcommand after an option',
             args             => [qw(--verbose config add)],
             expected_message => "The config subcommand comes first: perlc config ...",
+            help_command     => 'perlc --help',
         },
     );
 
@@ -133,13 +159,17 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
         my $args             = delete $case->{args}             // confess 'args is required';
         my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
+        my $help_command     = delete $case->{help_command}     // 'perlc config --help';
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
-        like( $result->{stderr}, qr/\A\Q$expected_message\E\n\nUsage:/, "$test_name: says why, before the usage" );
+        is( $result->{stderr},
+            "$expected_message\n\nRun $help_command for usage.\n",
+            "$test_name: says why, then where the usage is"
+          );
     }
 };
 
@@ -236,7 +266,7 @@ subtest 'unreadable .perlcrc' => sub {
     my $result = run_perlc( '--lib', $lib_dir );
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like( $result->{stderr}, qr/\Q$perlcrc\E.*: Permission denied/, 'the error reading it' );
-    unlike( $result->{stderr}, qr/^Usage:/m, 'without the usage' );
+    unlike( $result->{stderr}, qr/--help/, 'without pointing to --help' );
 };
 
 # Warning that $lib_dir's .perlcrc is out of date, as $reason

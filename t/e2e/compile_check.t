@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 21;
+plan 22;
 
 use Carp qw(confess);
 use FindBin qw($Bin);
@@ -70,11 +70,10 @@ subtest '--ignore must match something' => sub {
     my $result  = run_perlc( '--lib', $lib_dir, '--ignore', 'Nope::' );
 
     is( $result->{exit}, 2, 'usage exit' );
-    like(
-        $result->{stderr},
-        qr{\A--ignore Nope:: does not match anything in \Q$lib_dir\E\n\nUsage:},
-        'explains why, before the usage'
-    );
+    is( $result->{stderr},
+        "--ignore Nope:: does not match anything in $lib_dir\n\nRun perlc --help for usage.\n",
+        'explains why, then where the usage is'
+      );
 };
 
 subtest '--ignore rejects paths outside the lib directory' => sub {
@@ -89,11 +88,10 @@ subtest '--ignore rejects paths outside the lib directory' => sub {
         my $result = run_perlc( '--lib', $lib_dir, '--ignore', $value );
 
         is( $result->{exit}, 2, "$value: usage exit" );
-        like(
-            $result->{stderr},
-            qr{\A--ignore path must be relative to the lib directory: \Q$value\E\n\nUsage:},
-            "$value: explains why, before the usage",
-        );
+        is( $result->{stderr},
+            "--ignore path must be relative to the lib directory: $value\n\nRun perlc --help for usage.\n",
+            "$value: explains why, then where the usage is"
+          );
     }
 };
 
@@ -105,8 +103,8 @@ subtest '--isolated-namespace rejects a file' => sub {
 
     my $expected_message = '--isolated-namespace Foo.pm must be a namespace or directory, not a file';
 
-    is( $result->{exit}, 2, 'usage exit' );
-    like( $result->{stderr}, qr{\A\Q$expected_message\E\n\nUsage:}, 'explains why, before the usage' );
+    is( $result->{exit},   2,                                                    'usage exit' );
+    is( $result->{stderr}, "$expected_message\n\nRun perlc --help for usage.\n", 'explains why, then where the usage is' );
 };
 
 subtest '--script-only builds the script without running it' => sub {
@@ -128,6 +126,18 @@ subtest '--script-only builds the script without running it' => sub {
     is( \@used, [qw(Foo Foo::Bar Foo::Baz2 Foo::Baz10)], 'every package, naturally sorted' );
 
     $script->remove;
+};
+
+subtest '--script-id must be one plain filename component' => sub {
+    plan 2;
+
+    my $lib_dir = make_lib_dir( \%clean );
+    my $result  = run_perlc( '--lib', $lib_dir, '--script-only', '--script-id', 'a/b' );
+
+    my $expected_message = '--script-id a/b may only contain letters, numbers, underscores, dashes, and dots.';
+
+    is( $result->{exit},   2,                                                    'usage exit' );
+    is( $result->{stderr}, "$expected_message\n\nRun perlc --help for usage.\n", 'explains why, then where the usage is' );
 };
 
 subtest 'symlinked dirs are compile checked, stopping at a loop' => sub {
@@ -360,8 +370,11 @@ subtest 'unknown options are an error' => sub {
     my $lib_dir = make_lib_dir( \%clean );
     my $result  = run_perlc( '--lib', $lib_dir, '--no-such-option' );
 
-    isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr/Unknown option: no-such-option/, 'names it' );
+    is( $result->{exit}, 2, 'usage exit' );
+    is( $result->{stderr},
+        "Unknown option: no-such-option\n\nRun perlc --help for usage.\n",
+        'names it, then where the usage is'
+      );
 };
 
 subtest '--lib must exist' => sub {
@@ -370,7 +383,10 @@ subtest '--lib must exist' => sub {
     my $result = run_perlc( '--lib', '/no/such/perlc/lib' );
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
-    like( $result->{stderr}, qr{\AThe --lib /no/such/perlc/lib does not exist\n\nUsage:}, 'explains why, before the usage' );
+    is( $result->{stderr},
+        "The --lib /no/such/perlc/lib does not exist\n\nRun perlc --help for usage.\n",
+        'explains why, then where the usage is'
+      );
 };
 
 subtest '--plugin must load' => sub {
@@ -379,17 +395,18 @@ subtest '--plugin must load' => sub {
     my $lib_dir = make_lib_dir( \%clean );
     my $result  = run_perlc( '--lib', $lib_dir, '--plugin', 'No::Such::Plugin' );
 
-    my $heading = "Could not load --plugin No::Such::Plugin:\n";
+    my $heading      = "Could not load --plugin No::Such::Plugin:\n";
+    my $help_pointer = "\n\nRun perlc --help for usage.\n";
 
     isnt( $result->{exit}, 0, 'non-zero exit' );
     like(
         $result->{stderr},
-        qr{\A\Q$heading\E    Can't locate No/Such/Plugin\.pm .*\n\nUsage:}s,
-        "with Perl's error, indented, before the usage"
+        qr{\A\Q$heading\E    Can't locate No/Such/Plugin\.pm .*\Q$help_pointer\E\z}s,
+        "with Perl's error, indented, then where the usage is"
     );
 };
 
-subtest "a plugin's usage error prints with the usage" => sub {
+subtest "a plugin's usage error points to --help" => sub {
     plan 2;
 
     my $lib_dir = make_lib_dir(
@@ -411,7 +428,10 @@ END_OF_PM
     my $result = run_perlc( '--lib', $lib_dir, '--plugin', 'Picky=nope' );
 
     is( $result->{exit}, 2, 'exits as a usage error' );
-    like( $result->{stderr}, qr{\APicky: nope is not allowed\n\nUsage:}, 'with its message, before the usage' );
+    is( $result->{stderr},
+        "Picky: nope is not allowed\n\nRun perlc --help for usage.\n",
+        'with its message, then where the usage is'
+      );
 };
 
 subtest '--lib needs no .perlcrc' => sub {

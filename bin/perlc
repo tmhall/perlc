@@ -324,7 +324,7 @@ The lib directory compiled, or perlc config, --script-only, --help or --man did 
 
 =item C<2>
 
-The command line or the saved configuration is invalid, such as an unknown option, or a --lib that does not exist.  The reason is printed, followed by the usage.
+The command line or the saved configuration is invalid, such as an unknown option, or a --lib that does not exist.  The reason is printed, followed by a pointer to --help.
 
 =item Any other non-zero status
 
