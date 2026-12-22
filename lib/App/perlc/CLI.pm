@@ -295,8 +295,8 @@ sub new_from_argv {
     }
 
     # A Str option holds one value.  Getopt::Long lets the last of several win; we
-    # don't, or --lib a --lib b checks b without a word.  Strict, a usage error;
-    # lenient, the last still wins
+    # don't, or --lib a --lib b checks b without a word.
+    # First pass, lenient: the last wins.  Second pass, strict: a usage error
     for my $cli_field ( grep { $_->type_constraint->is_a_type_of('Str') } $class->meta->getopt_options ) {
         my $option_name = $cli_field->option_name;
         my $values      = $parsed{$option_name};
