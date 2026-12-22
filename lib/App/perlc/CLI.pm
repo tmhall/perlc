@@ -230,9 +230,7 @@ has 'help' => (
     documentation      => 'Print this summary of the options.',
 );
 
-# Parse of command line argv.  First, perlc config's words, before the options:
-# action (list when none), then custom option name.  Taken as given;
-# App::perlc::Perlcrc validates, after --help.
+# Parse of command line argv.  First, perlc config's words, before the options.
 #
 # Without perlcrc, lenient: built-in options only, the rest passed over, enough
 # to find the lib dir and print --help, even beside invalid options.  With the
@@ -249,18 +247,7 @@ sub new_from_argv {
 
     my @argv = @$argv;
 
-    my %config_words;
-
-    if ( @argv && $argv[0] eq 'config' ) {
-        shift @argv;
-
-        $config_words{config_action} = @argv && $argv[0] !~ /\A-/ ? shift @argv : 'list';
-
-        if ( @argv && $argv[0] !~ /\A-/ ) {
-            $config_words{custom_option} = shift @argv;
-        }
-    }
-
+    my %config_words = $class->_take_config_words( \@argv );
     my %parsed;
 
     my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
@@ -330,6 +317,27 @@ sub new_from_argv {
     my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
 
     return $cli;
+}
+
+# perlc config's words, taken off the front of @$argv: config_action (list when
+# none), then custom_option.  As given; App::perlc::Perlcrc validates, after
+# --help.  Empty when not perlc config
+sub _take_config_words {
+    my ( $class, $argv ) = @_;
+
+    return if !@$argv || $argv->[0] ne 'config';
+
+    shift @$argv;
+
+    return ( config_action => 'list' ) if !@$argv || $argv->[0] =~ /\A-/;
+
+    my %config_words = ( config_action => shift @$argv );
+
+    if ( @$argv && $argv->[0] !~ /\A-/ ) {
+        $config_words{custom_option} = shift @$argv;
+    }
+
+    return %config_words;
 }
 
 sub BUILD {
