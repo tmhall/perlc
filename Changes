@@ -21,6 +21,8 @@ Revision history for App-perlc
         requiring 1.33, newer than Perls before 5.20 ship (#536).
       - perlc no longer requires MooseX::Singleton, which needed
         Module::Build::Tiny to install (#535).
+      - perlc requires Getopt::Long 2.36, rather than 2.39, so Perl 5.8.9 and
+        later ship one new enough, not only 5.18 and later (#544).
       - A name given to perlc config that isn't a saved custom option is
         reported as neither that nor a perlc option, as it may be a mistyped
         one, and before a mistake in the options after it (#525).
