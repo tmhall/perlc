@@ -35,7 +35,7 @@ subtest 'custom options' => sub {
     my $result = run_perlc( qw(config add no-soap), '--lib', $lib_dir, '--ignore', 'Soap::' );
     is( $result->{exit}, 2, 'a new custom option requires a description' );
     is( $result->{stderr},
-        "The custom option no-soap is new, so needs a --description.\n\nRun perlc config --help for usage.\n",
+        "--no-soap is neither a perlc option nor a saved custom option.  To add it, give a --description.\n\nRun perlc config --help for usage.\n",
         'explains why, then where the usage is'
       );
 
@@ -242,11 +242,15 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         },
         {   test_name        => 'listing a custom option that is not saved',
             args             => [qw(config list nope)],
-            expected_message => 'The custom option nope is not saved.',
+            expected_message => '--nope is neither a perlc option nor a saved custom option.',
         },
         {   test_name        => 'deleting a custom option that is not saved',
             args             => [qw(config delete nope)],
-            expected_message => 'The custom option nope is not saved.',
+            expected_message => '--nope is neither a perlc option nor a saved custom option.',
+        },
+        {   test_name        => 'a name that is not saved, before an unknown option',
+            args             => [qw(config delete nope --bogus)],
+            expected_message => '--nope is neither a perlc option nor a saved custom option.',
         },
         {   test_name        => 'a custom option named config',
             args             => [qw(config add config --description x)],
