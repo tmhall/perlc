@@ -8,6 +8,10 @@ Revision history for App-perlc
       - perlc config takes a custom option's name with its leading dashes
         too, as in perlc config delete --no-soap (#525).
     [Changed]
+      - perlc no longer requires Moose, which brought in 23 to 26
+        distributions, some needing a compiler. What it still requires is
+        core or pure Perl, and nothing has to be installed first on Perl 5.8
+        and 5.10 (#561).
       - perlc requires parent 0.221, which isn't core before Perl 5.10.1,
         the oldest that passes the tests on Perl 5.8.3 and 5.8.9 as well as
         5.10 to 5.14 (#518).
