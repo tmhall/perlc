@@ -36,16 +36,19 @@ WriteMakefile(
     EXE_FILES        => ['bin/perlc'],
 
     CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
-    # Minimum versions: the oldest that pass the tests on Perl 5.10, 5.12 and
-    # 5.14 (#407, #506, #510)
+    # Minimum versions: the oldest that pass the tests on Perl 5.8.3, 5.8.9,
+    # 5.10, 5.12 and 5.14 (#407, #506, #510, #518)
     PREREQ_PM => {
-        'Data::Dump'           => 0,
+        # 0.01 dumps an object as code that does not compile
+        'Data::Dump'           => '0.02',
         'Getopt::Long'         => '2.39',
         'JSON::PP'             => 0,
         'List::Util'           => '1.33',
         'Moose'                => '2.0600',
         'MooseX::Singleton'    => '0.23',
         'namespace::autoclean' => 0,
+        # Not core before 5.10.1; the File::Temp Path::Tiny uses needs 0.221
+        'parent'               => '0.221',
         'Path::Tiny'           => '0.125',
         'Pod::Usage'           => 0,
         # The oldest that writes the .perlcrc as CPAN::Meta::YAML did; 1.48 and

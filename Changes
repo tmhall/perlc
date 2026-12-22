@@ -8,6 +8,9 @@ Revision history for App-perlc
       - A name given to perlc config that isn't a saved custom option is
         reported as neither that nor a perlc option, as it may be a mistyped
         one, and before a mistake in the options after it (#525).
+      - perlc requires parent 0.221, which isn't core before Perl 5.10.1,
+        and Data::Dump 0.02. Each minimum is the oldest that passes the
+        tests on Perl 5.8.3 and 5.8.9 as well as 5.10 to 5.14 (#518).
     [Internal]
       - Test names given with dashes in perlc config, and move the reading of
         its arguments into a sub of its own (#525).
