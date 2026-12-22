@@ -247,7 +247,8 @@ sub new_from_argv {
 
     my @argv = @$argv;
 
-    my %config_words = $class->_take_config_words( \@argv );
+    my %config_words   = $class->_take_config_words( \@argv );
+    my $is_name_dashed = delete $config_words{is_name_dashed};
 
     my %parsed;
     my @given_custom_options;
@@ -289,6 +290,11 @@ sub new_from_argv {
             App::perlc::UsageError->throw('The config subcommand comes first: perlc config ...');
         }
 
+        # Before any argument left over, which may be a mistyped option's value
+        if ( $is_name_dashed && !defined $parsed{description} ) {
+            $class->_validate_dashed_name( %config_words, custom_options => $perlcrc->custom_options );
+        }
+
         if (@argv) {
             App::perlc::UsageError->throw( join "\n", map {"Unknown argument: $_"} @argv );
         }
@@ -322,8 +328,10 @@ sub new_from_argv {
 }
 
 # perlc config's words, taken off the front of @$argv: config_action (list when
-# none), then custom_option.  As given; App::perlc::Perlcrc validates, after
-# --help.  Empty when not perlc config
+# none), then custom_option.  After an action, a word with dashes is that name
+# too, less the dashes, with is_name_dashed true, unless a built-in option, which
+# no custom option's name can be.  Else as given; App::perlc::Perlcrc validates,
+# after --help.  Empty when not perlc config
 sub _take_config_words {
     my ( $class, $argv ) = @_;
 
@@ -339,11 +347,40 @@ sub _take_config_words {
 
             if ( @$argv && $argv->[0] !~ /\A-/ ) {
                 $config_words{custom_option} = shift @$argv;
+
+            } elsif ( @$argv && $argv->[0] =~ /\A--([^=]+)/ && !defined $class->meta->getopt_name_matching($1) ) {
+                $config_words{is_name_dashed} = 1;
+                $config_words{custom_option}  = substr shift @$argv, length '--';
             }
         }
     }
 
     return %config_words;
+}
+
+# perlc config's custom option, given with dashes and no --description: must be
+# saved, else it may be a mistyped built-in option.  An unknown action is left
+# for App::perlc::Perlcrc to report
+sub _validate_dashed_name {
+    my ( $class, %args ) = @_;
+
+    my $config_action  = delete $args{config_action}  // confess 'config_action is required';
+    my $custom_option  = delete $args{custom_option}  // confess 'custom_option is required';
+    my $custom_options = delete $args{custom_options} // confess 'custom_options is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    return if !any { $config_action eq $_ } CONFIG_ACTIONS();
+
+    my ($name) = split /=/, $custom_option, 2;
+
+    if ( !$custom_options->is_saved($name) ) {
+        my $to_add = $config_action eq 'add' ? '  To add it, give a --description.' : '';
+
+        App::perlc::UsageError->throw("--$name is neither a perlc option nor a saved custom option.$to_add");
+    }
+
+    return;
 }
 
 sub BUILD {

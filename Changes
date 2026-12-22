@@ -1,6 +1,9 @@
 Revision history for App-perlc
 
 0.057  Not Released
+    [Added]
+      - perlc config takes a custom option's name with its leading dashes
+        too, as in perlc config delete --no-soap (#525).
     [Internal]
       - Test names given with dashes in perlc config, and move the reading of
         its arguments into a sub of its own (#525).
