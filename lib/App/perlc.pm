@@ -6,7 +6,6 @@ use warnings;
 our $VERSION = '0.057';
 
 use Carp qw(confess);
-use Data::Dumper ();
 use List::Util qw(
     all
     any
@@ -26,6 +25,7 @@ use App::perlc::Runtime;
 use App::perlc::UsageError;
 use App::perlc::Util qw(
     natural_sort_cmp
+    perl_literal
     perl_pkg_to_file
 );
 
@@ -209,20 +209,6 @@ END_OF_HEADER
     $fh->print(qq{BEGIN { \$perlc->on_runtime_finish(); }\n});
 
     return $self->script_path;
-}
-
-# One line, same for same data, safe for any string
-sub perl_literal {
-    my ($value) = @_;
-
-    local $Data::Dumper::Indent    = 0;
-    local $Data::Dumper::Quotekeys = 0;
-    local $Data::Dumper::Sortkeys  = 1;
-    local $Data::Dumper::Terse     = 1;
-    local $Data::Dumper::Useqq     = 1;
-
-    my $literal = Data::Dumper::Dumper($value);
-    return $literal;
 }
 
 sub purge_old_generated_perlc_scripts {
