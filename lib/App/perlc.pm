@@ -6,7 +6,6 @@ use warnings;
 our $VERSION = '0.057';
 
 use Carp qw(confess);
-use Moose;
 
 use App::perlc::CLI;
 use App::perlc::Git;
@@ -27,60 +26,43 @@ use App::perlc::Util qw(
     perl_pkg_to_file
 );
 
-has 'argv' => (
-    is      => 'ro',
-    default => undef,
-);
+use parent 'App::perlc::OO::Object';
+
+__PACKAGE__->has( argv => () );
 
 # As given on the command line
-has 'cli_initial' => (
-    is      => 'rw',
-    default => undef,
-);
+__PACKAGE__->has( cli_initial => ( writable => 1 ) );
 
 # Command line plus .perlcrc defaults
-has 'cli_final' => (
-    is      => 'rw',
-    default => undef,
-);
+__PACKAGE__->has( cli_final => ( writable => 1 ) );
 
 # Lib dir's .perlcrc, loaded on first use
-has 'perlcrc' => (
-    is      => 'ro',
-    isa     => 'App::perlc::Perlcrc',
-    lazy    => 1,
-    default => sub {
-        my $self = shift;
+__PACKAGE__->has(
+    perlcrc => (
+        default => sub {
+            my $self = shift;
 
-        # As given, as messages name its file.  Badly formed: throws a
-        # usage error
-        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
+            # As given, as messages name its file.  Badly formed: throws a
+            # usage error
+            my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
 
-        return $perlcrc;
-    },
+            return $perlcrc;
+        },
+    ),
 );
 
 # Plugin singletons, in hook call order
-has 'plugins' => (
-    is      => 'ro',
-    default => sub { [] },
-);
+__PACKAGE__->has( plugins => ( default => sub { [] } ) );
 
-has 'instance_for_plugin' => (
-    is      => 'ro',
-    default => sub { {} },
-);
+__PACKAGE__->has( instance_for_plugin => ( default => sub { {} } ) );
 
-has 'tempdir_path' => (
-    is      => 'ro',
-    lazy    => 1,
-    default => sub { App::perlc::Path->tempfile()->parent },
-);
+__PACKAGE__->has( tempdir_path => ( default => sub { App::perlc::Path->tempfile()->parent } ) );
 
-has 'script_path' => (
-    is      => 'rw',
-    lazy    => 1,
-    default => sub { path($0) },
+__PACKAGE__->has(
+    script_path => (
+        writable => 1,
+        default  => sub { path($0) },
+    ),
 );
 
 # The one App::perlc of a run, which Perlcrc reads the command line from
