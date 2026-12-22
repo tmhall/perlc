@@ -37,6 +37,8 @@ Revision history for App-perlc
       - Add App::perlc::OO, a small object system to replace Moose, and move
         App::perlc::Git and App::perlc::LibEntry onto it (#558).
       - Move App::perlc::CLI and its options onto App::perlc::OO (#559).
+      - Move App::perlc, App::perlc::Perlcrc and its custom options onto
+        App::perlc::OO, so perlc no longer loads Moose (#560).
 
 0.056  2026-12-22
     [Added]
