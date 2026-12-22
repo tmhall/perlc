@@ -11,8 +11,6 @@ use Moose;
 
 use App::perlc::Util qw(lib_root_for_module);
 
-use namespace::autoclean;
-
 # Git repo, for finding lib dir to compile check when no .perlcrc saved
 #
 #     if ( App::perlc::Git->is_root($dir) ) {

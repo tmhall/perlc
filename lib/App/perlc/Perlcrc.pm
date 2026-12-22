@@ -16,8 +16,6 @@ use App::perlc::Perlcrc::CustomOptions;
 use App::perlc::UsageError;
 use App::perlc::Util qw(whole_word_regex);
 
-use namespace::autoclean;
-
 # Lib dir's .perlcrc: marks dir for perlc to find, holds defaults saved with
 # perlc config add.  Defaults: a CLI object with only Savable options given, saved
 # as yaml, each array element on its own line, so git history shows when each

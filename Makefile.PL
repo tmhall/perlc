@@ -47,7 +47,6 @@ WriteMakefile(
         'List::Util'           => '1.33',
         'Moose'                => '2.0600',
         'MooseX::Singleton'    => '0.23',
-        'namespace::autoclean' => 0,
         # Not core before 5.10.1; the File::Temp Path::Tiny uses needs 0.221
         'parent'               => '0.221',
         'Path::Tiny'           => '0.125',

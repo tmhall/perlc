@@ -9,8 +9,6 @@ use App::perlc::CLI;
 use App::perlc::UsageError;
 use App::perlc::Util qw(whole_word_regex);
 
-use namespace::autoclean;
-
 # Custom option saved in .perlcrc with perlc config add <name>; defaults
 # merged only when it is given.  Saved as one of the list of custom options:
 #
