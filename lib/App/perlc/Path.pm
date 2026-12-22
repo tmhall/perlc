@@ -100,11 +100,11 @@ sub stringify {
     return $self->{path};
 }
 
-# Last component, '' for the root dir
+# '' for the root dir, as it has no name
 sub basename {
     my $self = shift;
 
-    my ($basename) = $self->{path} =~ m{([^/]*)\z};
+    my $basename = $self->is_rootdir ? '' : File::Basename::basename( $self->{path} );
 
     return $basename;
 }
