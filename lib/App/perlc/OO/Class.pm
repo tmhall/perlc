@@ -82,6 +82,67 @@ sub field_by_name {
     return $field;
 }
 
+# ------------------------------------------------------------------------------
+# Command line options: only for App::perlc::CLI, whose fields are marked
+# is_option
+
+# Fields of the options Getopt::Long parses, sorted by name
+sub getopt_options {
+    my $self = shift;
+
+    my @getopt_options = sort { $a->name cmp $b->name } grep { $_->is_option } $self->fields;
+
+    return @getopt_options;
+}
+
+# Fields of the options savable in .perlcrc, sorted by name
+sub savable_options {
+    my $self = shift;
+
+    my @savable_options = grep { $_->is_savable } $self->getopt_options;
+
+    return @savable_options;
+}
+
+# Fields of the options implemented by plugins, sorted by name
+sub options_implemented_by_plugins {
+    my $self = shift;
+
+    my @options_implemented_by_plugins = grep { $_->is_implemented_by_plugin } $self->getopt_options;
+
+    return @options_implemented_by_plugins;
+}
+
+# Every name Getopt::Long recognizes for the options, with aliases and flags'
+# negations
+sub getopt_names {
+    my $self = shift;
+
+    my @names;
+
+    for my $option ( $self->getopt_options ) {
+        my @cmd_flags = $option->cmd_flags;
+
+        push @names, @cmd_flags;
+
+        if ( $option->is_flag ) {
+            push @names, map { ( "no$_", "no-$_" ) } @cmd_flags;
+        }
+    }
+
+    return @names;
+}
+
+# First name Getopt::Long recognizes for a built-in option that $name is, or
+# abbreviates, in any case; undef when none
+sub getopt_name_matching {
+    my ( $self, $name ) = @_;
+
+    my ($getopt_name) = grep { 0 == index lc $_, lc $name } $self->getopt_names;
+
+    return $getopt_name;
+}
+
 1;
 
 __END__
