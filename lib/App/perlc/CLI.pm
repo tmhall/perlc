@@ -230,9 +230,7 @@ has 'help' => (
     documentation      => 'Print this summary of the options.',
 );
 
-# Parse of command line argv.  First, perlc config's words, before the options:
-# action (list when none), then custom option name.  Taken as given;
-# App::perlc::Perlcrc validates, after --help.
+# Parse of command line argv.  First, perlc config's words, before the options.
 #
 # Without perlcrc, lenient: built-in options only, the rest passed over, enough
 # to find the lib dir and print --help, even beside invalid options.  With the
@@ -249,37 +247,27 @@ sub new_from_argv {
 
     my @argv = @$argv;
 
-    my %config_words;
-
-    if ( @argv && $argv[0] eq 'config' ) {
-        shift @argv;
-
-        $config_words{config_action} = @argv && $argv[0] !~ /\A-/ ? shift @argv : 'list';
-
-        if ( @argv && $argv[0] !~ /\A-/ ) {
-            $config_words{custom_option} = shift @argv;
-        }
-    }
+    my %config_words = $class->_take_config_words( \@argv );
 
     my %parsed;
-
-    my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
     my @given_custom_options;
-
-    if ( $perlcrc && !%config_words ) {
-        my $add_given_custom_option_sub = sub {
-            my ( $name, $value ) = @_;
-
-            # Name passed as an object that stringifies to it
-            push @given_custom_options, { name => "$name", value => $value };
-        };
-
-        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
-    }
-
     my @getopt_errors;
 
     my $is_parsed = do {
+        # Str options as lists: keeps every value, so one given twice is caught below
+        my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
+
+        if ( $perlcrc && !%config_words ) {
+            my $add_given_custom_option_sub = sub {
+                my ( $name, $value ) = @_;
+
+                # Name passed as an object that stringifies to it
+                push @given_custom_options, { name => "$name", value => $value };
+            };
+
+            push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
+        }
+
         my @getopt_config = qw(bundling no_ignore_case);
         push @getopt_config, 'pass_through' if !$perlcrc;
 
@@ -306,8 +294,9 @@ sub new_from_argv {
         }
     }
 
-    # A Str option holds one value: given twice, strict, a usage error; lenient,
-    # the last wins
+    # A Str option holds one value.  Getopt::Long lets the last of several win; we
+    # don't, or --lib a --lib b checks b without a word.
+    # First pass, lenient: the last wins.  Second pass, strict: a usage error
     for my $cli_field ( grep { $_->type_constraint->is_a_type_of('Str') } $class->meta->getopt_options ) {
         my $option_name = $cli_field->option_name;
         my $values      = $parsed{$option_name};
@@ -330,6 +319,31 @@ sub new_from_argv {
     my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
 
     return $cli;
+}
+
+# perlc config's words, taken off the front of @$argv: config_action (list when
+# none), then custom_option.  As given; App::perlc::Perlcrc validates, after
+# --help.  Empty when not perlc config
+sub _take_config_words {
+    my ( $class, $argv ) = @_;
+
+    my %config_words;
+
+    if ( @$argv && $argv->[0] eq 'config' ) {
+        shift @$argv;
+
+        $config_words{config_action} = 'list';
+
+        if ( @$argv && $argv->[0] !~ /\A-/ ) {
+            $config_words{config_action} = shift @$argv;
+
+            if ( @$argv && $argv->[0] !~ /\A-/ ) {
+                $config_words{custom_option} = shift @$argv;
+            }
+        }
+    }
+
+    return %config_words;
 }
 
 sub BUILD {
