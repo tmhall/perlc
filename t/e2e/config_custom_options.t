@@ -84,7 +84,7 @@ subtest 'custom options are saved sorted by name' => sub {
     run_perlc( qw(config add zeta),  '--lib', $lib_dir, '--description', 'Last' );
     run_perlc( qw(config add alpha), '--lib', $lib_dir, '--description', 'First' );
 
-    my @saved_names = $lib_dir->child('.perlcrc')->slurp_utf8 =~ /^    name: (\S+)$/mg;
+    my @saved_names = $lib_dir->child('.perlcrc')->slurp_utf8 =~ /^    name: (\S+)\n/mg;
     is( \@saved_names, [qw(alpha zeta)], 'whatever order they were added in' );
 };
 
