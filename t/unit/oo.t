@@ -109,8 +109,8 @@ subtest 'meta' => sub {
     is( $meta->name,                        'Local::Shelf',                       'names its class' );
     is( [ map { $_->name } $meta->fields ], [qw(label books width summary note)], 'fields are in the order declared' );
     is( [ map { $_->name } Local::Even->meta->fields ], ['number'],               'each class has its own' );
-    is( $meta->field('width')->name,                    'width',                  'field finds one by name' );
-    is( $meta->field('widt'),                           undef,                    'or none' );
+    is( $meta->field_by_name('width')->name,            'width',                  'field_by_name finds one' );
+    is( $meta->field_by_name('widt'),                   undef,                    'or none' );
     ref_is( Local::Shelf->new( label => 'Perl' )->meta, $meta, 'an object has the meta of its class' );
 };
 
@@ -118,8 +118,8 @@ subtest 'a field and its value on an object' => sub {
     plan 9;
 
     my $shelf = Local::Shelf->new( label => 'Perl' );
-    my $label = $shelf->meta->field('label');
-    my $width = $shelf->meta->field('width');
+    my $label = $shelf->meta->field_by_name('label');
+    my $width = $shelf->meta->field_by_name('width');
 
     ok( $label->is_required,  'required' );
     ok( !$width->is_required, 'not required' );

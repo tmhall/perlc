@@ -74,7 +74,7 @@ sub fields {
 }
 
 # Undef if no field of that name
-sub field {
+sub field_by_name {
     my ( $self, $name ) = @_;
 
     my ($field) = grep { $_->name eq $name } $self->fields;
