@@ -520,7 +520,7 @@ sub process_plugins {
             my $plugin_method = $cli_field->plugin_setting;
             $self->process_plugin($module)->$plugin_method($value);
 
-        } elsif ( $cli_field->type_constraint->is_a_type_of('ArrayRef') ) {
+        } elsif ( $cli_field->is_list ) {
             for my $config_string (@$value) {
                 # Checked once the value is filled in, when run
                 next if $self->perlcrc->does_string_hold_value_token_being_added($config_string);
@@ -528,13 +528,12 @@ sub process_plugins {
                 $self->process_plugin( $module, $config_string );
             }
 
-        } elsif ( $cli_field->type_constraint->is_a_type_of('Bool') ) {
+        } elsif ( $cli_field->is_flag ) {
             # --no-verbose given: no plugin
             $self->process_plugin($module) if $value;
 
         } else {
-            confess "No way to process --@{[ $cli_field->option_name ]}, "
-                . "an option implemented by a plugin of type @{[ $cli_field->type_constraint->name ]}";
+            confess "No way to process --@{[ $cli_field->option_name ]}, a string option implemented by a plugin";
         }
     }
 

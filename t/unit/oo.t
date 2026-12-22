@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 9;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -19,6 +19,8 @@ use Local::NamedArgs;
 #     Local::Shelf    label (required), books (writable, a list by default),
 #                     width (default 80), summary (a default from label), note
 #     Local::Even     number, checked by a new of its own
+#     Local::Backup   command line options: to (string), skip (list), quiet and
+#                     dry_run (flags); and started, a field that is no option
 
 subtest 'new(...)' => sub {
     plan 3;
@@ -137,6 +139,48 @@ subtest 'a field and its value on an object' => sub {
     is( $shelf->width, 80, 'clear_value brings back the default' );
 };
 
+subtest 'meta of a class with command line options' => sub {
+    plan 6;
+
+    my $meta = Local::Backup->meta;
+
+    is( [ map { $_->name } $meta->getopt_options ],  [qw(dry_run quiet skip to)], 'getopt_options sorts them by name' );
+    is( [ map { $_->name } $meta->savable_options ], [qw(quiet skip)],            'savable_options has those marked savable' );
+    is( [ map { $_->name } $meta->options_implemented_by_plugins ],
+        ['skip'], 'options_implemented_by_plugins has those with a plugin_module' );
+    is( [ $meta->getopt_names ],
+        [qw(dry-run nodry-run no-dry-run quiet q silent noquiet no-quiet noq no-q nosilent no-silent skip to)],
+        'getopt_names has the aliases, and the negations of flags'
+      );
+    is( $meta->getopt_name_matching('SIL'),     'silent', 'getopt_name_matching finds an abbreviation, in any case' );
+    is( $meta->getopt_name_matching('started'), undef,    'but no field that is not an option' );
+};
+
+subtest 'a field that is a command line option' => sub {
+    plan 13;
+
+    my $meta = Local::Backup->meta;
+    my ( $dry_run, $quiet, $skip, $to ) = $meta->getopt_options;
+
+    is( $quiet->getopt_spec,                     'quiet|q|silent!', 'a flag can be negated' );
+    is( $to->getopt_spec,                        'to=s',            'a string takes a value' );
+    is( $to->getopt_spec( string_as_list => 1 ), 'to=s@',           'or several, to catch one given twice' );
+    is( $skip->getopt_spec,                      'skip=s@',         'a list takes several values' );
+
+    is( $dry_run->option_name, 'dry-run', 'is named by its cmd_flag' );
+    is( $to->option_name,      'to',      "or else by the field's name" );
+    is( $quiet->short_flag,    'q',       'has a short flag, hidden aliases aside' );
+    is( $to->short_flag,       undef,     'or none' );
+
+    my $backup = Local::Backup->new( quiet => 0, skip => [], to => '' );
+
+    ok( $quiet->is_specified($backup),    'a flag given as false is specified' );
+    ok( $to->is_specified($backup),       'an empty string is specified' );
+    ok( !$skip->is_specified($backup),    'an empty list is not' );
+    ok( !$dry_run->is_specified($backup), 'nor is an option not given' );
+    ok( !$dry_run->has_value($backup),    'which asking leaves without a value' );
+};
+
 # In BEGIN, as the subtests above run before the end of the file
 BEGIN {
 
@@ -170,4 +214,53 @@ BEGIN {
 
         return $self;
     }
+}
+
+BEGIN {
+
+    package Local::Backup;    ## no critic (ProhibitMultiplePackages) test class, beside the others
+
+    use parent 'App::perlc::OO::Object';
+
+    __PACKAGE__->has( started => () );
+
+    __PACKAGE__->has(
+        to => (
+            is_option     => 1,
+            type          => 'string',
+            value_name    => '<dir>',
+            documentation => 'Where to copy to.',
+        ),
+    );
+
+    __PACKAGE__->has(
+        skip => (
+            is_option     => 1,
+            type          => 'list',
+            savable       => 1,
+            plugin_module => 'Local::Skip',
+            value_name    => '<file>',
+            documentation => 'Skip a file.',
+        ),
+    );
+
+    __PACKAGE__->has(
+        quiet => (
+            is_option          => 1,
+            type               => 'flag',
+            savable            => 1,
+            cmd_aliases        => ['q'],
+            hidden_cmd_aliases => ['silent'],
+            documentation      => 'Print nothing.',
+        ),
+    );
+
+    __PACKAGE__->has(
+        dry_run => (
+            is_option     => 1,
+            type          => 'flag',
+            cmd_flag      => 'dry-run',
+            documentation => 'Only say what would be copied.',
+        ),
+    );
 }

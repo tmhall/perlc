@@ -6,12 +6,6 @@ lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
 lib/App/perlc/LibPath.pm
-lib/App/perlc/Meta/Attribute/Trait/ConfigOnly.pm
-lib/App/perlc/Meta/Attribute/Trait/Global.pm
-lib/App/perlc/Meta/Attribute/Trait/ImplementedByPlugin.pm
-lib/App/perlc/Meta/Attribute/Trait/Option.pm
-lib/App/perlc/Meta/Attribute/Trait/Savable.pm
-lib/App/perlc/Meta/Class/Trait/CLI.pm
 lib/App/perlc/OO/Class.pm
 lib/App/perlc/OO/Field.pm
 lib/App/perlc/OO/Object.pm
