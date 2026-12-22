@@ -34,7 +34,7 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
   override can crash perl before 5.16, so that test skips there.
 - **Two processes.** The build side (perlc itself, on Moose) writes the
   script; the checked process runs it with `App::perlc::Runtime` and the
-  plugins that have a runtime hook, dumped in with Data::Dump. Anything the
+  plugins that have a runtime hook, dumped in with Data::Dumper. Anything the
   checked process loads can hide a `use` missing from the repository being
   checked. `xt/author/runtime_without_dependencies.t` holds the allowlist of
   what it may load; don't widen it to make a change pass.

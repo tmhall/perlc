@@ -259,7 +259,7 @@ Called once, after the last package is used.  It is not called when a package fa
 
 =head2 Plugins in the generated script
 
-A plugin with any runtime hook is written into the generated script with Data::Dump, as its build hooks left it, and runs there without perlc or perlc's own dependencies.  So:
+A plugin with any runtime hook is written into the generated script with Data::Dumper, as its build hooks left it, and runs there without perlc or perlc's own dependencies.  So:
 
 =over 4
 

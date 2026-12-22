@@ -40,8 +40,6 @@ WriteMakefile(
     # Minimum versions: the oldest that pass the tests on Perl 5.8.3, 5.8.9,
     # 5.10, 5.12 and 5.14 (#407, #506, #510, #518)
     PREREQ_PM => {
-        # 0.01 dumps an object as code that does not compile
-        'Data::Dump'           => '0.02',
         # Not used directly; with 5.8.9's 2.07_02, File::Temp warns on loading
         'File::Path'           => '2.08',
         'Getopt::Long'         => '2.39',
