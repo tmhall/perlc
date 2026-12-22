@@ -7,10 +7,10 @@ use Test2::V0;
 
 plan 7;
 
-use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(
     make_lib_dir
     run_perlc
@@ -84,7 +84,7 @@ subtest 'custom options are saved sorted by name' => sub {
     run_perlc( qw(config add zeta),  '--lib', $lib_dir, '--description', 'Last' );
     run_perlc( qw(config add alpha), '--lib', $lib_dir, '--description', 'First' );
 
-    my @saved_names = $lib_dir->child('.perlcrc')->slurp_utf8 =~ /^    name: (\S+)$/mg;
+    my @saved_names = $lib_dir->child('.perlcrc')->slurp_utf8 =~ /^    name: (\S+)\n/mg;
     is( \@saved_names, [qw(alpha zeta)], 'whatever order they were added in' );
 };
 
@@ -136,13 +136,14 @@ subtest 'a custom option may be named with its dashes' => sub {
     plan 11 * @cases;
 
     for my $case (@cases) {
-        my $test_name   = delete $case->{test_name}   // confess 'test_name is required';
-        my $custom_args = delete $case->{custom_args} // confess 'custom_args is required';
-        my $name        = delete $case->{name}        // confess 'name is required';
-        my $name_to_add = delete $case->{name_to_add} // confess 'name_to_add is required';
-        my $delete_args = delete $case->{delete_args} // confess 'delete_args is required';
+        my $args        = Local::NamedArgs->new(%$case);
+        my $test_name   = $args->get_r('test_name');
+        my $custom_args = $args->get_r('custom_args');
+        my $name        = $args->get_r('name');
+        my $name_to_add = $args->get_r('name_to_add');
+        my $delete_args = $args->get_r('delete_args');
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $args->done;
 
         my $lib_dir        = make_lib_dir( \%files );
         my $dashed_lib_dir = make_lib_dir( \%files );
@@ -267,12 +268,13 @@ subtest 'mistakes in a config subcommand are explained' => sub {
     my $lib_dir = make_lib_dir( \%files );
 
     for my $case (@cases) {
-        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
-        my $args             = delete $case->{args}             // confess 'args is required';
-        my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
-        my $help_command     = delete $case->{help_command}     // 'perlc config --help';
+        my $named_args       = Local::NamedArgs->new(%$case);
+        my $test_name        = $named_args->get_r('test_name');
+        my $args             = $named_args->get_r('args');
+        my $expected_message = $named_args->get_r('expected_message');
+        my $help_command     = $named_args->get_o( 'help_command', 'perlc config --help' );
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $named_args->done;
 
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 

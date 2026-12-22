@@ -206,7 +206,7 @@ sub load {
         App::perlc::UsageError->throw("$path has unknown fields: @unknown");
     }
 
-    my $namespaces = $hash->{namespaces} // [];
+    my $namespaces = $hash->{namespaces} || [];
 
     # grep, not List::Util's any: $_ seemed lost here on Perl 5.14 (#484)
     my @malformed_namespaces
@@ -219,8 +219,8 @@ sub load {
     }
 
     # Each validated before any set, so a badly formed .perlcrc sets none
-    my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       // {}, $path, 'default_cli' );
-    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} // [], $path, 'custom_options' );
+    my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       || {}, $path, 'default_cli' );
+    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} || [], $path, 'custom_options' );
 
     $self->namespaces( [ sort @$namespaces ] );
     $self->_set_default_cli($default_cli);
@@ -275,7 +275,9 @@ sub does_string_hold_value_token_being_added {
 
     return 0 if !$cli->is_config_action('add');
 
-    my $name        = $cli->custom_option_name // return 0;
+    my $name = $cli->custom_option_name;
+    return 0 if !defined $name;
+
     my $value_token = $cli->custom_option_value_token;
 
     if ( !defined $value_token && $self->custom_options->is_saved($name) ) {
@@ -394,7 +396,8 @@ sub _validate_option_value_token {
 
     my $cli         = $self->cli_initial;
     my $name        = $cli->custom_option_name;
-    my $value_token = $cli->custom_option_value_token // return;
+    my $value_token = $cli->custom_option_value_token;
+    return if !defined $value_token;
 
     if ( my $error = App::perlc::Perlcrc::CustomOption->value_token_error($value_token) ) {
         App::perlc::UsageError->throw("In $name=$value_token, the value token $error.");

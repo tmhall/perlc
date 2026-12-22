@@ -33,6 +33,8 @@ use App::perlc;
 use App::perlc::Perlcrc;
 use App::perlc::Util qw(args_for_spawn);
 
+use Local::NamedArgs;
+
 # Shared helpers for tests under t/.  Load with:
 #
 #     use FindBin qw($Bin);
@@ -143,12 +145,12 @@ sub has_git {
 #     my $repo     = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } );
 #     my $worktree = make_git_repo( files => { ... }, separate_git_dir => 1 );
 sub make_git_repo {    ## no critic (RequireArgUnpacking) one argument: the files
-    my %args = @_ == 1 ? ( files => @_ ) : @_;
+    my $args = Local::NamedArgs->new( @_ == 1 ? ( files => @_ ) : @_ );
 
-    my $files            = delete $args{files} // {};
-    my $separate_git_dir = delete $args{separate_git_dir};
+    my $files            = $args->get_o( 'files', {} );
+    my $separate_git_dir = $args->get_o('separate_git_dir');
 
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+    $args->done;
 
     my $repo = temp_dir('git_repo');
 
@@ -276,7 +278,7 @@ sub skip_reason_for_making_symlinks {
 #     }
 sub skip_reason_for_symlinks {
     my $skip_reason = skip_reason_for_making_symlinks();
-    $skip_reason //= "realpath doesn't resolve symlinks on Windows (#470)" if $Config{osname} eq 'MSWin32';
+    $skip_reason ||= "realpath doesn't resolve symlinks on Windows (#470)" if $Config{osname} eq 'MSWin32';
 
     return $skip_reason;
 }

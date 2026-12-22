@@ -1,7 +1,7 @@
 use strict;
 use warnings;
 
-use 5.010;
+use 5.008003;
 
 use ExtUtils::MakeMaker;
 
@@ -32,20 +32,26 @@ WriteMakefile(
     ABSTRACT_FROM    => 'lib/App/perlc.pm',
     AUTHOR           => 'Miller Hall <tmhall@cpan.org>',
     LICENSE          => 'perl_5',
-    MIN_PERL_VERSION => '5.010',
+    # Moose's minimum
+    MIN_PERL_VERSION => '5.008003',
     EXE_FILES        => ['bin/perlc'],
 
     CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
-    # Minimum versions: the oldest that pass the tests on Perl 5.10, 5.12 and
-    # 5.14 (#407, #506, #510)
+    # Minimum versions: the oldest that pass the tests on Perl 5.8.3, 5.8.9,
+    # 5.10, 5.12 and 5.14 (#407, #506, #510, #518)
     PREREQ_PM => {
-        'Data::Dump'           => 0,
+        # 0.01 dumps an object as code that does not compile
+        'Data::Dump'           => '0.02',
+        # Not used directly; with 5.8.9's 2.07_02, File::Temp warns on loading
+        'File::Path'           => '2.08',
         'Getopt::Long'         => '2.39',
         'JSON::PP'             => 0,
         'List::Util'           => '1.33',
         'Moose'                => '2.0600',
         'MooseX::Singleton'    => '0.23',
         'namespace::autoclean' => 0,
+        # Not core before 5.10.1; the File::Temp Path::Tiny uses needs 0.221
+        'parent'               => '0.221',
         'Path::Tiny'           => '0.125',
         'Pod::Usage'           => 0,
         # The oldest that writes the .perlcrc as CPAN::Meta::YAML did; 1.48 and

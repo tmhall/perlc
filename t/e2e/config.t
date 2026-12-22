@@ -9,10 +9,10 @@ use Test2::V0;
 
 plan 8;
 
-use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(make_lib_dir run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
@@ -119,10 +119,11 @@ subtest 'invalid options are not saved' => sub {
     plan 2 * @cases;
 
     for my $case (@cases) {
-        my $test_name = delete $case->{test_name} // confess 'test_name is required';
-        my $args      = delete $case->{args}      // confess 'args is required';
+        my $named_args = Local::NamedArgs->new(%$case);
+        my $test_name  = $named_args->get_r('test_name');
+        my $args       = $named_args->get_r('args');
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $named_args->done;
 
         my $lib_dir = make_lib_dir( \%files );
         my $result  = run_perlc( qw(config add), '--lib', $lib_dir, @$args );
@@ -156,12 +157,13 @@ subtest 'mistakes in a config subcommand are explained' => sub {
     my $lib_dir = make_lib_dir( \%files );
 
     for my $case (@cases) {
-        my $test_name        = delete $case->{test_name}        // confess 'test_name is required';
-        my $args             = delete $case->{args}             // confess 'args is required';
-        my $expected_message = delete $case->{expected_message} // confess 'expected_message is required';
-        my $help_command     = delete $case->{help_command}     // 'perlc config --help';
+        my $named_args       = Local::NamedArgs->new(%$case);
+        my $test_name        = $named_args->get_r('test_name');
+        my $args             = $named_args->get_r('args');
+        my $expected_message = $named_args->get_r('expected_message');
+        my $help_command     = $named_args->get_o( 'help_command', 'perlc config --help' );
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $named_args->done;
 
         my $result = run_perlc( @$args, '--lib', $lib_dir );
 

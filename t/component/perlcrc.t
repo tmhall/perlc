@@ -7,13 +7,13 @@ use Test2::V0;
 
 plan 7;
 
-use Carp qw(confess);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
 use App::perlc::UsageError;
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(temp_dir);
 
 # Each .perlcrc loaded from its own dir, so several load side by side
@@ -125,11 +125,12 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $name     = delete $case->{name}     // confess 'name is required';
-        my $content  = delete $case->{content}  // confess 'content is required';
-        my $expected = delete $case->{expected} // confess 'expected is required';
+        my $args     = Local::NamedArgs->new(%$case);
+        my $name     = $args->get_r('name');
+        my $content  = $args->get_r('content');
+        my $expected = $args->get_r('expected');
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $args->done;
 
         my $dir = make_dir($content);
 

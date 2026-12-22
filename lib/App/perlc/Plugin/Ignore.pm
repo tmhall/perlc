@@ -16,7 +16,7 @@ use parent 'App::perlc::Plugin';
 sub ignored {
     my $self = shift;
 
-    return $self->{ignored} //= [];
+    return $self->{ignored} ||= [];
 }
 
 # Validated as each added (a RelativeFile must exist), so a bad option fails

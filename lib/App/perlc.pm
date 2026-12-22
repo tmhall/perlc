@@ -123,7 +123,7 @@ sub build_script {
     # A mistake in the options or .perlcrc, a usage error: says why, and where
     # the usage is
     if ( !eval { $self->process_configuration; 1 } ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+        my $usage_error = App::perlc::UsageError->caught($@) or die $@;
 
         ( my $script = $0 ) =~ s{.*/}{};
 
@@ -249,7 +249,7 @@ sub process_configuration {
     # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
     # invalid option, without custom options, saying why
     if ( !$perlcrc ) {
-        my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+        my $usage_error = App::perlc::UsageError->caught($@) or die $@;
 
         if ( $cli_initial->help ) {
             $cli_initial->print_help( perlcrc_error => $usage_error );
@@ -391,7 +391,7 @@ sub find_lib_dir {
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
-    $dir = path( $dir // Path::Tiny->cwd )->absolute;
+    $dir = path( $dir || Path::Tiny->cwd )->absolute;
 
     my ( $cwd_git_root, @cwd_lib_dirs );
 
@@ -424,7 +424,7 @@ sub search_cwd {
 sub get_inc_lib_dirs {
     my ( $self, %args ) = @_;
 
-    my $cwd_lib_dirs = delete $args{cwd_lib_dirs} // [];
+    my $cwd_lib_dirs = delete $args{cwd_lib_dirs} || [];
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
@@ -443,7 +443,7 @@ sub get_inc_lib_dirs {
 
         # Load error names the file, as warning does: "it" instead
         if ( !eval { $perlcrc->load; 1 } ) {
-            my $usage_error = App::perlc::UsageError->caught($@) // die $@;
+            my $usage_error = App::perlc::UsageError->caught($@) or die $@;
             my $load_error  = "$usage_error";
 
             my $perlcrc_path = $perlcrc->path;
@@ -517,7 +517,7 @@ sub process_plugins {
         }
     }
 
-    for my $module_and_config_string ( @{ $self->cli_final->plugin // [] } ) {
+    for my $module_and_config_string ( @{ $self->cli_final->plugin || [] } ) {
         my ( $module, $config_string ) = split /=/, $module_and_config_string, 2;
 
         # Module still loaded, its config string checked once filled in
@@ -586,7 +586,7 @@ sub determine_script_id {
     # Dir tells repos apart in shared tempdir; branch, work within one
     my $dir_name = $git_root->basename;
 
-    my $branch = App::perlc::Git->new( root => $git_root )->branch // return $dir_name;
+    my $branch = App::perlc::Git->new( root => $git_root )->branch or return $dir_name;
     $branch =~ s/[^\w.-]/-/g;
 
     # A worktree is often already named after its branch
