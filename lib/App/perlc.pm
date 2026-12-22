@@ -6,7 +6,7 @@ use warnings;
 our $VERSION = '0.057';
 
 use Carp qw(confess);
-use Data::Dump qw(pp);
+use Data::Dumper ();
 use List::Util qw(
     all
     any
@@ -158,10 +158,6 @@ sub build_script {
     my %is_listed_hook = map  { $_ => 1 } map { $_->runtime_hooks } @runtime_plugins;
     my @runtime_hooks  = grep { $is_listed_hook{$_} } App::perlc::Runtime::RUNTIME_HOOKS();
 
-    # Lined up beneath hooks => and plugins =>
-    ( my $runtime_hooks_dump   = pp( \@runtime_hooks ) )   =~ s/\n/\n        /g;
-    ( my $runtime_plugins_dump = pp( \@runtime_plugins ) ) =~ s/\n/\n        /g;
-
     my $fh = $self->open_script;
 
     $fh->print(<<"END_OF_HEADER");
@@ -172,18 +168,18 @@ sub build_script {
 use strict;
 use warnings;
 
-use lib @{[ pp( $self->perlc_lib_dir ) ]};
+use lib @{[ perl_literal( $self->perlc_lib_dir ) ]};
 
 use App::perlc::Runtime;
 
 my \$perlc;
 BEGIN {
     \$perlc = App::perlc::Runtime->new(
-        lib_dir       => @{[ pp( $self->lib_path->stringify ) ]},
-        given_lib_dir => @{[ pp( $self->given_lib_path->stringify ) ]},
+        lib_dir       => @{[ perl_literal( $self->lib_path->stringify ) ]},
+        given_lib_dir => @{[ perl_literal( $self->given_lib_path->stringify ) ]},
         package_count => @{[ scalar @relative_files ]},
-        hooks         => $runtime_hooks_dump,
-        plugins       => $runtime_plugins_dump,
+        hooks         => @{[ perl_literal( \@runtime_hooks ) ]},
+        plugins       => @{[ perl_literal( \@runtime_plugins ) ]},
     );
     \$perlc->on_runtime_setup();
 }
@@ -197,7 +193,7 @@ END_OF_HEADER
             next if $is_seen_namespace{ $namespace->pkg }++;
 
             # Spaces align namespace with packages after it in generated script
-            $fh->print(qq{BEGIN { \$perlc->on_runtime_namespace_start(       @{[ pp( $namespace->pkg ) ]}); }\n});
+            $fh->print(qq{BEGIN { \$perlc->on_runtime_namespace_start(       @{[ perl_literal( $namespace->pkg ) ]}); }\n});
         }
 
         my $pkg = $relative_file->pkg;
@@ -213,6 +209,20 @@ END_OF_HEADER
     $fh->print(qq{BEGIN { \$perlc->on_runtime_finish(); }\n});
 
     return $self->script_path;
+}
+
+# One line, same for same data, safe for any string
+sub perl_literal {
+    my ($value) = @_;
+
+    local $Data::Dumper::Indent    = 0;
+    local $Data::Dumper::Quotekeys = 0;
+    local $Data::Dumper::Sortkeys  = 1;
+    local $Data::Dumper::Terse     = 1;
+    local $Data::Dumper::Useqq     = 1;
+
+    my $literal = Data::Dumper::Dumper($value);
+    return $literal;
 }
 
 sub purge_old_generated_perlc_scripts {
