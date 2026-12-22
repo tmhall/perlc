@@ -6,7 +6,7 @@ use warnings;
 our $VERSION = '0.057';
 
 use Carp qw(confess);
-use MooseX::Singleton;
+use Moose;
 use Path::Tiny qw(path);
 
 use App::perlc::CLI;
@@ -82,6 +82,35 @@ has 'script_path' => (
     lazy    => 1,
     default => sub { path($0) },
 );
+
+# The one App::perlc of a run, which Perlcrc reads the command line from
+{
+    my $instance;
+
+    sub initialize {
+        my ( $class, %args ) = @_;
+
+        my $argv = delete $args{argv} or confess 'argv is required';
+
+        confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+        confess 'App::perlc is already initialized'          if $instance;
+
+        $instance = $class->new( argv => $argv );
+
+        return $instance;
+    }
+
+    sub instance {
+        return $instance || confess 'App::perlc is not initialized';
+    }
+
+    # So initialize can be called again
+    sub clear_instance {
+        undef $instance;
+
+        return;
+    }
+}
 
 # Kept on LibPath, so the checked process reads them without App::perlc or
 # Path::Tiny.  Set from the dir as given or found, undef to unset; read as its
