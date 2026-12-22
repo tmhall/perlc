@@ -286,7 +286,7 @@ sub skip_reason_for_symlinks {
 # Clear App::perlc (holding its Perlcrc) and every plugin singleton, so nothing
 # carries over between tests in one process
 sub reset_singletons {
-    App::perlc->_clear_instance;    ## no critic (ProtectPrivateSubs) MooseX::Singleton gives no public reset
+    App::perlc->clear_instance;
 
     for my $plugin_class ( grep {/\AApp::perlc::Plugin::\w+\z/x} loaded_classes() ) {
         $plugin_class->clear_instance;
