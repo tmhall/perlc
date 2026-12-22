@@ -264,13 +264,15 @@ sub new_from_argv {
             push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
         }
 
-        my @getopt_config = qw(bundling no_ignore_case);
+        # Global configuration: default clears the last parse's pass_through
+        my @getopt_config = qw(default bundling no_ignore_case);
         push @getopt_config, 'pass_through' if !$perlcrc;
 
         # Getopt::Long reports errors only by warning
         local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
 
-        Getopt::Long::Parser->new( config => \@getopt_config )->getoptionsfromarray( \@argv, \%parsed, @getopt_specs );
+        Getopt::Long::Configure(@getopt_config);
+        Getopt::Long::GetOptionsFromArray( \@argv, \%parsed, @getopt_specs );
     };
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};

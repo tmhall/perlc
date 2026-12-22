@@ -38,11 +38,11 @@ WriteMakefile(
 
     CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
     # Minimum versions: the oldest that pass the tests on Perl 5.8.3, 5.8.9,
-    # 5.10, 5.12 and 5.14 (#407, #506, #510, #518)
+    # 5.10, 5.12 and 5.14 (#407, #506, #510, #518, #544)
     PREREQ_PM => {
         # Not used directly; with 5.8.9's 2.07_02, File::Temp warns on loading
         'File::Path'           => '2.08',
-        'Getopt::Long'         => '2.39',
+        'Getopt::Long'         => '2.36',
         'JSON::PP'             => 0,
         'List::Util'           => 0,
         'Moose'                => '2.0600',
