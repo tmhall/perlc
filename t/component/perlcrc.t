@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 7;
+plan 9;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -135,6 +135,97 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
         my $dir = make_dir($content);
 
         is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected", $name );
+    }
+};
+
+# lib_print is a flag, script_id a string and ignore a list of strings
+subtest 'the values an option can have in a .perlcrc' => sub {
+    my @cases = (
+        {   name     => 'a flag given 1',
+            option   => 'lib_print: 1',
+            expected => { lib_print => 1 },
+        },
+        {   name     => 'a flag given 0, as --no-lib-print saves',
+            option   => 'lib_print: 0',
+            expected => { lib_print => 0 },
+        },
+        {   name     => 'a flag given an empty string',
+            option   => "lib_print: ''",
+            expected => { lib_print => '' },
+        },
+        {   name     => 'a flag without a value counts as not saved',
+            option   => 'lib_print: ~',
+            expected => {},
+        },
+        {   name     => 'a string',
+            option   => 'script_id: nightly',
+            expected => { script_id => 'nightly' },
+        },
+        {   name     => 'a string that is empty',
+            option   => "script_id: ''",
+            expected => { script_id => '' },
+        },
+        {   name     => 'a string that is a number',
+            option   => 'script_id: 0',
+            expected => { script_id => 0 },
+        },
+        {   name     => 'a list',
+            option   => "ignore:\n    - 'A::'\n    - ''",
+            expected => { ignore => [ 'A::', '' ] },
+        },
+        {   name     => 'an empty list counts as not saved',
+            option   => 'ignore: []',
+            expected => {},
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $args     = Local::NamedArgs->new(%$case);
+        my $name     = $args->get_r('name');
+        my $option   = $args->get_r('option');
+        my $expected = $args->get_r('expected');
+
+        $args->done;
+
+        my $perlcrc = App::perlc::Perlcrc->new( dir => make_dir("default_cli:\n  $option\n") )->load;
+
+        is( $perlcrc->default_cli->TO_HASH, $expected, $name );
+    }
+};
+
+subtest 'an option with a value it cannot have in a .perlcrc' => sub {
+    my @cases = (
+        { name => 'a flag given true',              option => 'lib_print: true' },
+        { name => 'a flag given 2',                 option => 'lib_print: 2' },
+        { name => 'a flag given 00',                option => 'lib_print: 00' },
+        { name => 'a flag given a list',            option => "lib_print:\n    - 1" },
+        { name => 'a flag given a hash',            option => 'lib_print: {}' },
+        { name => 'a string without a value',       option => 'script_id: ~' },
+        { name => 'a string given a list',          option => "script_id:\n    - nightly" },
+        { name => 'a string given a hash',          option => 'script_id: {}' },
+        { name => 'a list without a value',         option => 'ignore: ~' },
+        { name => 'a list given a string',          option => "ignore: 'A::'" },
+        { name => 'a list given a hash',            option => 'ignore: {}' },
+        { name => 'a list with an item left empty', option => "ignore:\n    - 'A::'\n    - ~" },
+        { name => 'a list holding a list',          option => "ignore:\n    -\n      - 'A::'" },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $args   = Local::NamedArgs->new(%$case);
+        my $name   = $args->get_r('name');
+        my $option = $args->get_r('option');
+
+        $args->done;
+
+        my $dir = make_dir("default_cli:\n  $option\n");
+        my ($option_name) = split /:/, $option;
+
+        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load },
+            "@{[ $dir->child('.perlcrc') ]} has an invalid value for default_cli $option_name", $name );
     }
 };
 
