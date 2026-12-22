@@ -81,4 +81,5 @@ t/unit/runtime.t
 t/unit/util.t
 t/unit/util_args_for_spawn.t
 t/unit/util_cmd_output.t
+t/unit/util_perl_literal.t
 t/unit/util_throw_usage_error.t

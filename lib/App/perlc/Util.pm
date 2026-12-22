@@ -14,6 +14,7 @@ BEGIN {
         lib_root_for_module
         natural_sort_cmp
         perl_file_to_pkg
+        perl_literal
         perl_pkg_to_file
         perl_quote
         shell_quote
@@ -200,6 +201,25 @@ sub lib_root_for_module {
     }
 
     return;
+}
+
+# Perl literal of plain data, for generated code: one line, the same for the
+# same data, safe for any string
+#
+#     perl_literal( { b => 1, a => "x\ty" } );    # {a => "x\ty",b => 1}
+sub perl_literal {
+    my ($value) = @_;
+
+    require Data::Dumper;    # only when called, as Util loads nothing else
+
+    local $Data::Dumper::Indent    = 0;
+    local $Data::Dumper::Quotekeys = 0;
+    local $Data::Dumper::Sortkeys  = 1;
+    local $Data::Dumper::Terse     = 1;
+    local $Data::Dumper::Useqq     = 1;
+
+    my $literal = Data::Dumper::Dumper($value);
+    return $literal;
 }
 
 # Perl single-quoted string literal, for generated code
