@@ -58,6 +58,13 @@ cpanm Data::OptList@0.113
 cpanm Sub::Exporter@0.990
 ```
 
+On 5.8 with GCC 14 or later, Package::Stash::XS, which Moose needs, fails to
+compile. Install it with that error made a warning:
+
+```bash
+PERL_MM_OPT=OPTIMIZE=-Wno-error=incompatible-pointer-types cpanm Package::Stash::XS
+```
+
 ## Usage
 
 From anywhere inside a repository:

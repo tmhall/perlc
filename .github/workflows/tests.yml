@@ -108,9 +108,14 @@ jobs:
 
       # MakeMaker before 6.57 (Perl 5.12 and older) doesn't write the MYMETA
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
-      # TEST_REQUIRES; upgrade it first
+      # TEST_REQUIRES; upgrade it first.  On 5.8, Package::Stash::XS, which
+      # Moose needs, passes an HE * to strncmp, an error since GCC 14; make it
+      # a warning, as it is in clang.  One word, as MakeMaker 6.17 splits on
+      # spaces.
       - name: Install the prerequisites from Makefile.PL
         id: install
+        env:
+          PERL_MM_OPT: ${{ startsWith(matrix.perl, '5.8') && 'OPTIMIZE=-Wno-error=incompatible-pointer-types' || '' }}
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .
