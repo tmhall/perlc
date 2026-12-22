@@ -25,15 +25,14 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
 
 ## Pitfalls
 
-- **Perl 5.8.3 and up.** Moose's minimum sets the floor: no defined-or
-  operator `//`, `s///r` or other later syntax. Perls before 5.12 warn on
-  `split` in scalar context, so split into an array. 5.8.3 fails to match `$`
-  under `/m` before an inner newline, so tests match `\n` instead. On 5.8 and
-  5.10, Moose needs Sub::Exporter 0.990 and Data::OptList 0.113 installed
-  first; their latest releases need 5.12. A bare `require` under the require
-  override can crash perl before 5.16, so that test skips there.
-- **Two processes.** The build side (perlc itself, on Moose) writes the
-  script; the checked process runs it with `App::perlc::Runtime` and the
+- **Perl 5.8.3 and up.** No defined-or operator `//`, `s///r` or other later
+  syntax. Perls before 5.12 warn on `split` in scalar context, so split into
+  an array. 5.8.3 fails to match `$` under `/m` before an inner newline, so
+  tests match `\n` instead. The Carp that Perls before 5.16 ship ends a
+  message without a period, so tests accept both. A bare `require` under the
+  require override can crash perl before 5.16, so that test skips there.
+- **Two processes.** The build side (perlc itself, on `App::perlc::OO`) writes
+  the script; the checked process runs it with `App::perlc::Runtime` and the
   plugins that have a runtime hook, dumped in with Data::Dumper. Anything the
   checked process loads can hide a `use` missing from the repository being
   checked. `xt/author/runtime_without_dependencies.t` holds the allowlist of
@@ -66,8 +65,11 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
 
 Don't propose changing these.
 
-- The build side stays on Moose; the checked process loads no Moose (#194,
-  #205).
+- The build side's classes use `App::perlc::OO`, not Moose or Moo (#205). It
+  has no roles, method modifiers, delegation, `BUILD`, or type constraints
+  beyond an option's type, and every default is lazy. It loads nothing else
+  from perlc, and the checked process never loads it. The option logic lives
+  in its `Field` and `Class`, although only `App::perlc::CLI` uses it.
 - The checked process loads only what the allowlist names (#179, #285).
 - Hooks are prefixed with their stage (#253). Plugins see the build and the
   runtime only through their own interfaces (#360).
