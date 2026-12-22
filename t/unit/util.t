@@ -275,7 +275,8 @@ subtest perl_quote => sub {
         $args->done;
 
         my $quoted_string    = perl_quote($string);
-        my $evaluated_string = eval($quoted_string) // confess "Unable to eval $quoted_string: $@";    ## no critic (ProhibitStringyEval)
+        my $evaluated_string = eval($quoted_string);    ## no critic (ProhibitStringyEval)
+        confess "Unable to eval $quoted_string: $@" unless defined $evaluated_string;
 
         is( $quoted_string,    $expected, "$test_name: quoted" );
         is( $evaluated_string, $string,   "$test_name: evaluates back to the string" );

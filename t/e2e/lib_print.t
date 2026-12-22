@@ -74,7 +74,7 @@ subtest 'with --script-only' => sub {
     my $result = run_perlc( '--lib', $lib_dir, '--lib-print', '--script-only' );
 
     my @stdout_lines = split /\n/x, $result->{stdout};
-    my $script_name  = $stdout_lines[1] // '';
+    my $script_name  = $stdout_lines[1] || '';
 
     is( $result->{exit},      0,             'passes' ) or diag $result->{stderr};
     is( scalar @stdout_lines, 2,             'prints two lines' );

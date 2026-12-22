@@ -35,7 +35,7 @@ subtest 'lib_path and given_lib_path before set_lib_path' => sub {
         $args->done;
 
         my $error     = dies { App::perlc::LibPath->can($accessor)->() };
-        my ($message) = split /\n/, $error // '';
+        my ($message) = split /\n/, $error || '';
 
         like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "$accessor: confesses" );
     }

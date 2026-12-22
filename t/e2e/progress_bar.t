@@ -175,7 +175,8 @@ sub run_perlc_with_stderr_on_terminal {    ## no critic (RequireArgUnpacking) un
     my $status;
 
     my $stdout = capture_stdout {
-        my $pid = fork // die "Cannot fork: $!";
+        my $pid = fork;
+        die "Cannot fork: $!" unless defined $pid;
 
         if ( $pid == 0 ) {
             open STDERR, '>&', $pty->slave or _exit(126);
