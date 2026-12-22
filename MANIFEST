@@ -72,6 +72,7 @@ t/e2e/sort_most_used.t
 t/e2e/sort_shuffle.t
 t/e2e/test_perlc.t
 t/e2e/verbose.t
+t/lib/Local/NamedArgs.pm
 t/lib/Local/PerlcTest.pm
 t/unit/lib_entry.t
 t/unit/lib_entry_namespaces.t
