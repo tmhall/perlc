@@ -17,7 +17,7 @@ use App::perlc::Path qw(path);
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(
-    skip_reason_for_symlinks
+    skip_reason_for_making_symlinks
     temp_dir
 );
 
@@ -124,18 +124,32 @@ subtest 'absolute, relative and realpath' => sub {
         'realpath of nothing dies'
     );
 
+    # On Windows too, though Cwd's realpath alone doesn't follow a link to a dir there
     subtest 'realpath follows symlinks' => sub {
-        if ( my $skip_reason = skip_reason_for_symlinks() ) {
+        if ( my $skip_reason = skip_reason_for_making_symlinks() ) {
             skip_all $skip_reason;
         }
 
-        plan 1;
+        plan 3;
 
-        my $target = $dir->child('target')->mkdir;
-        my $link   = $dir->child('link');
-        symlink "$target", "$link" or die "symlink: $!";
+        my $target = $dir->child( 'target', 'inner' )->mkdir;
 
-        is( $link->realpath->stringify, $target->realpath->stringify, 'to the dir linked to' );
+        my %target_for_link = (
+            absolute => "$target",
+            up       => '..',
+            one      => 'two',
+            two      => 'one',
+        );
+
+        for my $link ( sort keys %target_for_link ) {
+            symlink $target_for_link{$link}, $target->child($link) or die "Unable to link $link: $!";
+        }
+
+        is( $target->child('absolute')->realpath->stringify, $target->realpath->stringify,         'to a dir' );
+        is( $target->child('up')->realpath->stringify,       $target->parent->realpath->stringify, 'to the dir above' );
+
+        my $loop = $target->child('one');
+        is( dies { $loop->realpath }, "Could not find the real path of $loop: its symlinks loop\n", 'dies on a loop' );
     };
 };
 

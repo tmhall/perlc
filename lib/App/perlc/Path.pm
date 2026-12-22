@@ -163,7 +163,19 @@ sub relative {
 sub realpath {
     my $self = shift;
 
-    my $realpath = Cwd::realpath( $self->{path} );
+    # A link itself followed first, as Cwd doesn't follow one to a dir on Windows
+    # (#470), where a loop of dirs would go unseen
+    my $target = $self;
+    my %is_seen;
+
+    while ( -l $target->{path} ) {
+        die "Could not find the real path of $self: its symlinks loop\n" if $is_seen{$target}++;
+
+        my $link = readlink $target->{path};
+        $target = File::Spec->file_name_is_absolute($link) ? ref($self)->_new($link) : $target->sibling($link);
+    }
+
+    my $realpath = Cwd::realpath( $target->{path} );
     die "Could not find the real path of $self: $!\n" if !defined $realpath;
 
     return ref($self)->_new($realpath);
