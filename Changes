@@ -11,6 +11,8 @@ Revision history for App-perlc
     [Internal]
       - Test names given with dashes in perlc config, and move the reading of
         its arguments into a sub of its own (#525).
+      - lib and bin no longer use the defined-or operator, a step towards
+        Perl 5.8 (#516).
 
 0.056  2026-12-22
     [Changed]

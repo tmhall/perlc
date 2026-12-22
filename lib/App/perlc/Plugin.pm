@@ -47,7 +47,7 @@ use App::perlc::Util qw(lazy_confess);
     my $plugin_build;
 
     sub build {
-        return $plugin_build // lazy_confess('build is only for build hooks, while perlc builds the generated script');
+        return $plugin_build || lazy_confess('build is only for build hooks, while perlc builds the generated script');
     }
 
     sub set_build {
@@ -66,7 +66,7 @@ use App::perlc::Util qw(lazy_confess);
     my $plugin_runtime;
 
     sub runtime {
-        return $plugin_runtime // lazy_confess('runtime is only for runtime hooks, in the generated script');
+        return $plugin_runtime || lazy_confess('runtime is only for runtime hooks, in the generated script');
     }
 
     sub set_runtime {

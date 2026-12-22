@@ -100,8 +100,8 @@ sub args_for_spawn {
 sub cmd_output {
     my %args = @_;
 
-    my $cmd         = delete $args{cmd}         // lazy_confess('cmd is required');
-    my $working_dir = delete $args{working_dir} // lazy_confess('working_dir is required');
+    my $cmd         = delete $args{cmd}         or lazy_confess('cmd is required');
+    my $working_dir = delete $args{working_dir} or lazy_confess('working_dir is required');
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
@@ -109,8 +109,7 @@ sub cmd_output {
     require Cwd;
 
     # Checked, as chdir undef would go to $HOME
-    my $cwd = Cwd::getcwd()    #
-        // die "unable to find the cwd: $!\n";
+    my $cwd = Cwd::getcwd() or die "unable to find the cwd: $!\n";
 
     chdir $working_dir
         or die "unable to chdir to $working_dir: $!\n";
