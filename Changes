@@ -21,10 +21,11 @@ Revision history for App-perlc
         its arguments into a sub of its own (#525).
 
 0.056  2026-12-22
+    [Added]
+      - perlc supports Perl 5.10 and later, rather than only 5.14 and
+        later, and CI tests it on 5.10 and 5.12. The README gives the two of
+        Moose's prerequisites to install first on 5.10 (#507).
     [Changed]
-      - perlc needs Perl 5.10 or later, rather than 5.14, and CI tests it
-        on 5.10 and 5.12. The README gives the two of Moose's prerequisites
-        to install first on 5.10 (#507).
       - perlc reads and writes the .perlcrc with YAML::Tiny 1.57, rather
         than CPAN::Meta::YAML, which is for CPAN metadata only (#510).
       - The notice for a lib directory found from git's modules names it
