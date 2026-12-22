@@ -529,16 +529,16 @@ sub on_build_sort {
 # Plugin leaving out each config, a package
 package Local::FilterPlugin;    ## no critic (ProhibitMultiplePackages) test plugin, beside the others
 
-use List::Util qw(none);
+use App::perlc::Util qw(any);
 
 use parent -norequire, 'App::perlc::Plugin';
 
 sub on_build_filter {
     my ( $self, $relative_file ) = @_;
 
-    my $is_kept = none { $_ eq $relative_file->pkg } @{ $self->config };
+    my $is_left_out = any { $_ eq $relative_file->pkg } @{ $self->config };
 
-    return $is_kept;
+    return !$is_left_out;
 }
 
 # Plugin sorting packages in dirs with the fewest packages first, counted in

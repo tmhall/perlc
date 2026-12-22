@@ -17,6 +17,8 @@ Revision history for App-perlc
         and no longer requires Data::Dump (#531).
       - perlc no longer requires namespace::autoclean, which brought in
         namespace::clean and B::Hooks::EndOfScope (#534).
+      - perlc works with any version of List::Util, which is core, rather than
+        requiring 1.33, newer than Perls before 5.20 ship (#536).
       - A name given to perlc config that isn't a saved custom option is
         reported as neither that nor a perlc option, as it may be a mistyped
         one, and before a mistake in the options after it (#525).

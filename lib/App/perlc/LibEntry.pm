@@ -4,10 +4,12 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use List::Util qw(any);
 use Moose;
 
-use App::perlc::Util qw(perl_pkg_to_file);
+use App::perlc::Util qw(
+    any
+    perl_pkg_to_file
+);
 
 # Entry in lib dir: lib dir itself (root namespace ''), namespace (Foo::,
 # a dir) or package (Foo, a .pm).  Foo.pm and Foo/ are two entries.

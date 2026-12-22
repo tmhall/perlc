@@ -3,9 +3,8 @@ package App::perlc::Plugin::Ignore;
 use strict;
 use warnings;
 
-use List::Util qw(any);
-
 use App::perlc::RelativeFile;
+use App::perlc::Util qw(any);
 
 use parent 'App::perlc::Plugin';
 
