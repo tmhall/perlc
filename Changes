@@ -2,16 +2,17 @@ Revision history for App-perlc
 
 0.057  Not Released
     [Added]
+      - perlc supports Perl 5.8.3, Moose's minimum, and later, rather than
+        only 5.10 and later, and CI tests it on 5.8.3 and 5.8.9. The README
+        gives what to install first on 5.8 (#516, #517, #519).
       - perlc config takes a custom option's name with its leading dashes
         too, as in perlc config delete --no-soap (#525).
     [Changed]
-      - perlc needs Perl 5.8.3, Moose's minimum, or later, rather than
-        5.10, and CI tests it on 5.8.3 and 5.8.9. The README gives what to
-        install first on 5.8. perlc requires File::Path 2.08, as with 5.8.9's
-        2.07_02, File::Temp warns on loading (#516, #517, #519).
       - perlc requires parent 0.221, which isn't core before Perl 5.10.1,
         and Data::Dump 0.02. Each minimum is the oldest that passes the
         tests on Perl 5.8.3 and 5.8.9 as well as 5.10 to 5.14 (#518).
+      - perlc requires File::Path 2.08, as with 5.8.9's 2.07_02, File::Temp
+        warns on loading (#519).
       - A name given to perlc config that isn't a saved custom option is
         reported as neither that nor a perlc option, as it may be a mistyped
         one, and before a mistake in the options after it (#525).
