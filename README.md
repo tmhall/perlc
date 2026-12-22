@@ -50,8 +50,8 @@ Or from a checkout:
 perl Makefile.PL && make && make test && make install
 ```
 
-On Perl 5.10, first install the last releases of two of Moose's prerequisites
-that run there, one at a time:
+On Perl 5.8 and 5.10, first install the last releases of two of Moose's
+prerequisites that run there, one at a time:
 
 ```bash
 cpanm Data::OptList@0.113

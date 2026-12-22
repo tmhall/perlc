@@ -1,7 +1,7 @@
 use strict;
 use warnings;
 
-use 5.010;
+use 5.008003;
 
 use ExtUtils::MakeMaker;
 
@@ -32,7 +32,8 @@ WriteMakefile(
     ABSTRACT_FROM    => 'lib/App/perlc.pm',
     AUTHOR           => 'Miller Hall <tmhall@cpan.org>',
     LICENSE          => 'perl_5',
-    MIN_PERL_VERSION => '5.010',
+    # Moose's minimum
+    MIN_PERL_VERSION => '5.008003',
     EXE_FILES        => ['bin/perlc'],
 
     CONFIGURE_REQUIRES => { 'ExtUtils::MakeMaker' => '6.64', },
@@ -41,6 +42,8 @@ WriteMakefile(
     PREREQ_PM => {
         # 0.01 dumps an object as code that does not compile
         'Data::Dump'           => '0.02',
+        # Not used directly; with 5.8.9's 2.07_02, File::Temp warns on loading
+        'File::Path'           => '2.08',
         'Getopt::Long'         => '2.39',
         'JSON::PP'             => 0,
         'List::Util'           => '1.33',

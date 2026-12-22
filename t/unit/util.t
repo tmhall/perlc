@@ -379,14 +379,19 @@ subtest lazy_realpath => sub {
     is( lazy_realpath( $dir->child('link')->stringify ), $dir->child('real')->realpath->stringify, 'resolves a symlink' );
 };
 
-# Loads in checked process, so nothing but Exporter and pragmas
+# Loads in checked process, so nothing but Exporter and pragmas.  The pragmas
+# load more on some Perls: warnings.pm loads Carp and Exporter on 5.8.
 subtest 'loads only Exporter' => sub {
     plan 1;
 
+    my $print_loaded_files = 'binmode STDOUT; print map {"$_\n"} sort keys %INC';
+    my $pragma_files       = capture_stdout {
+        system args_for_spawn( $^X, '-Mstrict', '-Mwarnings', '-e', $print_loaded_files );
+    };
     my $loaded_files = capture_stdout {
-        system args_for_spawn( $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e',
-            'binmode STDOUT; print map {"$_\n"} sort keys %INC' );
+        system args_for_spawn( $^X, "-I$Bin/../../lib", '-MApp::perlc::Util', '-e', $print_loaded_files );
     };
 
-    is( [ split /\n/, $loaded_files ], [qw(App/perlc/Util.pm Exporter.pm strict.pm warnings.pm)], 'loads nothing else' );
+    my %expected_files = map { $_ => 1 } split( /\n/, $pragma_files ), 'App/perlc/Util.pm', 'Exporter.pm';
+    is( [ split /\n/, $loaded_files ], [ sort keys %expected_files ], 'loads nothing else' );
 };

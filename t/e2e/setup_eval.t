@@ -65,7 +65,8 @@ END_OF_PM
         }
     );
 
-    local $ENV{PERLC_TEST_ENV} = undef;
+    local %ENV = %ENV;
+    delete $ENV{PERLC_TEST_ENV};
 
     for my $case (@cases) {
         my $args           = Local::NamedArgs->new(%$case);
@@ -79,7 +80,7 @@ END_OF_PM
 
         if ( defined $expected_error ) {
             isnt( $result->{exit}, 0, "$test_name: fails" );
-            like( $result->{stderr}, qr/^\Q$expected_error\E$/m, "$test_name: says why" );
+            like( $result->{stderr}, qr/^\Q$expected_error\E\n/m, "$test_name: says why" );
         } else {
             is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
             like( $result->{stderr}, qr/syntax OK/, "$test_name: perl -c reports syntax OK" );
@@ -106,7 +107,8 @@ END_OF_PM
 
     my @cmd_option = ( '--setup-eval-cmd', "$PERL print_env.pl" );
 
-    local $ENV{PERLC_TEST_ENV} = undef;
+    local %ENV = %ENV;
+    delete $ENV{PERLC_TEST_ENV};
 
     my $result = run_perlc( '--lib', $lib_dir, @cmd_option );
     is( $result->{exit}, 0, 'applies the output' ) or diag $result->{stderr};

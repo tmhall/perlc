@@ -36,11 +36,11 @@ jobs:
       # Every Perl reports, so one failure doesn't hide another
       fail-fast: false
       matrix:
-        # On Linux, MIN_PERL_VERSION in Makefile.PL, which the defined-or
-        # operator sets at 5.10, a spread of the releases in between, and the
-        # latest release
+        # On Linux, MIN_PERL_VERSION in Makefile.PL, Moose's minimum of 5.8.3;
+        # 5.8, which is 5.8.9, the last 5.8, with newer core modules; a spread
+        # of the releases in between; and the latest release
         os: [ubuntu-latest]
-        perl: ["5.10", "5.12", "5.14", "5.16", "5.20", "5.26", "5.32", "5.38", "latest"]
+        perl: ["5.8.3", "5.8", "5.10", "5.12", "5.14", "5.16", "5.20", "5.26", "5.32", "5.38", "latest"]
 
         # On Windows, the latest only.  Windows bugs come from paths and line
         # endings, not the Perl version, and Linux catches the old Perls.
@@ -98,15 +98,15 @@ jobs:
         run: cpanm --notest CPAN::Changes
 
       # Moose needs Sub::Exporter and Data::OptList, whose latest releases need
-      # 5.12.  Install the last that run on 5.10 first, one at a time: together,
-      # cpanm pulls the latest Data::OptList for Sub::Exporter.
-      - name: Install Moose's prerequisites that still run on 5.10
-        if: matrix.perl == '5.10'
+      # 5.12.  Install the last that run on 5.8 and 5.10 first, one at a time:
+      # together, cpanm pulls the latest Data::OptList for Sub::Exporter.
+      - name: Install Moose's prerequisites that still run on 5.8 and 5.10
+        if: startsWith(matrix.perl, '5.8') || matrix.perl == '5.10'
         run: |
           cpanm --notest Data::OptList@0.113
           cpanm --notest Sub::Exporter@0.990
 
-      # MakeMaker before 6.57 (Perl 5.10 and 5.12) doesn't write the MYMETA
+      # MakeMaker before 6.57 (Perl 5.12 and older) doesn't write the MYMETA
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
       # TEST_REQUIRES; upgrade it first
       - name: Install the prerequisites from Makefile.PL
@@ -146,10 +146,10 @@ jobs:
               exit 1
           fi
 
-      # The latest Perl checks the MANIFEST and runs disttest; 5.10 and 5.12
-      # run disttest too
+      # The latest Perl checks the MANIFEST and runs disttest; the oldest, 5.8.3
+      # to 5.12, run disttest too
       - name: Write the Makefile
-        if: (matrix.perl == 'latest' || matrix.perl == '5.10' || matrix.perl == '5.12') && runner.os == 'Linux'
+        if: (matrix.perl == 'latest' || startsWith(matrix.perl, '5.8') || matrix.perl == '5.10' || matrix.perl == '5.12') && runner.os == 'Linux'
         run: perl Makefile.PL
 
       # distcheck lists the differences between the MANIFEST and the files in
@@ -168,10 +168,10 @@ jobs:
       # distribution also leaves out files a checkout has, such as
       # lib/.perlcrc, and older Perls load parts of themselves, such as
       # utf8_heavy.pl, from @INC on first use, so a test can pass from the
-      # checkout and fail from the tarball there (#484).  The oldest, 5.10 and
+      # checkout and fail from the tarball there (#484).  The oldest, 5.8.3 to
       # 5.12, run it too.
       - name: Run the tests from the contents of the tarball
-        if: (matrix.perl == 'latest' || matrix.perl == '5.10' || matrix.perl == '5.12') && runner.os == 'Linux'
+        if: (matrix.perl == 'latest' || startsWith(matrix.perl, '5.8') || matrix.perl == '5.10' || matrix.perl == '5.12') && runner.os == 'Linux'
         run: make disttest
 
   # The ruleset on main requires this one check, rather than a check per leg.

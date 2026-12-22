@@ -18,19 +18,20 @@ tools/critic-check
 The tests sit in `t/unit`, `t/component` and `t/e2e`, so `prove` needs `-r`.
 CI runs all four, and also checks that the branch and each commit name an
 issue (`issue-<n>-<name>`, `Issue #<n> ...`). `xt/author` needs
-Test::CodeAudit and CPAN::Changes. CI tests Perl 5.10 to the latest on
+Test::CodeAudit and CPAN::Changes. CI tests Perl 5.8.3 to the latest on
 Linux, and the latest on Windows, on each push; `xt` runs on the latest on
 Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test run that passes but writes to stderr fails CI. CI also runs
 `make distcheck` and `make disttest`.
 
 ## Pitfalls
 
-- **Perl 5.10 and up.** The defined-or operator `//` sets the floor: no
-  `s///r` or other later syntax. 5.10 warns on `split` in scalar context, so
-  split into an array. On 5.10, Moose needs Sub::Exporter 0.990 and
-  Data::OptList 0.113 installed first; their latest releases need 5.12. A bare
-  `require` under the require override can crash perl before 5.16, so that
-  test skips there.
+- **Perl 5.8.3 and up.** Moose's minimum sets the floor: no defined-or
+  operator `//`, `s///r` or other later syntax. Perls before 5.12 warn on
+  `split` in scalar context, so split into an array. 5.8.3 fails to match `$`
+  under `/m` before an inner newline, so tests match `\n` instead. On 5.8 and
+  5.10, Moose needs Sub::Exporter 0.990 and Data::OptList 0.113 installed
+  first; their latest releases need 5.12. A bare `require` under the require
+  override can crash perl before 5.16, so that test skips there.
 - **Two processes.** The build side (perlc itself, on Moose) writes the
   script; the checked process runs it with `App::perlc::Runtime` and the
   plugins that have a runtime hook, dumped in with Data::Dump. Anything the

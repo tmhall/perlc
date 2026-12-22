@@ -134,12 +134,14 @@ END_OF_PM
 
         is( $result->{exit} ? 0 : 1, $expected_overridden ? 0 : 1, "$test_name: passes only when not overridden" )
             or diag $result->{stderr};
-        is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden$/m ? 1 : 0,
+        is( $result->{stderr} =~ /^CORE::GLOBAL::require is overridden\n/m ? 1 : 0,
             $expected_overridden, "$test_name: overridden only for a plugin listing on_runtime_require" );
     }
 };
 
 subtest 'something else already overriding require is an error' => sub {
+    skip_all 'a require override breaks loading Moose before 5.8.9, so perlc dies before the check' if $] < 5.008009;
+
     plan 2;
 
     my $lib_dir = make_lib_dir( \%plugins );

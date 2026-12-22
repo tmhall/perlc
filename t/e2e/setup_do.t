@@ -35,11 +35,11 @@ subtest '--setup-do runs each file before any package is used' => sub {
         },
         {   test_name      => 'a file that cannot be read',
             files          => ['setup/missing.pl'],
-            expected_error => qr/^--setup-do setup\/missing\.pl is not a readable file$/m,
+            expected_error => qr/^--setup-do setup\/missing\.pl is not a readable file\n/m,
         },
         {   test_name      => 'code that dies',
             files          => ['setup/dies.pl'],
-            expected_error => qr/^--setup-do setup\/dies\.pl failed: no setup at \S+\Q$dies_file\E line 1\.$/m,
+            expected_error => qr/^--setup-do setup\/dies\.pl failed: no setup at \S+\Q$dies_file\E line 1\.\n/m,
         },
     );
 
@@ -62,7 +62,8 @@ END_OF_PM
     my $outside_file = $lib_dir->sibling('outside')->child('env.pl');
     $outside_file->touchpath->spew_utf8(q{$ENV{PERLC_TEST_ENV} = "on";});
 
-    local $ENV{PERLC_TEST_ENV} = undef;
+    local %ENV = %ENV;
+    delete $ENV{PERLC_TEST_ENV};
 
     for my $case (@cases) {
         my $args           = Local::NamedArgs->new(%$case);

@@ -233,7 +233,8 @@ END_OF_PM
         }
     );
 
-    local $ENV{PERLC_TEST_ENV} = undef;
+    local %ENV = %ENV;
+    delete $ENV{PERLC_TEST_ENV};
 
     my $result = run_perlc( '--lib', $lib_dir );
     isnt( $result->{exit}, 0, 'fails without it' );

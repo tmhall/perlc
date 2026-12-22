@@ -449,7 +449,7 @@ subtest 'loads without Moose' => sub {
         system $^X, "-I$Bin/../../lib", '-MApp::perlc::RelativeFile', '-e', 'print map {"$_\n"} sort keys %INC';
     };
 
-    unlike( $loaded_files, qr/^Moose[.]pm$/m, 'Moose is not loaded' );
+    unlike( $loaded_files, qr/^Moose[.]pm\n/m, 'Moose is not loaded' );
 };
 
 # One test: RelativeFile from args has the expected values, and exists
