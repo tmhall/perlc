@@ -292,7 +292,7 @@ sub new_from_argv {
 
         # Before any argument left over, which may be a mistyped option's value
         if ( $is_name_dashed && !defined $parsed{description} ) {
-            $class->_validate_dashed_name( %config_words, custom_options => $perlcrc->custom_options );
+            $class->_validate_config_name_is_saved( %config_words, custom_options => $perlcrc->custom_options );
         }
 
         if (@argv) {
@@ -358,10 +358,10 @@ sub _take_config_words {
     return %config_words;
 }
 
-# perlc config's custom option, given with dashes and no --description: must be
-# saved, else it may be a mistyped built-in option.  An unknown action is left
-# for App::perlc::Perlcrc to report
-sub _validate_dashed_name {
+# perlc config's name must be a saved custom option.  For one given with dashes
+# and no --description, which may be a mistyped built-in option.  An unknown
+# action is left for App::perlc::Perlcrc to report
+sub _validate_config_name_is_saved {
     my ( $class, %args ) = @_;
 
     my $config_action  = delete $args{config_action}  // confess 'config_action is required';
