@@ -8,11 +8,11 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use Carp qw(confess);
 use Path::Tiny qw(path);
 
 use App::perlc::CLI;
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
 
 skip_all 'git is not available' if !has_git();
@@ -37,11 +37,12 @@ subtest 'script ids from the branch' => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $name            = delete $case->{name}      // confess 'name is required';
-        my $branch_template = delete $case->{branch}    // confess 'branch is required';
-        my $id_template     = delete $case->{script_id} // confess 'script_id is required';
+        my $args            = Local::NamedArgs->new(%$case);
+        my $name            = $args->get_r('name');
+        my $branch_template = $args->get_r('branch');
+        my $id_template     = $args->get_r('script_id');
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $args->done;
 
         subtest $name => sub {
             plan 1;

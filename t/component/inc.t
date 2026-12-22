@@ -7,7 +7,6 @@ use Test2::V0;
 
 plan 5;
 
-use Carp qw(confess);
 use Config;
 use File::Spec;
 use FindBin qw($Bin);
@@ -15,6 +14,7 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::Perlcrc;
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(
     has_git
     make_git_repo
@@ -113,16 +113,17 @@ subtest 'lib directories found from @INC' => sub {
     plan scalar @cases;
 
     for my $case (@cases) {
-        my $name                       = delete $case->{name}                       // confess 'name is required';
-        my $dir_files                  = delete $case->{dirs}                       // confess 'dirs is required';
-        my $expected_indexes           = delete $case->{expected_indexes}           // confess 'expected_indexes is required';
-        my $missing                    = delete $case->{missing}                    // 0;
-        my $twice                      = delete $case->{twice}                      // 0;
-        my $cwd_lib_dir_indexes        = delete $case->{cwd_lib_dir_indexes}        // [];
-        my $ignored_reason_by_index    = delete $case->{ignored_reason_by_index}    // {};
-        my $unloadable_reason_by_index = delete $case->{unloadable_reason_by_index} // {};
+        my $args                       = Local::NamedArgs->new(%$case);
+        my $name                       = $args->get_r('name');
+        my $dir_files                  = $args->get_r('dirs');
+        my $expected_indexes           = $args->get_r('expected_indexes');
+        my $missing                    = $args->get_o( 'missing',                    0 );
+        my $twice                      = $args->get_o( 'twice',                      0 );
+        my $cwd_lib_dir_indexes        = $args->get_o( 'cwd_lib_dir_indexes',        [] );
+        my $ignored_reason_by_index    = $args->get_o( 'ignored_reason_by_index',    {} );
+        my $unloadable_reason_by_index = $args->get_o( 'unloadable_reason_by_index', {} );
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $args->done;
 
         subtest $name => sub {
             plan 2;
@@ -268,15 +269,15 @@ sub stderr_with_inc {
 
 # Whole note for the lib dir in lib, found from found_from: @INC copies aligned under it,
 # then to_save if given
-sub inc_note {
-    my %args = @_;
+sub inc_note {    ## no critic (RequireArgUnpacking) unpacked by Local::NamedArgs
+    my $args = Local::NamedArgs->new(@_);
 
-    my $found_from = delete $args{found_from} // confess 'found_from is required';
-    my $lib        = delete $args{lib}        // confess 'lib is required';
-    my $copies     = delete $args{copies}     // confess 'copies is required';
-    my $to_save    = delete $args{to_save}    // '';
+    my $found_from = $args->get_r('found_from');
+    my $lib        = $args->get_r('lib');
+    my $copies     = $args->get_r('copies');
+    my $to_save    = $args->get_o( 'to_save', '' );
 
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+    $args->done;
 
     my $inc_copies = join "\n           ", @$copies;
 

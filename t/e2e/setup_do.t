@@ -9,11 +9,11 @@ use Test2::V0;
 
 plan 1;
 
-use Carp qw(confess);
 use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(
     make_lib_dir
     run_perlc
@@ -65,11 +65,12 @@ END_OF_PM
     local $ENV{PERLC_TEST_ENV} = undef;
 
     for my $case (@cases) {
-        my $test_name      = delete $case->{test_name} // confess 'test_name is required';
-        my $files          = delete $case->{files}     // confess 'files is required';
-        my $expected_error = delete $case->{expected_error};
+        my $args           = Local::NamedArgs->new(%$case);
+        my $test_name      = $args->get_r('test_name');
+        my $files          = $args->get_r('files');
+        my $expected_error = $args->get_o('expected_error');
 
-        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+        $args->done;
 
         my $result = run_perlc( '--lib', $lib_dir, map { ( '--setup-do', $_ ) } @$files );
 
