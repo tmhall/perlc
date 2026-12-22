@@ -44,7 +44,7 @@ subtest 'cmd_output([invalid args])' => sub {
         $named_args->done;
 
         my $error     = dies { cmd_output(@$args) };
-        my ($message) = split /\n/, $error // '';
+        my ($message) = split /\n/, $error || '';
 
         like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "$test_name: confesses" );
     }

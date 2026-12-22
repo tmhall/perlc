@@ -73,7 +73,7 @@ subtest 'new([invalid args])' => sub {
         $named_args->done;
 
         my $error     = dies { App::perlc::Runtime->new(@$args) };
-        my ($message) = split /\n/, $error // '';
+        my ($message) = split /\n/, $error || '';
 
         like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "$test_name: confesses" );
     }
@@ -140,7 +140,7 @@ subtest 'hooks call only the plugins listing them in runtime_hooks' => sub {
 sub recorder_plugin {
     my ( $name, $extra_code ) = @_;
 
-    $extra_code //= '';
+    $extra_code ||= '';
 
     my $plugin_code = <<"END_OF_PM";
 package Recorder::$name;

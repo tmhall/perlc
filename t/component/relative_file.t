@@ -490,9 +490,9 @@ sub confesses_like {    ## no critic (RequireArgUnpacking) unpacked by Local::Na
     $named_args->done;
 
     my $error     = dies { App::perlc::RelativeFile->new(@$args) };
-    my ($message) = split /\n/, $error // '';
+    my ($message) = split /\n/, $error || '';
 
-    my $args_name = join ' ', map { $_ // 'undef' } @$args;
+    my $args_name = join ' ', map { defined $_ ? $_ : 'undef' } @$args;
 
     like( $message, qr/\A\Q$expected_message\E[ ]at[ ]/x, "new($args_name): confesses" );
 

@@ -50,7 +50,7 @@ subtest '--setup-do runs each file before any package is used' => sub {
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'on' }
+BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} || '' ) ne 'on' }
 1;
 END_OF_PM
             'setup/env.pl'            => q{$ENV{PERLC_TEST_ENV} = "on";},

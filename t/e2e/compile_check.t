@@ -227,7 +227,7 @@ subtest '--env-override-json applies before any package is used' => sub {
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'on' }
+BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} || '' ) ne 'on' }
 1;
 END_OF_PM
         }
@@ -254,8 +254,8 @@ subtest '--env-override-json options apply in order, null deleting a key' => sub
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_LATER is not 'second'\n" if ( $ENV{PERLC_TEST_LATER} // '' ) ne 'second' }
-BEGIN { die "PERLC_TEST_KEPT is not 'kept'\n" if ( $ENV{PERLC_TEST_KEPT} // '' ) ne 'kept' }
+BEGIN { die "PERLC_TEST_LATER is not 'second'\n" if ( $ENV{PERLC_TEST_LATER} || '' ) ne 'second' }
+BEGIN { die "PERLC_TEST_KEPT is not 'kept'\n" if ( $ENV{PERLC_TEST_KEPT} || '' ) ne 'kept' }
 BEGIN { die "PERLC_TEST_DELETED exists\n" if exists $ENV{PERLC_TEST_DELETED} }
 1;
 END_OF_PM
@@ -280,7 +280,7 @@ subtest '--env-override-json given again applies again, after those between' => 
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_REPEATED is not 'first'\n" if ( $ENV{PERLC_TEST_REPEATED} // '' ) ne 'first' }
+BEGIN { die "PERLC_TEST_REPEATED is not 'first'\n" if ( $ENV{PERLC_TEST_REPEATED} || '' ) ne 'first' }
 1;
 END_OF_PM
         }

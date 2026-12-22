@@ -294,7 +294,7 @@ subtest 'perlc_ok(allow_warnings => ?): what perlc printed and how it exited' =>
             my ( undef, $result ) = run_tests( sub { $returned = perlc_ok( perlc => "$stub", @$check_args ) } );
 
             is( $returned ? 1 : 0, defined $check_expected_diag ? 0 : 1, "$check_name, $test_name: passes only with no diag" );
-            is( $result->{diag}, $check_expected_diag // '', "$check_name, $test_name: shows perlc's output only on a failure" );
+            is( $result->{diag}, $check_expected_diag || '', "$check_name, $test_name: shows perlc's output only on a failure" );
         }
     }
 };

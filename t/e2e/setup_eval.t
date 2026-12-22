@@ -53,7 +53,7 @@ subtest '--setup-eval-cmd evals the printed code before any package is used' => 
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'on' }
+BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} || '' ) ne 'on' }
 1;
 END_OF_PM
             'env_on.pl'         => q{print q{$ENV{PERLC_TEST_ENV} = "on";};},
@@ -95,7 +95,7 @@ subtest '--setup-eval-cmd output stays out of the generated script' => sub {
 package NeedsEnv;
 use strict;
 use warnings;
-BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} // '' ) ne 'xxxy' }
+BEGIN { die "PERLC_TEST_ENV is not set\n" if ( $ENV{PERLC_TEST_ENV} || '' ) ne 'xxxy' }
 1;
 END_OF_PM
 

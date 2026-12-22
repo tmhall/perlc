@@ -27,7 +27,7 @@ subtest 'the printed seed repeats the order' => sub {
     my $picked = run_perlc( '--lib', $lib_dir, '--verbose', '--plugin', $SORT_SHUFFLE );
 
     my ($picked_seed) = $picked->{stdout} =~ /\A SortShuffle [ ] seed [ ] (\d+) [.] /x;
-    $picked_seed //= 0;
+    $picked_seed ||= 0;
 
     my $expected_seed_line = "SortShuffle seed $picked_seed.  Repeat this order with --plugin $SORT_SHUFFLE=$picked_seed";
 

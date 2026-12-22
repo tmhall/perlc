@@ -278,7 +278,7 @@ sub skip_reason_for_making_symlinks {
 #     }
 sub skip_reason_for_symlinks {
     my $skip_reason = skip_reason_for_making_symlinks();
-    $skip_reason //= "realpath doesn't resolve symlinks on Windows (#470)" if $Config{osname} eq 'MSWin32';
+    $skip_reason ||= "realpath doesn't resolve symlinks on Windows (#470)" if $Config{osname} eq 'MSWin32';
 
     return $skip_reason;
 }
