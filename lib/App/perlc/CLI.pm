@@ -237,7 +237,7 @@ has 'help' => (
 # lib dir's perlcrc, strict: its custom options too, unless perlc config, and
 # anything else a usage error.  Same spec both times, so both read argv alike:
 # --description --help gives a description.
-sub new_from_argv {    ## no critic (ProhibitExcessComplexity) one pass over argv, read top-down
+sub new_from_argv {
     my ( $class, %args ) = @_;
 
     my $argv    = delete $args{argv} or confess 'argv is required';
