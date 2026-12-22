@@ -254,6 +254,7 @@ sub new_from_argv {
     my @getopt_errors;
 
     my $is_parsed = do {
+        # Str options as lists: keeps every value, so one given twice is caught below
         my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
 
         if ( $perlcrc && !%config_words ) {
@@ -293,8 +294,9 @@ sub new_from_argv {
         }
     }
 
-    # A Str option holds one value: given twice, strict, a usage error; lenient,
-    # the last wins
+    # A Str option holds one value.  Getopt::Long lets the last of several win; we
+    # don't, or --lib a --lib b checks b without a word.  Strict, a usage error;
+    # lenient, the last still wins
     for my $cli_field ( grep { $_->type_constraint->is_a_type_of('Str') } $class->meta->getopt_options ) {
         my $option_name = $cli_field->option_name;
         my $values      = $parsed{$option_name};
