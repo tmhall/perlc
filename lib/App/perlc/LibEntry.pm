@@ -6,6 +6,7 @@ use warnings;
 use Carp qw(confess);
 use Moose;
 
+use App::perlc::Path;
 use App::perlc::Util qw(
     any
     perl_pkg_to_file
@@ -19,7 +20,7 @@ use App::perlc::Util qw(
 
 has 'lib_dir' => (
     is       => 'ro',
-    isa      => 'Path::Tiny',
+    isa      => 'App::perlc::Path',
     required => 1,
 );
 
@@ -245,7 +246,7 @@ sub namespaces {
     return @namespaces;
 }
 
-# Lib dirs of among (Path::Tiny) sharing one of namespaces with this one, in
+# Lib dirs of among (App::perlc::Path) sharing one of namespaces with this one, in
 # among's order
 #
 #     $lib->lib_dirs_sharing_namespaces( among => [ map { path($_) } @INC ] );

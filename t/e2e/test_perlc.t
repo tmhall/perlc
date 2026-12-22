@@ -7,9 +7,9 @@ use Test::Tester tests => 8;
 
 use Config;
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
 use Test::More;
 
+use App::perlc::Path qw(path);
 use Test::perlc;
 
 use lib "$Bin/../lib";

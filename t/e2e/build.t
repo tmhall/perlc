@@ -8,8 +8,9 @@ use Test2::V0;
 plan 2;
 
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
 use lib "$Bin/../lib", "$Bin/../../lib";
+
+use App::perlc::Path qw(path);
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(

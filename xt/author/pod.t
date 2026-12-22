@@ -8,8 +8,10 @@ use Test2::V0;
 plan 2;
 
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
 use Pod::Checker ();
+
+use lib "$Bin/../../lib";
+use App::perlc::Path qw(path);
 
 # POD of every MANIFEST module and script, by Pod::Checker (core).  Pod::Usage
 # renders --help, --man and usage errors from bin/perlc's POD, so its mistakes

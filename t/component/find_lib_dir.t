@@ -8,9 +8,8 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use Path::Tiny qw(path);
-
 use App::perlc::CLI;
+use App::perlc::Path qw(path);
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);

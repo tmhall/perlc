@@ -162,7 +162,7 @@ subtest 'an unreadable .perlcrc dies with the error reading it' => sub {
 
     my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
 
-    isa_ok( $error, ['Path::Tiny::Error'], 'the error' );
+    is( $error, "Could not read $perlcrc: Permission denied\n", 'the error' );
     ok( !App::perlc::UsageError->caught($error), 'which is not a usage error' );
 };
 

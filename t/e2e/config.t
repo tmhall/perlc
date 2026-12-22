@@ -12,6 +12,8 @@ plan 8;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::Path qw(path);
+
 use Local::NamedArgs;
 use Local::PerlcTest qw(make_lib_dir run_perlc temp_dir);
 
@@ -288,7 +290,7 @@ sub run_script_only {
     chomp( my $script_path = $result->{stdout} );
 
     if ( length $script_path ) {
-        my $script = Path::Tiny::path($script_path);
+        my $script = path($script_path);
         $result->{used} = [ $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg ];
         $script->remove;
     }

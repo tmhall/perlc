@@ -6,6 +6,7 @@ use warnings;
 use List::Util qw(sum);
 use Moose;
 
+use App::perlc::Path;
 use App::perlc::Util qw(
     any
     lib_root_for_module
@@ -20,7 +21,7 @@ use App::perlc::Util qw(
 # Repo's top dir, holding the .git
 has 'root' => (
     is       => 'ro',
-    isa      => 'Path::Tiny',
+    isa      => 'App::perlc::Path',
     required => 1,
 );
 

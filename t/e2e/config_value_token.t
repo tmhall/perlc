@@ -12,6 +12,8 @@ plan 2;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::Path qw(path);
+
 use Local::NamedArgs;
 use Local::PerlcTest qw(
     make_lib_dir
@@ -116,7 +118,7 @@ subtest 'a custom option that takes a value' => sub {
     $result = run_perlc( '--lib', $lib_dir, '--id', "config_$$", '--script-only' );
     is( $result->{exit}, 0, 'a value fills in a scalar option' ) or diag $result->{stderr};
     chomp( my $script_path = $result->{stdout} );
-    my $script = Path::Tiny::path($script_path);
+    my $script = path($script_path);
     is( $script->basename, "perlc_config_$$.pl", 'replacing the value token in it' );
     $script->remove;
 };
@@ -173,7 +175,7 @@ sub run_script_only {
     chomp( my $script_path = $result->{stdout} );
 
     if ( length $script_path ) {
-        my $script = Path::Tiny::path($script_path);
+        my $script = path($script_path);
         $result->{used} = [ $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg ];
         $script->remove;
     }

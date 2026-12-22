@@ -9,7 +9,9 @@ plan 2;
 
 use Capture::Tiny qw(capture);
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
+
+use lib "$Bin/../../lib";
+use App::perlc::Path qw(path);
 
 # Every commit .git-blame-ignore-revs lists is in HEAD's history.  One that
 # isn't, such as a branch's commit that a squash or rebase merge replaced,

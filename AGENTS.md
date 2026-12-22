@@ -47,7 +47,7 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
   the POD of every file the `MANIFEST` lists.
 - **Test helpers.** `t/lib/Local/PerlcTest.pm` has them, under `Local::`
   (`xt/author/local_namespace.t`). Make temporary directories with its
-  `temp_dir`, kept under `tmp/` when a test fails, never Path::Tiny's
+  `temp_dir`, kept under `tmp/` when a test fails, never File::Temp's
   (`xt/author/temp_dirs.t`). Every test file and subtest plans before its
   first assertion; no `done_testing`. A `.perlcrc` in a directory of the
   machine's `@INC` breaks tests that run perlc, so they skip with

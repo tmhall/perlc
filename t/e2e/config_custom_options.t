@@ -10,6 +10,8 @@ plan 7;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::Path qw(path);
+
 use Local::NamedArgs;
 use Local::PerlcTest qw(
     make_lib_dir
@@ -50,7 +52,7 @@ subtest 'custom options' => sub {
     is( $result->{exit}, 0, 'the custom option is accepted' ) or diag $result->{stderr};
 
     chomp( my $script_path = $result->{stdout} );
-    my $script = Path::Tiny::path($script_path);
+    my $script = path($script_path);
     my @used   = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
     is( \@used, [qw(Foo Legacy::Old)], 'and applies its --ignore' );
     $script->remove;
@@ -59,7 +61,7 @@ subtest 'custom options' => sub {
     is( $result->{exit}, 0, 'the custom option may be abbreviated' ) or diag $result->{stderr};
 
     chomp( $script_path = $result->{stdout} );
-    $script = Path::Tiny::path($script_path);
+    $script = path($script_path);
     @used   = $script->slurp_utf8 =~ /^.* use (\S+) \(\);/mg;
     is( \@used, [qw(Foo Legacy::Old)], 'and still applies its --ignore' );
     $script->remove;
