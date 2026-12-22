@@ -250,24 +250,23 @@ sub new_from_argv {
     my %config_words = $class->_take_config_words( \@argv );
 
     my %parsed;
-
-    my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
     my @given_custom_options;
-
-    if ( $perlcrc && !%config_words ) {
-        my $add_given_custom_option_sub = sub {
-            my ( $name, $value ) = @_;
-
-            # Name passed as an object that stringifies to it
-            push @given_custom_options, { name => "$name", value => $value };
-        };
-
-        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
-    }
-
     my @getopt_errors;
 
     my $is_parsed = do {
+        my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
+
+        if ( $perlcrc && !%config_words ) {
+            my $add_given_custom_option_sub = sub {
+                my ( $name, $value ) = @_;
+
+                # Name passed as an object that stringifies to it
+                push @given_custom_options, { name => "$name", value => $value };
+            };
+
+            push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
+        }
+
         my @getopt_config = qw(bundling no_ignore_case);
         push @getopt_config, 'pass_through' if !$perlcrc;
 
