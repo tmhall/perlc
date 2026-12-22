@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.057  Not Released
+    [Internal]
+      - Test names given with dashes in perlc config, and move the reading of
+        its arguments into a sub of its own (#525).
+
 0.056  2026-12-22
     [Changed]
       - perlc needs Perl 5.10 or later, rather than 5.14, and CI tests it
