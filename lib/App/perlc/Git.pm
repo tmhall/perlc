@@ -3,13 +3,13 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
-use List::Util qw(
-    any
-    sum0
-);
+use List::Util qw(sum);
 use Moose;
 
-use App::perlc::Util qw(lib_root_for_module);
+use App::perlc::Util qw(
+    any
+    lib_root_for_module
+);
 
 # Git repo, for finding lib dir to compile check when no .perlcrc saved
 #
@@ -53,7 +53,7 @@ sub lib_dirs {
 
     my @lib_dirs = sort { $modules_in{$b} <=> $modules_in{$a} || $a cmp $b } keys %modules_in;
 
-    my $total = sum0 values %modules_in;
+    my $total = sum( 0, values %modules_in );
 
     if ( @lib_dirs && $modules_in{ $lib_dirs[0] } * 2 > $total ) {
         @lib_dirs = $lib_dirs[0];

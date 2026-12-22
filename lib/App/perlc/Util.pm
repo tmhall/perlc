@@ -5,6 +5,8 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = qw(
+        all
+        any
         args_for_spawn
         cmd_output
         lazy_confess
@@ -64,6 +66,31 @@ sub throw_usage_error {
     require App::perlc::UsageError;
 
     return App::perlc::UsageError->throw($message);
+}
+
+# all and any: as List::Util's, which has them only from 1.33, newer than any
+# perl before 5.20 ships
+
+# True if $code is true for every item, each in $_; true for no items
+sub all(&@) {    ## no critic (ProhibitSubroutinePrototypes RequireArgUnpacking) called as all { ... } @items
+    my $code = shift;
+
+    for (@_) {
+        return 0 if !$code->();
+    }
+
+    return 1;
+}
+
+# True if $code is true for some item, each in $_; false for no items
+sub any(&@) {    ## no critic (ProhibitSubroutinePrototypes RequireArgUnpacking) called as any { ... } @items
+    my $code = shift;
+
+    for (@_) {
+        return 1 if $code->();
+    }
+
+    return 0;
 }
 
 # Command for system LIST or open3, so the program gets each argument as

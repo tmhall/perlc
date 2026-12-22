@@ -44,7 +44,7 @@ WriteMakefile(
         'File::Path'           => '2.08',
         'Getopt::Long'         => '2.39',
         'JSON::PP'             => 0,
-        'List::Util'           => '1.33',
+        'List::Util'           => 0,
         'Moose'                => '2.0600',
         'MooseX::Singleton'    => '0.23',
         # Not core before 5.10.1; the File::Temp Path::Tiny uses needs 0.221

@@ -4,14 +4,12 @@ use strict;
 use warnings;
 
 use Carp qw(confess);
-use List::Util qw(
-    any
-    first
-);
+use List::Util qw(first);
 use Moose;
 
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::UsageError;
+use App::perlc::Util qw(any);
 
 # Custom options saved in .perlcrc with perlc config add <name>: a list of
 # App::perlc::Perlcrc::CustomOption, each name once, saved sorted by name:

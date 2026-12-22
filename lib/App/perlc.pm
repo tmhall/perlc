@@ -6,10 +6,6 @@ use warnings;
 our $VERSION = '0.057';
 
 use Carp qw(confess);
-use List::Util qw(
-    all
-    any
-);
 use MooseX::Singleton;
 use Path::Tiny qw(path);
 
@@ -24,6 +20,8 @@ use App::perlc::RelativeFile;
 use App::perlc::Runtime;
 use App::perlc::UsageError;
 use App::perlc::Util qw(
+    all
+    any
     natural_sort_cmp
     perl_literal
     perl_pkg_to_file

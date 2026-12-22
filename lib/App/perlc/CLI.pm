@@ -5,10 +5,7 @@ use warnings;
 
 use Carp qw(confess);
 use Getopt::Long ();
-use List::Util qw(
-    any
-    max
-);
+use List::Util qw(max);
 use Moose;
 use Moose::Util::MetaRole ();
 use Pod::Usage qw(pod2usage);
@@ -22,6 +19,7 @@ use App::perlc::Meta::Attribute::Trait::Savable;
 use App::perlc::Meta::Class::Trait::CLI;
 use App::perlc::UsageError;
 use App::perlc::Util qw(
+    any
     shell_quote
     whole_word_regex
 );

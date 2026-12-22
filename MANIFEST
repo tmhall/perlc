@@ -79,6 +79,7 @@ t/unit/lib_entry_namespaces.t
 t/unit/lib_path.t
 t/unit/runtime.t
 t/unit/util.t
+t/unit/util_all_any.t
 t/unit/util_args_for_spawn.t
 t/unit/util_cmd_output.t
 t/unit/util_perl_literal.t
