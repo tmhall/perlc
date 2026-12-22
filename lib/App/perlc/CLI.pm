@@ -248,6 +248,7 @@ sub new_from_argv {
     my @argv = @$argv;
 
     my %config_words = $class->_take_config_words( \@argv );
+
     my %parsed;
 
     my @getopt_specs = map { $_->getopt_spec( str_as_array => 1 ) } $class->meta->getopt_options;
@@ -325,16 +326,20 @@ sub new_from_argv {
 sub _take_config_words {
     my ( $class, $argv ) = @_;
 
-    return if !@$argv || $argv->[0] ne 'config';
+    my %config_words;
 
-    shift @$argv;
+    if ( @$argv && $argv->[0] eq 'config' ) {
+        shift @$argv;
 
-    return ( config_action => 'list' ) if !@$argv || $argv->[0] =~ /\A-/;
+        $config_words{config_action} = 'list';
 
-    my %config_words = ( config_action => shift @$argv );
+        if ( @$argv && $argv->[0] !~ /\A-/ ) {
+            $config_words{config_action} = shift @$argv;
 
-    if ( @$argv && $argv->[0] !~ /\A-/ ) {
-        $config_words{custom_option} = shift @$argv;
+            if ( @$argv && $argv->[0] !~ /\A-/ ) {
+                $config_words{custom_option} = shift @$argv;
+            }
+        }
     }
 
     return %config_words;
