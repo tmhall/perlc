@@ -25,11 +25,11 @@ use Carp qw(confess);
 use Config qw(%Config);
 use Exporter qw(import);
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
 use Test2::API qw(test2_add_callback_exit);
 use Test::TempDir::Tiny qw(tempdir);    ## no code_audit (temp_dirs) temp_dir wraps it
 
 use App::perlc;
+use App::perlc::Path qw(path);
 use App::perlc::Perlcrc;
 use App::perlc::Util qw(args_for_spawn);
 
@@ -214,7 +214,7 @@ sub run_perlc {
 sub run_perlc_in {
     my ( $dir, @args ) = @_;
 
-    my $cwd = Path::Tiny->cwd;
+    my $cwd = App::perlc::Path->cwd;
 
     chdir $dir or die "chdir $dir: $!";
     my $result = eval { run_perlc(@args) };

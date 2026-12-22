@@ -10,6 +10,7 @@ use YAML::Tiny ();
 use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::LibEntry;
+use App::perlc::Path;
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::Perlcrc::CustomOptions;
 use App::perlc::UsageError;
@@ -68,7 +69,7 @@ END
 # Dir holding the .perlcrc; not saved
 has 'dir' => (
     is       => 'ro',
-    isa      => 'Path::Tiny',
+    isa      => 'App::perlc::Path',
     required => 1,
 );
 

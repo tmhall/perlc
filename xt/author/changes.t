@@ -10,7 +10,9 @@ plan 2;
 use CPAN::Changes       ();
 use ExtUtils::MakeMaker ();
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
+
+use lib "$Bin/../../lib";
+use App::perlc::Path qw(path);
 
 # Every Changes entry sits under a category heading, so readers can tell what
 # reaches them from what doesn't.  Most important to users first.

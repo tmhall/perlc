@@ -8,9 +8,8 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use Path::Tiny qw(path);
-
 use App::perlc::CLI;
+use App::perlc::Path qw(path);
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(git_in has_git make_git_repo new_perlc temp_dir);
@@ -84,7 +83,7 @@ subtest 'not a git checkout' => sub {
     plan 1;
 
     my $dir = temp_dir('not_a_repo');
-    $dir->child('lib')->mkpath;
+    $dir->child('lib')->mkdir;
 
     is( script_id($dir), undef, 'none, so a random name is used' );
 };

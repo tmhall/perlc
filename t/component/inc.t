@@ -12,6 +12,7 @@ use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::Path;
 use App::perlc::Perlcrc;
 
 use Local::NamedArgs;
@@ -223,7 +224,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
     my $perlc = new_perlc(undef);
     $perlc->cli_initial( App::perlc::CLI->new_from_argv( argv => [] ) );
 
-    my $cwd = Path::Tiny->cwd;
+    my $cwd = App::perlc::Path->cwd;
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
 
     my $warnings = warnings {
@@ -255,7 +256,7 @@ subtest 'an unreadable .perlcrc in @INC' => sub {
         new_perlc(undef)->get_inc_lib_dirs;
     };
 
-    isa_ok( $error, ['Path::Tiny::Error'], 'dies with the error reading it' );
+    is( $error, "Could not read $perlcrc: Permission denied\n", 'dies with the error reading it' );
 };
 
 # Warnings of perlc config list run in $dir, with @inc in front of PERL5LIB

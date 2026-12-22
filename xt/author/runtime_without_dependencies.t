@@ -9,7 +9,9 @@ plan 4;
 
 use Capture::Tiny qw(capture);
 use FindBin qw($Bin);
-use Path::Tiny qw(path);
+
+use lib "$Bin/../../lib";
+use App::perlc::Path qw(path);
 
 # Checked process loads App::perlc::Runtime and plugins with a runtime hook,
 # nothing else, so a repository is checked as it runs in production.  Each

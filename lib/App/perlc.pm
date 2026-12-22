@@ -7,12 +7,12 @@ our $VERSION = '0.057';
 
 use Carp qw(confess);
 use Moose;
-use Path::Tiny qw(path);
 
 use App::perlc::CLI;
 use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
+use App::perlc::Path qw(path);
 use App::perlc::Perlcrc;
 use App::perlc::Plugin;
 use App::perlc::PluginBuild;
@@ -74,7 +74,7 @@ has 'instance_for_plugin' => (
 has 'tempdir_path' => (
     is      => 'ro',
     lazy    => 1,
-    default => sub { Path::Tiny->tempfile()->parent },
+    default => sub { App::perlc::Path->tempfile()->parent },
 );
 
 has 'script_path' => (
@@ -113,7 +113,7 @@ has 'script_path' => (
 }
 
 # Kept on LibPath, so the checked process reads them without App::perlc or
-# Path::Tiny.  Set from the dir as given or found, undef to unset; read as its
+# App::perlc::Path.  Set from the dir as given or found, undef to unset; read as its
 # real path
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
@@ -412,7 +412,7 @@ sub find_lib_dir {
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
-    $dir = path( $dir || Path::Tiny->cwd )->absolute;
+    $dir = path( $dir || App::perlc::Path->cwd )->absolute;
 
     my ( $cwd_git_root, @cwd_lib_dirs );
 
