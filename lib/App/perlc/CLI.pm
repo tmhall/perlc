@@ -322,8 +322,10 @@ sub new_from_argv {
 }
 
 # perlc config's words, taken off the front of @$argv: config_action (list when
-# none), then custom_option.  As given; App::perlc::Perlcrc validates, after
-# --help.  Empty when not perlc config
+# none), then custom_option.  After an action, a word with dashes is that name
+# too, less the dashes, unless a built-in option, which no custom option's name
+# can be.  Else as given; App::perlc::Perlcrc validates, after --help.  Empty when
+# not perlc config
 sub _take_config_words {
     my ( $class, $argv ) = @_;
 
@@ -339,6 +341,9 @@ sub _take_config_words {
 
             if ( @$argv && $argv->[0] !~ /\A-/ ) {
                 $config_words{custom_option} = shift @$argv;
+
+            } elsif ( @$argv && $argv->[0] =~ /\A--([^=]+)/ && !defined $class->meta->getopt_name_matching($1) ) {
+                $config_words{custom_option} = substr shift @$argv, length '--';
             }
         }
     }

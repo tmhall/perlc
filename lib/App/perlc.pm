@@ -263,6 +263,9 @@ sub process_configuration {
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
+    # Before the strict parse, which would report a mistyped option's value instead
+    $perlcrc->validate_config_words;
+
     # Strict, with the custom options: any other argument a usage error
     my $strict_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
     $self->cli_initial($strict_cli_initial);

@@ -317,31 +317,42 @@ sub format_option {
     return $output;
 }
 
-# perlc config's words, and --description, which only config add <name> takes
-sub validate_config_command {
+# perlc config's action, and its name: a saved custom option, or a new one to
+# add.  Needs only the lenient parse
+sub validate_config_words {
     my $self = shift;
 
     my $cli    = $self->cli_initial;
     my $action = $cli->config_action;
     my $name   = $cli->custom_option_name;
 
-    if ( defined $action ) {
-        if ( !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
-            App::perlc::UsageError->throw("Unknown config action: $action.  It may be add, delete or list.");
-        }
+    return if !defined $action;
 
-        if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
-            $cli->validate_only_savable( allow_global_and_config_only => 1 );
-        }
-    }
-
-    # Given even without perlc config
-    if ( defined $cli->description && !( $cli->is_config_action('add') && defined $name ) ) {
-        App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
+    if ( !any { $action eq $_ } App::perlc::CLI::CONFIG_ACTIONS() ) {
+        App::perlc::UsageError->throw("Unknown config action: $action.  It may be add, delete or list.");
     }
 
     if ( defined $name && !$self->custom_options->is_saved($name) ) {
         $self->_validate_new_custom_option;
+    }
+
+    return;
+}
+
+# The rest of perlc config's command line, from the strict parse, and
+# --description, which only config add <name> takes
+sub validate_config_command {
+    my $self = shift;
+
+    my $cli = $self->cli_initial;
+
+    if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
+        $cli->validate_only_savable( allow_global_and_config_only => 1 );
+    }
+
+    # Given even without perlc config
+    if ( defined $cli->description && !( $cli->is_config_action('add') && defined $cli->custom_option_name ) ) {
+        App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
     }
 
     if ( $cli->is_config_action('add') ) {
@@ -352,7 +363,7 @@ sub validate_config_command {
 }
 
 # Custom option not saved yet: only add creates one, with a valid name and a
-# --description
+# --description.  Else maybe a mistyped built-in option, so the error says both
 sub _validate_new_custom_option {
     my $self = shift;
 
@@ -360,7 +371,7 @@ sub _validate_new_custom_option {
     my $name = $cli->custom_option_name;
 
     if ( !$cli->is_config_action('add') ) {
-        App::perlc::UsageError->throw("The custom option $name is not saved.");
+        App::perlc::UsageError->throw("--$name is neither a perlc option nor a saved custom option.");
     }
 
     if ( my $error = App::perlc::Perlcrc::CustomOption->name_error($name) ) {
@@ -368,7 +379,8 @@ sub _validate_new_custom_option {
     }
 
     if ( !defined $cli->description ) {
-        App::perlc::UsageError->throw("The custom option $name is new, so needs a --description.");
+        App::perlc::UsageError->throw(
+            "--$name is neither a perlc option nor a saved custom option.  To add it, give a --description.");
     }
 
     return;
