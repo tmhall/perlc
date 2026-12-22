@@ -5,8 +5,6 @@ use warnings;
 
 use Moose::Role;
 
-use namespace::autoclean;
-
 # Metaclass role for App::perlc::CLI: queries about its options as a class, not
 # one command line, beside Moose's own get_all_attributes.  App::perlc::CLI
 # applies it with Moose::Util::MetaRole; called as App::perlc::CLI->meta->savable_options.

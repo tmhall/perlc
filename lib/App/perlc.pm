@@ -29,8 +29,6 @@ use App::perlc::Util qw(
     perl_pkg_to_file
 );
 
-use namespace::autoclean;
-
 has 'argv' => (
     is      => 'ro',
     default => undef,

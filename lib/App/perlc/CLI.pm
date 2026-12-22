@@ -32,8 +32,6 @@ Moose::Util::MetaRole::apply_metaroles(
     class_metaroles => { class => ['App::perlc::Meta::Class::Trait::CLI'] },
 );
 
-use namespace::autoclean;
-
 # True for .perlcrc defaults: only savable options; command line overrides them
 has 'is_savable' => (
     is  => 'ro',
