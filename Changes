@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.059  Not Released
+    [Internal]
+      - No changes from 0.058-TRIAL (#577).
+
 0.058  2026-12-23 (TRIAL RELEASE)
     [Changed]
       - perlc no longer requires Moose: some small classes of our own replace
