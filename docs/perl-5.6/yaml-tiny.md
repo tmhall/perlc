@@ -4,9 +4,14 @@ Needs 5.8.1. We only use it for the `.perlcrc`.
 
 ## Plan
 
-- 5.8.1 and up: write YAML. Read both.
-- Below: write with Data::Dumper, read with `eval`. Core, and perlc already
-  uses it.
+Two formats for the `.perlcrc`: YAML, as now, and a Data::Dumper dump.
+Data::Dumper is core, and perlc already uses it.
+
+| Perl | Writes | Reads |
+| --- | --- | --- |
+| 5.8.1 and up | YAML | YAML, and Data::Dumper with `eval` |
+| Below | Data::Dumper | Data::Dumper with `eval` |
+
 - First line after the comments tells which: `{` is Data::Dumper.
 - Header says what wrote it: "Written with Data::Dumper, on Perl 5.6.2."
 - `Makefile.PL` requires YAML::Tiny only on 5.8.1 and up. `dynamic_config`
