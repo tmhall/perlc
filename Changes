@@ -6,6 +6,8 @@ Revision history for App-perlc
         distributions, some needing a compiler. What it still requires is
         core or pure Perl, and nothing has to be installed first on Perl 5.8
         and 5.10 (#561).
+      - perlc's documentation separates the commands in its perlc config
+        examples with blank lines (#570).
     [Internal]
       - Add App::perlc::OO, a small object system to replace Moose, and move
         App::perlc::Git and App::perlc::LibEntry onto it (#558).
