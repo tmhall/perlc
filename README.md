@@ -50,9 +50,11 @@ Or from a checkout:
 perl Makefile.PL && make && make test && make install
 ```
 
-Needs Perl 5.8.3 or later. Stuck on 5.6? It's possible, but
-[not done](https://github.com/tmhall/perlc/blob/main/docs/perl-5.6/README.md)
-until someone needs it: open an [issue](https://github.com/tmhall/perlc/issues).
+Needs Perl 5.8.3 or later.
+
+[Perl 5.6](https://github.com/tmhall/perlc/blob/main/docs/perl-5.6/README.md) is
+possible, but not done until someone
+[needs it](https://github.com/tmhall/perlc/issues/new).
 
 ## Usage
 
