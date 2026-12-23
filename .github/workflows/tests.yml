@@ -36,7 +36,7 @@ jobs:
       # Every Perl reports, so one failure doesn't hide another
       fail-fast: false
       matrix:
-        # On Linux, MIN_PERL_VERSION in Makefile.PL, Moose's minimum of 5.8.3;
+        # On Linux, 5.8.3, which is MIN_PERL_VERSION in Makefile.PL;
         # 5.8, which is 5.8.9, the last 5.8, with newer core modules; a spread
         # of the releases in between; and the latest release
         os: [ubuntu-latest]
@@ -97,25 +97,11 @@ jobs:
         if: matrix.perl == 'latest' && runner.os == 'Linux'
         run: cpanm --notest CPAN::Changes
 
-      # Moose needs Sub::Exporter and Data::OptList, whose latest releases need
-      # 5.12.  Install the last that run on 5.8 and 5.10 first, one at a time:
-      # together, cpanm pulls the latest Data::OptList for Sub::Exporter.
-      - name: Install Moose's prerequisites that still run on 5.8 and 5.10
-        if: startsWith(matrix.perl, '5.8') || matrix.perl == '5.10'
-        run: |
-          cpanm --notest Data::OptList@0.113
-          cpanm --notest Sub::Exporter@0.990
-
       # MakeMaker before 6.57 (Perl 5.12 and older) doesn't write the MYMETA
       # cpanm reads a checkout's prerequisites from, and before 6.64 ignores
-      # TEST_REQUIRES; upgrade it first.  On 5.8, Package::Stash::XS, which
-      # Moose needs, passes an HE * to strncmp, an error since GCC 14; make it
-      # a warning, as it is in clang.  One word, as MakeMaker 6.17 splits on
-      # spaces.
+      # TEST_REQUIRES; upgrade it first.
       - name: Install the prerequisites from Makefile.PL
         id: install
-        env:
-          PERL_MM_OPT: ${{ startsWith(matrix.perl, '5.8') && 'OPTIMIZE=-Wno-error=incompatible-pointer-types' || '' }}
         run: |
           cpanm --notest ExtUtils::MakeMaker
           cpanm --notest --installdeps .

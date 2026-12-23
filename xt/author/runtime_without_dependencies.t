@@ -16,7 +16,7 @@ use App::perlc::Path qw(path);
 # Checked process loads App::perlc::Runtime and plugins with a runtime hook,
 # nothing else, so a repository is checked as it runs in production.  Each
 # loaded in a fresh perl, from the MANIFEST's plugins.  perlc's own modules
-# (App::perlc::...) always allowed.
+# (App::perlc::...) always allowed, except App::perlc::OO, for the build side only.
 
 # Loaded today on some supported perl (core modules' own needs vary by
 # version and platform); sub-issues of #285 remove them.  * matches one
@@ -110,8 +110,8 @@ END_OF_CODE
 
     my ( $has_runtime_hook, @loaded_files ) = split ' ', $stdout;
 
-    # Others' modules only, by name
-    my @loaded_modules = grep { !m{\AApp/perlc/}x } @loaded_files;
+    # Others' modules and App::perlc::OO only, by name
+    my @loaded_modules = grep { !m{\AApp/perlc/(?!OO/)}x } @loaded_files;
 
     for my $loaded_module (@loaded_modules) {
         $loaded_module =~ s{\.pm\z}{}x;

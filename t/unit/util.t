@@ -343,8 +343,9 @@ subtest lazy_confess => sub {
 
     my ($message) = split /\n/, $error;
 
-    like( $message, qr{\Abad[ ]call[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]\z}x, "confesses at the caller's line" );
-    like( $error,   qr{^\s+main::__ANON__\(\)}mx,                      'with a stack trace' );
+    # Older Carp ends without a period
+    like( $message, qr{\Abad[ ]call[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]?\z}x, "confesses at the caller's line" );
+    like( $error,   qr{^\s+main::__ANON__\(\)}mx,                       'with a stack trace' );
 };
 
 subtest lazy_decode_json => sub {
@@ -361,7 +362,8 @@ subtest lazy_longmess => sub {
 
     my $longmess = $longmess_from_helper->();
 
-    like( $longmess, qr{\A[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]$}mx,       "starts at the helper's caller" );
+    # Older Carp ends without a period
+    like( $longmess, qr{\A[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]?\n}x,      "starts at the helper's caller" );
     like( $longmess, qr{^\s+main::__ANON__\(\)[ ]called[ ]at[ ]}mx, 'with a stack trace' );
 };
 

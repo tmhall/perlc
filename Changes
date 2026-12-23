@@ -2,6 +2,10 @@ Revision history for App-perlc
 
 0.058  Not Released
     [Changed]
+      - perlc no longer requires Moose: some small classes of our own replace
+        it. Moose brought in 23 to 26 distributions, some needing a compiler.
+        What perlc still requires is core or pure Perl, and nothing has to be
+        installed first on Perl 5.8 and 5.10 (#205).
       - perlc's documentation separates the commands in its perlc config
         examples with blank lines (#570).
 
