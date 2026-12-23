@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.058  Not Released
+    [Changed]
+      - perlc's documentation separates the commands in its perlc config
+        examples with blank lines (#570).
+
 0.057  2026-12-23
     [Added]
       - perlc supports Perl 5.8.3, Moose's minimum, and later, rather than
