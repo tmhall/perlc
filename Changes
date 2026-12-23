@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.057  Not Released
+0.057  2026-12-23
     [Added]
       - perlc supports Perl 5.8.3, Moose's minimum, and later, rather than
         only 5.10 and later, and CI tests it on 5.8.3 and 5.8.9. The README
