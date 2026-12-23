@@ -52,14 +52,14 @@ perl Makefile.PL && make && make test && make install
 
 ## Dependencies
 
-perl 5.8.3 or later.
-[perl 5.6](https://github.com/tmhall/perlc/blob/main/docs/perl-5.6/README.md) is
-possible, but not done until someone
-[needs it](https://github.com/tmhall/perlc/issues/new).
-
+- perl 5.8.3 or later.
 - YAML::Tiny. The other modules perlc uses come with perl 5.14 and later.
 - git, to find the lib directory. Without it, name one with `--lib`.
 - No C compiler: every module is pure Perl or comes with perl.
+
+[perl 5.6](https://github.com/tmhall/perlc/blob/main/docs/perl-5.6/README.md) is
+possible, but not done until someone
+[needs it](https://github.com/tmhall/perlc/issues/new).
 
 ## Usage
 
