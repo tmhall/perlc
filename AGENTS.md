@@ -65,6 +65,8 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
 
 Don't propose changing these.
 
+- The minimum Perl stays 5.8.3. Going to 5.6 is set aside, with how it would be
+  done in `docs/perl-5.6/README.md` (#568).
 - The build side's classes use `App::perlc::OO`, not Moose or Moo (#205). It
   has no roles, method modifiers, delegation, `BUILD`, or type constraints
   beyond an option's type, and every default is lazy. It loads nothing else

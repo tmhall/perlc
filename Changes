@@ -3,6 +3,7 @@ Revision history for App-perlc
 0.059  Not Released
     [Changed]
       - Promoting 0.058 trial to a full release (#577).
+      - The README says which Perl perlc needs: 5.8.3 or later (#568).
 
 0.058  2026-12-23 (TRIAL RELEASE)
     [Changed]
