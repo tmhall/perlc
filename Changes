@@ -2,8 +2,7 @@ Revision history for App-perlc
 
 0.059  Not Released
     [Changed]
-      - This promotes the 0.058 trial to a full release, with no other changes
-        (#577).
+      - Promoting 0.058 trial to a full release (#577).
 
 0.058  2026-12-23 (TRIAL RELEASE)
     [Changed]
