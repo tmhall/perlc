@@ -34,7 +34,9 @@ Then what perlc and its tests need:
 
 - parent 0.244, Carp 1.50, PathTools 3.75, Getopt-Long 2.58
 - File-Path 2.24, File-Temp 0.2312, Test-TempDir-Tiny 0.018
-- Test-Simple 1.302199. Last whose prerequisites install.
+- Test-Simple 1.302226. It asks for Term::Table, which won't install: go on
+  without it, and use [our stand-in](test2-v0.md). For the wrapper instead,
+  1.302199, the last that doesn't ask for it.
 - Scalar-List-Utils 1.71
 - JSON-PP 4.04 and JSON-PP-Compat5006 1.09, only for
   [`--env-override-json`](json-pp.md)

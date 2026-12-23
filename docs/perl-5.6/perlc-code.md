@@ -1,7 +1,7 @@
 # perlc's own code on Perl 5.6
 
 Small edits, 4 files. Tried on 5.6.2 in a patched copy: nearly every option,
-the bundled plugins and Test::perlc. All worked. 36 of 45 test files pass:
+the bundled plugins and Test::perlc. All worked. 37 of 45 test files pass:
 [which don't](test2-v0.md#tried).
 
 ## Edits

@@ -4,12 +4,14 @@ Declares 5.6, but `capture` dies there: it calls `binmode` with no layers.
 
 ## Plan
 
-`Local::Capture`, in `t/lib`. Tests use it instead of Capture::Tiny.
+Our own `Capture::Tiny`, in `t/perl-5.6`, next to the
+[Term::Table stand-in](test2-v0.md). First on the path below 5.8.
 
-- 5.8 and up: passes Capture::Tiny through.
-- Below: our own, about 25 lines. Point STDOUT and STDERR at temp files, run
-  the code, put them back, read the files.
+- About 25 lines. Point STDOUT and STDERR at temp files, run the code, put them
+  back, read the files.
 - Only `capture`, `capture_stdout` and `capture_stderr`. We use no others.
+- No test file changes.
+- Less fragile than the Term::Table one: only our own tests call it.
 
 Must catch child processes too, not only Perl's own prints: most tests run
 perlc. Reopening the real file handles does that. `tie` or a `$fh` in memory
@@ -17,6 +19,11 @@ doesn't.
 
 Tried on 5.6.2 in the [whole suite](test2-v0.md#tried). No test failed because
 of it.
+
+## Alternative
+
+`Local::Capture`, a wrapper: Capture::Tiny on 5.8 and up, the same code of ours
+below. Plainer to follow, but the 8 test files that use Capture::Tiny change.
 
 ## Rejected
 

@@ -20,8 +20,14 @@ back doesn't: below 5.8.1, a YAML file is an error saying so.
 Round trip tried on 5.6.2: quotes, `$`, `@`, newlines and non-ASCII all survive.
 Not built into perlc yet.
 
+## Alternative
+
+Write our own YAML subset, for below 5.8.1. Only what perlc writes.
+
+- One file format on every Perl.
+- Costs more: more code, and quoting is easy to get wrong.
+
 ## Rejected
 
 - Data::Dumper on every Perl. One less dependency, but YAML is easier to read.
 - Patch YAML::Tiny. Never wait on upstream.
-- Write our own YAML subset. More code, and quoting is easy to get wrong.

@@ -6,7 +6,8 @@ Set aside, December 2026. Minimum stays 5.8.3. 5.6 is the lowest we'd ever go.
 
 - `perl -c` is basic, core Perl. A wrapper for it should go as low as it can.
 - perlc checks code with its own perl. Lower minimum, more code it can check.
-- Test2 declares 5.6.2. (Half true: its core runs there, `Test2::V0` doesn't.)
+- Test2 declares 5.6.2. (Half true: its core runs there, `Test2::V0`
+  won't install.)
 
 ## Why we stopped
 
@@ -20,8 +21,11 @@ Reopen if a real user needs it.
 ## How we'd do it
 
 Work around dependencies. Never wait on upstream: old pull requests sit for
-years. Same pattern each time: a small wrapper uses the real module where it
-runs, our own subset below that. Pick by Perl version, not by what's installed.
+years. Same pattern each time: the real module where it runs, our own small
+version below that. Pick by Perl version, not by what's installed.
+
+On each page: **Plan** is what we'd do first. **Alternative** also works, at a
+different cost. **Rejected** doesn't work, or we don't want it.
 
 Two goals. perlc can run on 5.6 without its tests running there.
 
@@ -33,22 +37,22 @@ Patched copy ran, and checked its own `lib`.
 
 | Blocker | Plan |
 | --- | --- |
-| [YAML::Tiny](yaml-tiny.md) | Data::Dumper instead, for `.perlcrc`. |
-| [perlc's own code](perlc-code.md) | Small edits, 4 files. |
-| [JSON::PP](json-pp.md) | Only `--env-override-json` needs it. Old version works, else error. |
-| Carp, PathTools, Getopt::Long, parent | Install from CPAN. |
+| [YAML::Tiny](yaml-tiny.md) needs 5.8.1 | Data::Dumper instead, for `.perlcrc`. |
+| [JSON::PP](json-pp.md) needs 5.8 | Only `--env-override-json` uses it. Old version works, else error. |
+| [perlc's own code](perlc-code.md) uses 5.8 features | Small edits, 4 files. |
+| Core modules too old or missing | Easy: install Carp, PathTools, Getopt::Long and parent from CPAN. |
 
 ### Tests
 
-36 of 45 test files pass, with trial wrappers. To skip them all, `Makefile.PL`
+37 of 45 test files pass, with trial stand-ins. To skip them all, `Makefile.PL`
 drops their prerequisites.
 
 | Blocker | Plan |
 | --- | --- |
-| [Test2::V0](test2-v0.md) | Wrapper over Test::More. Skip what doesn't fit. |
-| [Capture::Tiny](capture-tiny.md) | Wrapper. Own capture, about 25 lines. |
-| File::Path, File::Temp | Install from CPAN. |
-| CI | cpanm doesn't run on 5.6.2. Install by hand. |
+| [Test2::V0](test2-v0.md) needs 5.8.1, through Term::Table | Stand-in for Term::Table, 17 lines. |
+| [Capture::Tiny](capture-tiny.md) declares 5.6, but dies there | Stand-in. Own capture, about 25 lines. |
+| Core modules too old | Easy: install File::Path and File::Temp from CPAN. |
+| cpanm doesn't run on 5.6.2 | CI installs modules by hand. |
 
 ## Is it worth it?
 
@@ -58,7 +62,7 @@ close to zero.
 | Cost | Once | For good |
 | --- | --- | --- |
 | perlc | 4 files, two `.perlcrc` formats, prerequisites that depend on the Perl. | Old-Perl branches. Every change must work on a Perl from 2003. |
-| Tests | Two wrappers, 44 files moved to them, 9 failing files. | Only what the wrapper offers. |
+| Tests | Two stand-ins, 8 failing files. | A later Test2 can break its stand-in. |
 | CI | A 5.6.2 job, without cpanm. | Old pinned module versions. |
 
 Benefit:
