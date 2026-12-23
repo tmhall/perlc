@@ -1,6 +1,19 @@
 Revision history for App-perlc
 
-0.057  Not Released
+0.058  Not Released
+    [Changed]
+      - perlc no longer requires Moose, which brought in 23 to 26
+        distributions, some needing a compiler. What it still requires is
+        core or pure Perl, and nothing has to be installed first on Perl 5.8
+        and 5.10 (#561).
+    [Internal]
+      - Add App::perlc::OO, a small object system to replace Moose, and move
+        App::perlc::Git and App::perlc::LibEntry onto it (#558).
+      - Move App::perlc::CLI and its options onto App::perlc::OO (#559).
+      - Move App::perlc, App::perlc::Perlcrc and its custom options onto
+        App::perlc::OO, so perlc no longer loads Moose (#560).
+
+0.057  2026-12-23
     [Added]
       - perlc supports Perl 5.8.3, Moose's minimum, and later, rather than
         only 5.10 and later, and CI tests it on 5.8.3 and 5.8.9. The README
@@ -8,10 +21,6 @@ Revision history for App-perlc
       - perlc config takes a custom option's name with its leading dashes
         too, as in perlc config delete --no-soap (#525).
     [Changed]
-      - perlc no longer requires Moose, which brought in 23 to 26
-        distributions, some needing a compiler. What it still requires is
-        core or pure Perl, and nothing has to be installed first on Perl 5.8
-        and 5.10 (#561).
       - perlc requires parent 0.221, which isn't core before Perl 5.10.1,
         the oldest that passes the tests on Perl 5.8.3 and 5.8.9 as well as
         5.10 to 5.14 (#518).
@@ -38,11 +47,6 @@ Revision history for App-perlc
     [Internal]
       - Test names given with dashes in perlc config, and move the reading of
         its arguments into a sub of its own (#525).
-      - Add App::perlc::OO, a small object system to replace Moose, and move
-        App::perlc::Git and App::perlc::LibEntry onto it (#558).
-      - Move App::perlc::CLI and its options onto App::perlc::OO (#559).
-      - Move App::perlc, App::perlc::Perlcrc and its custom options onto
-        App::perlc::OO, so perlc no longer loads Moose (#560).
 
 0.056  2026-12-22
     [Added]
