@@ -751,7 +751,7 @@ L<perlc>, the command, and L<App::perlc::Plugin>, to write a plugin.
 
 =head1 SUPPORT
 
-Report bugs at L<https://github.com/tmhall/perlc/issues>.
+Report bugs at L<https://github.com/tmhall/perlc/issues>.  Report security vulnerabilities as L<https://github.com/tmhall/perlc/security/policy> says.
 
 =head1 SOURCE
 

@@ -5,6 +5,8 @@ Revision history for App-perlc
       - Promoting 0.058 trial to a full release (#577).
       - The README lists what perlc depends on, starting with perl 5.8.3 or later
         (#568, #585).
+      - A security policy, SECURITY.md, says how to report a vulnerability
+        privately, and the documentation links to it (#588).
     [Fixed]
       - On Windows, perlc no longer dies on a relative symlink inside a symlinked
         directory, or checks the lib directory's modules a second time through
