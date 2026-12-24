@@ -5,6 +5,11 @@ Revision history for App-perlc
       - Promoting 0.058 trial to a full release (#577).
       - The README lists what perlc depends on, starting with perl 5.8.3 or later
         (#568, #585).
+    [Fixed]
+      - On Windows, perlc no longer dies on a relative symlink inside a symlinked
+        directory, or checks the lib directory's modules a second time through
+        a link to a directory above it (#470).
+      - On Windows, a --lib that is a symlink is resolved to its target (#470).
 
 0.058  2026-12-23 (TRIAL RELEASE)
     [Changed]
