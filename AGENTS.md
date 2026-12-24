@@ -17,8 +17,9 @@ tools/critic-check
 
 The tests sit in `t/unit`, `t/component` and `t/e2e`, so `prove` needs `-r`.
 CI runs all four, and also checks that the branch and each commit name an
-issue (`issue-<n>-<name>`, `Issue #<n> ...`). `xt/author` needs
-Test::CodeAudit and CPAN::Changes. CI tests Perl 5.8.3 to the latest on
+issue (`issue-<n>-<name>`, `Issue #<n> ...`), and that no such issue has
+shipped in an earlier release: more work on one that has goes in a new issue.
+`xt/author` needs Test::CodeAudit and CPAN::Changes. CI tests Perl 5.8.3 to the latest on
 Linux, and the latest on Windows, on each push; `xt` runs on the latest on
 Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test run that passes but writes to stderr fails CI. CI also runs
 `make distcheck` and `make disttest`.
