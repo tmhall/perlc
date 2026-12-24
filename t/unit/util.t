@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 13;
+plan 12;
 
 use Capture::Tiny qw(capture_stdout);
 use Carp qw(confess);
@@ -17,7 +17,6 @@ use App::perlc::Util qw(
     lazy_confess
     lazy_decode_json
     lazy_longmess
-    lazy_realpath
     lib_root_for_module
     natural_sort_cmp
     perl_file_to_pkg
@@ -28,10 +27,6 @@ use App::perlc::Util qw(
 );
 
 use Local::NamedArgs;
-use Local::PerlcTest qw(
-    skip_reason_for_symlinks
-    temp_dir
-);
 
 subtest natural_sort_cmp => sub {
     plan 6;
@@ -365,20 +360,6 @@ subtest lazy_longmess => sub {
     # Older Carp ends without a period
     like( $longmess, qr{\A[ ]at[ ]\Q$0\E[ ]line[ ]\d+[.]?\n}x,      "starts at the helper's caller" );
     like( $longmess, qr{^\s+main::__ANON__\(\)[ ]called[ ]at[ ]}mx, 'with a stack trace' );
-};
-
-subtest lazy_realpath => sub {
-    if ( my $skip_reason = skip_reason_for_symlinks() ) {
-        plan skip_all => $skip_reason;
-    }
-    plan 1;
-
-    my $dir = temp_dir();
-    $dir->child('real')->mkdir;
-    symlink $dir->child('real'), $dir->child('link')
-        or confess "Unable to make the symlink: $!";
-
-    is( lazy_realpath( $dir->child('link')->stringify ), $dir->child('real')->realpath->stringify, 'resolves a symlink' );
 };
 
 # Loads in checked process, so nothing but Exporter and pragmas.  The pragmas

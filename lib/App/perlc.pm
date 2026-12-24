@@ -96,14 +96,16 @@ __PACKAGE__->has(
 
 # Kept on LibPath, so the checked process reads them without App::perlc or
 # App::perlc::Path.  Set from the dir as given or found, undef to unset; read as its
-# real path
+# real path, resolved here so the checked process never has to
 sub lib_path {
     my ( $self, @given_lib_path ) = @_;
 
     if (@given_lib_path) {
         my ($given_lib_path) = @given_lib_path;
 
-        App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_path );
+        my $lib_path = defined $given_lib_path ? path($given_lib_path)->realpath->stringify : undef;
+
+        App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_path, lib_path => $lib_path );
 
         return;
     }

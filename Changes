@@ -5,6 +5,8 @@ Revision history for App-perlc
       - Promoting 0.058 trial to a full release (#577).
       - The README lists what perlc depends on, starting with perl 5.8.3 or later
         (#568, #585).
+    [Fixed]
+      - On Windows, a --lib that is a symlink is resolved to its target (#470).
 
 0.058  2026-12-23 (TRIAL RELEASE)
     [Changed]
