@@ -6,6 +6,7 @@ lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
 lib/App/perlc/LibEntry.pm
 lib/App/perlc/LibPath.pm
+lib/App/perlc/OO.pm
 lib/App/perlc/OO/Class.pm
 lib/App/perlc/OO/Field.pm
 lib/App/perlc/OO/Object.pm

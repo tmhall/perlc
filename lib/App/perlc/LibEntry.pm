@@ -10,7 +10,7 @@ use App::perlc::Util qw(
     perl_pkg_to_file
 );
 
-use parent 'App::perlc::OO::Object';
+use App::perlc::OO;
 
 # Entry in lib dir: lib dir itself (root namespace ''), namespace (Foo::,
 # a dir) or package (Foo, a .pm).  Foo.pm and Foo/ are two entries.
@@ -19,10 +19,10 @@ use parent 'App::perlc::OO::Object';
 #     my @names = map { $_->name } $lib->children;    # ('App')
 
 # An App::perlc::Path
-__PACKAGE__->has( lib_dir => ( required => 1 ) );
+has lib_dir => ( required => 1 );
 
 # Foo::Bar for package, Foo::Bar:: for namespace, '' for lib dir
-__PACKAGE__->has( pkg => ( default => '' ) );
+has pkg => ( default => '' );
 
 sub new {
     my ( $class, %args ) = @_;

@@ -111,7 +111,7 @@ END_OF_CODE
     my ( $has_runtime_hook, @loaded_files ) = split ' ', $stdout;
 
     # Others' modules and App::perlc::OO only, by name
-    my @loaded_modules = grep { !m{\AApp/perlc/(?!OO/)}x } @loaded_files;
+    my @loaded_modules = grep { !m{\AApp/perlc/(?!OO[/.])}x } @loaded_files;
 
     for my $loaded_module (@loaded_modules) {
         $loaded_module =~ s{\.pm\z}{}x;

@@ -27,43 +27,39 @@ use App::perlc::Util qw(
     perl_pkg_to_file
 );
 
-use parent 'App::perlc::OO::Object';
+use App::perlc::OO;
 
-__PACKAGE__->has( argv => () );
+has argv => ();
 
 # As given on the command line
-__PACKAGE__->has( cli_initial => ( writable => 1 ) );
+has cli_initial => ( writable => 1 );
 
 # Command line plus .perlcrc defaults
-__PACKAGE__->has( cli_final => ( writable => 1 ) );
+has cli_final => ( writable => 1 );
 
 # Lib dir's .perlcrc, loaded on first use
-__PACKAGE__->has(
-    perlcrc => (
-        default => sub {
-            my $self = shift;
+has perlcrc => (
+    default => sub {
+        my $self = shift;
 
-            # As given, as messages name its file.  Badly formed: throws a
-            # usage error
-            my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
+        # As given, as messages name its file.  Badly formed: throws a
+        # usage error
+        my $perlcrc = App::perlc::Perlcrc->new( dir => $self->given_lib_path )->load;
 
-            return $perlcrc;
-        },
-    ),
+        return $perlcrc;
+    },
 );
 
 # Plugin singletons, in hook call order
-__PACKAGE__->has( plugins => ( default => sub { [] } ) );
+has plugins => ( default => sub { [] } );
 
-__PACKAGE__->has( instance_for_plugin => ( default => sub { {} } ) );
+has instance_for_plugin => ( default => sub { {} } );
 
-__PACKAGE__->has( tempdir_path => ( default => sub { App::perlc::Path->tempfile()->parent } ) );
+has tempdir_path => ( default => sub { App::perlc::Path->tempfile()->parent } );
 
-__PACKAGE__->has(
-    script_path => (
-        writable => 1,
-        default  => sub { path($0) },
-    ),
+has script_path => (
+    writable => 1,
+    default  => sub { path($0) },
 );
 
 # The one App::perlc of a run, which Perlcrc reads the command line from

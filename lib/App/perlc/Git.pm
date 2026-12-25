@@ -10,7 +10,7 @@ use App::perlc::Util qw(
     lib_root_for_module
 );
 
-use parent 'App::perlc::OO::Object';
+use App::perlc::OO;
 
 # Git repo, for finding lib dir to compile check when no .perlcrc saved
 #
@@ -19,7 +19,7 @@ use parent 'App::perlc::OO::Object';
 #     }
 
 # Repo's top dir, holding the .git: an App::perlc::Path
-__PACKAGE__->has( root => ( required => 1 ) );
+has root => ( required => 1 );
 
 # Dirs of modules not to compile check, such as t/lib
 my %IS_EXCLUDED_DIR = map { $_ => 1 } qw(t xt inc blib local eg examples);
