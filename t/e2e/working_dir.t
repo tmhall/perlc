@@ -57,18 +57,18 @@ local $ENV{TMPDIR} = "$system_temp_dir";
 # deps, before what this test's own perl needs
 my $relative_perl5lib = join $Config{path_sep}, 'deps', grep { defined && length } $ENV{PERL5LIB};
 
-subtest 'a relative PERL5LIB is looked up from the temp directory' => sub {
+subtest 'a relative PERL5LIB is looked up from where perlc is started' => sub {
     plan 2;
 
     local $ENV{PERL5LIB} = $relative_perl5lib;
 
     my $result = run_perlc_in( $start_dir, '--lib', 'lib' );
 
-    isnt( $result->{exit}, 0, 'fails' );
-    like( $result->{stderr}, qr/^Can't locate Dep\.pm in \@INC/m, 'Dep is not found' );
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+    like( $result->{stderr}, qr/syntax OK/, 'Dep is found' );
 };
 
-subtest 'a module in the temp directory loads through a relative PERL5LIB' => sub {
+subtest 'no module in the temp directory loads through a relative PERL5LIB' => sub {
     plan 2;
 
     # strict, the first module the generated script loads
@@ -81,17 +81,17 @@ subtest 'a module in the temp directory loads through a relative PERL5LIB' => su
 
     $planted_deps_dir->remove_tree;
 
-    isnt( $result->{exit}, 0, 'fails' );
-    like( $result->{stderr}, qr/^loaded from the temp directory\n/m, 'the module in the temp directory loads' );
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+    unlike( $result->{stderr}, qr/loaded from the temp directory/, 'the module in the temp directory is not loaded' );
 };
 
-subtest 'a --setup-do file that changes directory breaks the check' => sub {
+subtest 'a --setup-do file can change directory' => sub {
     plan 2;
 
     my $result = run_perlc_in( $start_dir, '--lib', 'where', '--setup-do', '../setup/chdir.pl' );
 
-    isnt( $result->{exit}, 0, 'fails' );
-    like( $result->{stderr}, qr/^Can't read perlc_\S+\.pl: /m, 'the generated script is not found' );
+    is( $result->{exit},   0,                                           'passes' ) or diag $result->{stderr};
+    is( $result->{stdout}, 'compiled in ' . path('/')->realpath . "\n", 'the modules are compiled in that directory' );
 };
 
 subtest 'messages name the generated script by its bare name' => sub {
@@ -110,17 +110,17 @@ subtest 'the directory the modules are compiled in' => sub {
     my $script = path($script_path);
 
     my @cases = (
-        {   test_name    => 'run by perlc: the temp directory',
+        {   test_name    => 'run by perlc: where perlc is started',
             run          => sub { run_perlc_in( $start_dir, '--lib', 'where' ) },
-            expected_dir => $system_temp_dir,
+            expected_dir => $start_dir,
         },
         {   test_name    => 'run by hand with its full path: where it is run',
             run          => sub { check_script_in( $elsewhere_dir, $script ) },
             expected_dir => $elsewhere_dir,
         },
-        {   test_name    => 'run by hand from the temp directory by its bare name: the temp directory',
+        {   test_name    => 'run by hand from the temp directory by its bare name: where perlc was started',
             run          => sub { check_script_in( $system_temp_dir, $script->basename ) },
-            expected_dir => $system_temp_dir,
+            expected_dir => $start_dir,
         },
     );
 
