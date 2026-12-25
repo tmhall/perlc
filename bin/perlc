@@ -34,7 +34,11 @@ sub main {
     if ( $perlc->exec_replaces_process ) {
         exec @check_cmd
             or die "Can't run $^X: $!\n";
+
     } else {
+        # Not == 0: a failed check has already printed why, so it isn't an
+        # error here, and its exit status is passed on.  Only -1 means the check
+        # never started.
         system(@check_cmd) != -1
             or die "Can't run $^X: $!\n";
 
