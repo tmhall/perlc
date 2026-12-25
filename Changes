@@ -7,6 +7,9 @@ Revision history for App-perlc
         perlc_ok fail (#602).
       - perlc's documentation no longer says what each non-zero exit status
         means: a failed compile check exits with whatever status perl gave (#603).
+      - App::perlc::Plugin::UseStrict has documentation (#607).
+    [Internal]
+      - Test App::perlc::Plugin::UseStrict (#607).
 
 0.059  2026-12-24
     [Changed]
