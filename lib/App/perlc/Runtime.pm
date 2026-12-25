@@ -64,6 +64,9 @@ sub new {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
+    # Unbuffer STDOUT, so it keeps its order with STDERR in a pipe or CI log
+    $| = 1;    ## no critic (ProhibitPunctuationVars RequireLocalizedPunctuationVars) for the whole process
+
     App::perlc::LibPath::set_lib_path( given_lib_path => $given_lib_dir, lib_path => $lib_dir );
 
     # Lib dir in @INC, so custom plugins load
