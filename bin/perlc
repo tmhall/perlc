@@ -180,7 +180,7 @@ Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a p
 
 =item --lib E<lt>directoryE<gt>
 
-Compile check this lib directory.  Without it, perlc uses the nearest directory with a saved .perlcrc, or else the one holding most of the modules in the git repository.  Outside a git repository, it falls back to a lib directory in @INC with a saved .perlcrc.
+Compile check this lib directory.  It must have a package to check, unless it has a saved .perlcrc.  Without --lib, perlc uses the nearest directory with a saved .perlcrc, or else the one holding most of the modules in the git repository.  Outside a git repository, it falls back to a lib directory in @INC with a saved .perlcrc.
 
 =item --lib-print
 

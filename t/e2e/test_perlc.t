@@ -377,7 +377,7 @@ subtest 'perlc_ok: the real perlc on an empty lib directory' => sub {
 
     my ( undef, $result ) = run_tests( sub { perlc_ok( perlc => "$BIN_PERLC", options => [ '--lib', "$lib_dir" ] ) } );
 
-    ok( $result->{ok}, 'passes' ) or diag $result->{diag};
+    ok( !$result->{ok}, 'fails' );
 };
 
 subtest 'perlc_ok: the SYNOPSIS on this repository' => sub {

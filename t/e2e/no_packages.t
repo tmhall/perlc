@@ -22,11 +22,11 @@ subtest 'the compile check' => sub {
     my @cases = (
         {   test_name     => 'an empty lib directory',
             files         => {},
-            expected_exit => 0,
+            expected_exit => 2,
         },
         {   test_name     => 'only a .pm file not named as a package',
             files         => { 'foo-bar.pm' => "1;\n" },
-            expected_exit => 0,
+            expected_exit => 2,
         },
         {   test_name     => 'an empty lib directory with a .perlcrc',
             files         => { '.perlcrc' => '' },
@@ -59,7 +59,17 @@ subtest 'the compile check' => sub {
         my $result = run_perlc( '--lib', $lib_dir, @$options );
 
         is( $result->{exit}, $expected_exit, "$test_name: exit status" ) or diag $result->{stderr};
-        like( $result->{stderr}, qr/\A \S+ [ ] syntax [ ] OK \n \z/x, "$test_name: STDERR" );
+
+        if ($expected_exit) {
+            is( $result->{stderr},
+                "The lib directory $lib_dir has no packages to check.\n"
+                    . "If it is the right directory, run perlc config add --lib $lib_dir\n\n"
+                    . "Run perlc --help for usage.\n",
+                "$test_name: says why, and what to do"
+              );
+        } else {
+            like( $result->{stderr}, qr/\A \S+ [ ] syntax [ ] OK \n \z/x, "$test_name: no notice" );
+        }
     }
 };
 
