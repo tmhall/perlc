@@ -58,6 +58,7 @@ t/e2e/fake_missing_cpan.t
 t/e2e/find_lib_dir.t
 t/e2e/find_lib_dir_errors.t
 t/e2e/help.t
+t/e2e/inc_order.t
 t/e2e/install.t
 t/e2e/isolated_namespace_require.t
 t/e2e/lib_path.t
