@@ -62,7 +62,7 @@ subtest 'an old script the user cannot write to' => sub {
 
     is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
     unlike( $result->{stderr}, qr/old[ ]generated[ ]script/x, 'no warning' );
-    ok( !$read_only_script->exists, 'deleted' );
+    ok( $read_only_script->exists, 'left in place' );
 };
 
 # A directory, as unlink fails on one everywhere
