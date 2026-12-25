@@ -273,6 +273,10 @@ Anything it loads is loaded before the repository's modules, and can hide a use 
 
 =item *
 
+The directories given to C<perl -I> aren't in its @INC, so a helper module found only through one fails to load.  Set PERL5LIB instead.
+
+=item *
+
 The script is written to the shared temporary directory, so anything that shouldn't be saved there, such as a command's output, is worked out in on_runtime_setup rather than kept in its state.
 
 =back

@@ -430,8 +430,8 @@ END_OF_TEST
 
     my ( $stdout, $stderr, $status ) = capture { system $^X, "$test_script"; $? };
 
-    isnt( $status, 0, 'fails' );
-    like( $stderr, qr{Third/Plug\.pm}, 'says why' );
+    is( $status, 0, 'passes' ) or diag $stdout, $stderr;
+    is( $stderr, '', 'nothing on STDERR' );
 };
 
 # Stub perlc in a new temp_dir: records its arguments, one per line, then prints

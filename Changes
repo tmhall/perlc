@@ -12,6 +12,8 @@ Revision history for App-perlc
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A dependency loads from the same place as with perl -c, not from an older
         copy in the directory perlc is installed in (#599).
+      - A plugin found with perl -I loads in the compile check from the same file,
+        rather than failing or loading an older copy in PERL5LIB (#628).
       - A relative directory in PERL5LIB works as it does with perl -c, also for a
         module loaded by PERL5OPT (#600, #613).
       - A --setup-do file can change directory (#600).
