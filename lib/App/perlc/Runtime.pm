@@ -213,7 +213,11 @@ sub script_lines {
         open my $fh, '<', $script_file
             or die "Can't read $script_file: $!";
 
-        my @lines = <$fh>;
+        my @lines = do {
+            local $/ = "\n";
+            <$fh>;
+        };
+
         close $fh
             or die "Can't close $script_file: $!";
 
