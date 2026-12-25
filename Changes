@@ -2,9 +2,9 @@ Revision history for App-perlc
 
 0.060  Not Released
     [Fixed]
-      - Security: perlc potentially loaded modules from the temp directory.
-        Affects 0.053 to 0.059, with a relative directory in PERL5LIB or on Perl
-        before 5.26 (#600).
+      - Security: perlc no longer potentially loads modules from the temp
+        directory, when PERL5LIB has a relative directory or on Perl before
+        5.26 (#600).
       - perlc no longer warns on every run about other users' old generated
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A relative directory in PERL5LIB works as it does with perl -c (#600).
