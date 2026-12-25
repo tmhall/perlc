@@ -331,6 +331,9 @@ sub process_configuration {
     # Last, so other options validated before being saved
     $perlcrc->process_config_add;
 
+    # After perlc config add, which marks an empty lib dir as right with a .perlcrc
+    $self->validate_lib_dir_has_packages;
+
     return;
 }
 
@@ -613,6 +616,24 @@ sub validate_script_id {
     # Part of a filename in shared tempdir
     if ( defined $script_id && $script_id !~ /\A[\w.-]+\z/ ) {
         App::perlc::UsageError->throw("--script-id $script_id may only contain letters, numbers, underscores, dashes, and dots.");
+    }
+
+    return;
+}
+
+# Dies with the usage error when the lib dir, likely the wrong one, has no
+# packages and no .perlcrc.  Counts packages --ignore or a plugin leaves out: they
+# may rightly leave none to check
+sub validate_lib_dir_has_packages {
+    my $self = shift;
+
+    return if $self->perlcrc->path->exists;
+
+    if ( !App::perlc::LibEntry->new( lib_dir => $self->lib_path )->contains_package ) {
+        my $lib_path = $self->given_lib_path;
+
+        App::perlc::UsageError->throw( "The lib directory $lib_path has no packages to check.\n"
+                . "If it is the right directory, run perlc config add --lib $lib_path" );
     }
 
     return;

@@ -9,6 +9,8 @@ Revision history for App-perlc
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A relative directory in PERL5LIB works as it does with perl -c (#600).
       - A --setup-do file can change directory (#600).
+      - perlc fails when the lib directory has no packages to check, such as from
+        a wrong --lib, unless it has a .perlcrc (#606).
       - perlc's documentation no longer says what each non-zero exit status
         means: a failed compile check exits with whatever status perl gave (#603).
       - App::perlc::Plugin::UseStrict has documentation (#607).
