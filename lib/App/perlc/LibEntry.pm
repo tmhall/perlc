@@ -5,12 +5,11 @@ use warnings;
 
 use Carp qw(confess);
 
+use App::perlc::OO;
 use App::perlc::Util qw(
     any
     perl_pkg_to_file
 );
-
-use App::perlc::OO;
 
 # Entry in lib dir: lib dir itself (root namespace ''), namespace (Foo::,
 # a dir) or package (Foo, a .pm).  Foo.pm and Foo/ are two entries.

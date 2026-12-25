@@ -9,6 +9,7 @@ use YAML::Tiny ();
 use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::LibEntry;
+use App::perlc::OO;
 use App::perlc::Path;
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::Perlcrc::CustomOptions;
@@ -17,8 +18,6 @@ use App::perlc::Util qw(
     any
     whole_word_regex
 );
-
-use App::perlc::OO;
 
 # Lib dir's .perlcrc: marks dir for perlc to find, holds defaults saved with
 # perlc config add.  Defaults: a CLI object with only Savable options given, saved

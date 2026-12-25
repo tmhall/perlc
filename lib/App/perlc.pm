@@ -12,6 +12,7 @@ use App::perlc::CLI;
 use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
+use App::perlc::OO;
 use App::perlc::Path qw(path);
 use App::perlc::Perlcrc;
 use App::perlc::Plugin;
@@ -26,8 +27,6 @@ use App::perlc::Util qw(
     perl_literal
     perl_pkg_to_file
 );
-
-use App::perlc::OO;
 
 has argv => ();
 

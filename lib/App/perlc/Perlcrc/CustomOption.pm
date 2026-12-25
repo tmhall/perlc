@@ -4,10 +4,9 @@ use strict;
 use warnings;
 
 use App::perlc::CLI;
+use App::perlc::OO;
 use App::perlc::UsageError;
 use App::perlc::Util qw(whole_word_regex);
-
-use App::perlc::OO;
 
 # Custom option saved in .perlcrc with perlc config add <name>; defaults
 # merged only when it is given.  Saved as one of the list of custom options:

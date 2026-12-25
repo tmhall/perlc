@@ -6,11 +6,10 @@ use warnings;
 use Carp qw(confess);
 use List::Util qw(first);
 
+use App::perlc::OO;
 use App::perlc::Perlcrc::CustomOption;
 use App::perlc::UsageError;
 use App::perlc::Util qw(any);
-
-use App::perlc::OO;
 
 # Custom options saved in .perlcrc with perlc config add <name>: a list of
 # App::perlc::Perlcrc::CustomOption, each name once, saved sorted by name:

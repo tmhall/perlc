@@ -5,12 +5,11 @@ use warnings;
 
 use List::Util qw(sum);
 
+use App::perlc::OO;
 use App::perlc::Util qw(
     any
     lib_root_for_module
 );
-
-use App::perlc::OO;
 
 # Git repo, for finding lib dir to compile check when no .perlcrc saved
 #

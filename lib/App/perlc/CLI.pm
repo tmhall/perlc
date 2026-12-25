@@ -9,14 +9,13 @@ use List::Util qw(max);
 use Pod::Usage qw(pod2usage);
 use Text::Wrap qw(wrap);
 
+use App::perlc::OO;
 use App::perlc::UsageError;
 use App::perlc::Util qw(
     any
     shell_quote
     whole_word_regex
 );
-
-use App::perlc::OO;
 
 # True for .perlcrc defaults: only savable options; command line overrides them
 has is_savable => ();
