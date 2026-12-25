@@ -16,6 +16,7 @@ Revision history for App-perlc
         use New::Module 1.2, rather than failing perl's version check (#604).
     [Internal]
       - Test App::perlc::Plugin::UseStrict (#607).
+      - Classes declare fields with has, from use App::perlc::OO (#614).
 
 0.059  2026-12-24
     [Changed]
