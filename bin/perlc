@@ -214,7 +214,7 @@ Draw a progress bar during the check, just for fun.
 
 =item --script-id E<lt>idE<gt>
 
-Name the generated script perlc_E<lt>idE<gt>.pl, in the system's temp directory, which setting TMPDIR changes, on Windows too.  Defaults to the git checkout's directory and branch name, or a random name outside of git.
+Name the generated script perlc_E<lt>idE<gt>.pl.  Defaults to the git checkout's directory and branch name, or a random name outside of git.
 
 =item --script-only
 
