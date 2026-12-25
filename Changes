@@ -7,6 +7,8 @@ Revision history for App-perlc
         5.26 (#600).
       - perlc no longer warns on every run about other users' old generated
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
+      - A dependency loads from the same place as with perl -c, not from an older
+        copy in the directory perlc is installed in (#599).
       - A relative directory in PERL5LIB works as it does with perl -c (#600).
       - A --setup-do file can change directory (#600).
       - perlc fails when the lib directory has no packages to check, such as from
