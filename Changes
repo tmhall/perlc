@@ -2,9 +2,13 @@ Revision history for App-perlc
 
 0.060  Not Released
     [Fixed]
+      - Security: perlc no longer potentially loads modules from the temp
+        directory, when PERL5LIB has a relative directory or on Perl before
+        5.26 (#600).
       - perlc no longer warns on every run about other users' old generated
-        scripts in a shared temp directory, such as /tmp, which also made
-        perlc_ok fail (#602).
+        scripts in a shared temp directory, which also made perlc_ok fail (#602).
+      - A relative directory in PERL5LIB works as it does with perl -c (#600).
+      - A --setup-do file can change directory (#600).
       - perlc's documentation no longer says what each non-zero exit status
         means: a failed compile check exits with whatever status perl gave (#603).
       - App::perlc::Plugin::UseStrict has documentation (#607).
