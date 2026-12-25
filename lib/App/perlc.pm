@@ -8,6 +8,11 @@ our $VERSION = '0.060';
 use Carp qw(confess);
 use Config qw(%Config);
 use Cwd ();
+use Fcntl qw(
+    O_CREAT
+    O_EXCL
+    O_WRONLY
+);
 
 use App::perlc::CLI;
 use App::perlc::Git;
@@ -689,19 +694,23 @@ sub determine_script_id {
 sub open_script {
     my $self = shift;
 
-    # Why named script couldn't be opened, if so
-    my $unopened;
+    # Why named script couldn't be written, if so
+    my $unwritten;
 
     if ( my $script_id = $self->determine_script_id ) {
         my $script = $self->tempdir_path->child("perlc_${script_id}.pl");
 
-        if ( open my $fh, '>', $script ) {
+        # Always a new file, private to its owner: another run may still be reading
+        # the old one, and in a shared temp dir, it may be another user's link
+        my $is_name_free = unlink($script) || $!{ENOENT};
+
+        if ( $is_name_free && sysopen my $fh, $script, O_WRONLY | O_CREAT | O_EXCL, 0600 ) {
             $self->script_path($script);
             return $fh;
         }
 
         # As when another user on the same box owns it
-        $unopened = "$script could not be opened: $!";
+        $unwritten = "$script could not be written: $!";
     }
 
     my $script_name = $self->tempdir_path->tempfile(
@@ -710,7 +719,7 @@ sub open_script {
         UNLINK   => 0,
     );
 
-    warn "Writing the generated script to $script_name, as $unopened.\n\n" if $unopened;
+    warn "Writing the generated script to $script_name, as $unwritten.\n\n" if $unwritten;
 
     $self->script_path($script_name);
 

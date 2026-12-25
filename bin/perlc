@@ -142,6 +142,8 @@ Set each key of a JSON hash in %ENV, before any package is used.  A null value d
 
     --env-override-json '{"DB_HOST":"testdb","DB_PASS":null}'
 
+Don't use it for secrets, as the values show in the process list, and in the .perlcrc if saved.  Use --setup-eval-cmd for those.
+
 =item --fake-missing-cpan E<lt>packageE<gt>
 
 Fake a CPAN module, such as a new dependency that isn't installed yet, so the check gets past it.  The fake ignores its import and any call, and its new() returns an empty object, each with a warning.  The module is faked even once it is installed, so drop the option then.  Can be given multiple times.
@@ -212,7 +214,7 @@ Draw a progress bar during the check, just for fun.
 
 =item --script-id E<lt>idE<gt>
 
-Name the generated script perlc_E<lt>idE<gt>.pl, in the system's temp directory.  Defaults to the git checkout's directory and branch name, or a random name outside of git.
+Name the generated script perlc_E<lt>idE<gt>.pl.  Defaults to the git checkout's directory and branch name, or a random name outside of git.
 
 =item --script-only
 
