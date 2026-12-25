@@ -12,6 +12,8 @@ Revision history for App-perlc
       - perlc's documentation no longer says what each non-zero exit status
         means: a failed compile check exits with whatever status perl gave (#603).
       - App::perlc::Plugin::UseStrict has documentation (#607).
+      - --fake-missing-cpan fakes a module used with a version, such as
+        use New::Module 1.2, rather than failing perl's version check (#604).
     [Internal]
       - Test App::perlc::Plugin::UseStrict (#607).
 
