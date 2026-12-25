@@ -21,6 +21,8 @@ Revision history for App-perlc
         a wrong --lib, unless it has a .perlcrc (#606).
       - perlc fails when it can't write all of the generated script, such as on a
         full disk, rather than checking only part of it (#626).
+      - perlc's output keeps its order in a pipe or CI log: --verbose prints each
+        package before its warnings, and before one that kills the check (#629).
       - perlc's documentation no longer says what each non-zero exit status
         means: a failed compile check exits with whatever status perl gave (#603).
       - App::perlc::Plugin::UseStrict has documentation (#607).

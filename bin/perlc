@@ -17,6 +17,10 @@ main();
 exit;
 
 sub main {
+    # Unbuffer STDOUT, so it keeps its order with STDERR in a pipe or CI log.
+    # App::perlc::Runtime does the same in the checked process.
+    $| = 1;    ## no critic (ProhibitPunctuationVars RequireLocalizedPunctuationVars) for the whole process
+
     my $perlc  = App::perlc->initialize( argv => \@ARGV );
     my $script = $perlc->build_script();
 
