@@ -6,6 +6,7 @@ use warnings;
 our $VERSION = '0.060';
 
 use Carp qw(confess);
+use Config qw(%Config);
 use Cwd ();
 
 use App::perlc::CLI;
@@ -248,6 +249,16 @@ END_OF_HEADER
     $fh->print(qq{BEGIN { \$perlc->on_runtime_finish(); }\n});
 
     return $self->script_path;
+}
+
+sub exec_replaces_process {
+    my $self = shift;
+
+    # Windows exec starts the command as a new process and exits 0 at once,
+    # before the command finishes
+    my $replaces_process = $Config{osname} ne 'MSWin32';
+
+    return $replaces_process;
 }
 
 sub purge_old_generated_perlc_scripts {

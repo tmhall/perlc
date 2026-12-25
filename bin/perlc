@@ -3,7 +3,6 @@
 use strict;
 use warnings;
 
-use Config qw(%Config);
 use FindBin qw($Bin);
 
 # Run from a checkout, use its lib; once installed, use the installed App::perlc
@@ -32,16 +31,22 @@ sub main {
     # dependencies
     my @check_cmd = ( $^X, '-wc', $script->basename );
 
-    # Windows exec starts the check and exits 0 at once, before it reports:
-    # waited for instead, its exit status passed on
-    if ( $Config{osname} eq 'MSWin32' ) {
+    if ( $perlc->exec_replaces_process ) {
+        exec @check_cmd
+            or die "Can't run $^X: $!\n";
+
+    } else {
+        # Not == 0: a failed check has already printed why, so it isn't an
+        # error here, and its exit status is passed on.  Only -1 means the check
+        # never started.
         system(@check_cmd) != -1
             or die "Can't run $^X: $!\n";
 
+        # $? >> 8 is 0 for a check killed by a signal, as if it had passed
+        my $signal = $? & 127;
+        die "The compile check died with signal $signal\n" if $signal;
+
         exit $? >> 8;
-    } else {
-        exec @check_cmd
-            or die "Can't run $^X: $!\n";
     }
 }
 
