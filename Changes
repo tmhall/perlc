@@ -5,6 +5,9 @@ Revision history for App-perlc
       - Security: perlc no longer potentially loads modules from the temp
         directory, when PERL5LIB has a relative directory or on Perl before
         5.26 (#600).
+      - Security: perlc writes the generated script to a new file only its owner
+        can read, never through a link at its name. This affects anyone whose
+        temp directory is shared with untrusted users (#601).
       - perlc no longer warns on every run about other users' old generated
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A dependency loads from the same place as with perl -c, not from an older

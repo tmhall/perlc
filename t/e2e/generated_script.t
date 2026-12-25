@@ -61,7 +61,7 @@ subtest 'permissions' => sub {
         is( $result->{stdout}, "$script\n", "$test_name: named for its script id" ) or diag $result->{stderr};
 
         my $mode = S_IMODE( ( stat $script->stringify )[2] );
-        is( sprintf( '%04o', $mode ), '0644', "$test_name: others can read it" );
+        is( sprintf( '%04o', $mode ), '0600', "$test_name: only its owner can read it" );
     }
 };
 
@@ -87,7 +87,7 @@ subtest 'an old script another run is still reading' => sub {
     my $still_read = do { local $/ = undef; <$old_script_fh> };
     close $old_script_fh or die "close $old_script: $!";
 
-    like( $still_read, $uses_foo_re, 'the other run reads the new script' );
+    is( $still_read, "old script\n", 'the other run still reads the old one' );
 };
 
 subtest 'a link at the script name' => sub {
@@ -107,9 +107,9 @@ subtest 'a link at the script name' => sub {
     my $result = script_only_in_temp_dir($system_temp_dir);
 
     is( $result->{stdout}, "$script\n", 'named for its script id' ) or diag $result->{stderr};
-    ok( -l $script->stringify, 'the link is kept' );
+    ok( !-l $script->stringify, 'the link is deleted' );
     like( $script->slurp_utf8, $uses_foo_re, 'the script is written' );
-    like( $target->slurp_utf8, $uses_foo_re, 'to the target of the link' );
+    is( $target->slurp_utf8, "not a script\n", 'the target of the link is left alone' );
 };
 
 # A directory, as unlink fails on one everywhere
@@ -128,7 +128,7 @@ subtest 'an old script that cannot be replaced' => sub {
 
     like( path($script)->basename,   qr/\Aperlc_\w{6}[.]pl\z/x, 'a random name' );
     like( path($script)->slurp_utf8, $uses_foo_re,              'the script is written there' );
-    my $notice = "Writing the generated script to $script, as $undeletable could not be opened: ";
+    my $notice = "Writing the generated script to $script, as $undeletable could not be written: ";
     like( $result->{stderr}, qr/^\Q$notice\E\S/mx, 'says which name, and why' );
 };
 
