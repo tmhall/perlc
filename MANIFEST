@@ -61,6 +61,7 @@ t/e2e/isolated_namespace_require.t
 t/e2e/lib_path.t
 t/e2e/lib_print.t
 t/e2e/namespaces.t
+t/e2e/old_generated_scripts.t
 t/e2e/on_runtime_require.t
 t/e2e/package_count.t
 t/e2e/progress_bar.t

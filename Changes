@@ -1,8 +1,10 @@
 Revision history for App-perlc
 
 0.060  Not Released
-    [Internal]
-      - Nothing yet: the first change replaces this line (#597).
+    [Fixed]
+      - perlc no longer warns on every run about other users' old generated
+        scripts in a shared temp directory, such as /tmp, which also made
+        perlc_ok fail (#602).
 
 0.059  2026-12-24
     [Changed]

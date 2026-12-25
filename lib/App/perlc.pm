@@ -223,10 +223,11 @@ END_OF_HEADER
 sub purge_old_generated_perlc_scripts {
     my $self = shift;
 
-    # Generated scripts over 6 hours old; undef age means another perlc removed it
+    # Generated scripts over 6 hours old; undef age means another perlc removed it.
+    # Not writable: another user's, for their perlc to delete
     my @old_scripts = grep {
         my $age_in_days = -M;
-        defined $age_in_days && .25 < $age_in_days;
+        defined $age_in_days && .25 < $age_in_days && -w;
     } $self->tempdir_path->children(qr{\Aperlc_.*\.pl\z});
 
     # ENOENT: another perlc removed it
