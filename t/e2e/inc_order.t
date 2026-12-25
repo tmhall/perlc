@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 3;
+plan 4;
 
 use Capture::Tiny qw(capture);
 use Config qw(%Config);
@@ -21,14 +21,17 @@ use Local::NamedArgs;
 use Local::PerlcTest qw(temp_dir);
 
 # A dependency loads from the same place under perlc as under perl -c, wherever
-# perlc's own files are:
+# perlc's own files are, and a plugin from where perlc found it:
 #
 #     root/
-#         installed/      perlc's modules, Dep 1.0 and App::perlc::Plugin::OnlyHere
+#         installed/      perlc's modules, Dep 1.0, App::perlc::Plugin::OnlyHere and
+#                         the Third:: plugins
 #         script/perlc    no ../lib/App/perlc.pm, so uses the perlc in @INC
 #         dep_2/          Dep 2.0
 #         older_perlc/    an App::perlc::Runtime that dies
 #         extra/          Extra, in @INC only through a plugin's use lib
+#         plugins/        Third::Elsewhere and App::perlc::Plugin::Elsewhere, plugins
+#         older_plugin/   a Third::Plug that dies
 #         repo/           a lib directory for each case
 my $CHECKOUT = path($Bin)->parent(2)->realpath;
 my $root     = temp_dir('root')->realpath;
@@ -55,6 +58,14 @@ my %files = (
     'installed/App/perlc/Plugin/OnlyHere.pm' => "package App::perlc::Plugin::OnlyHere;\nuse strict;\nuse warnings;\n1;\n",
     'older_perlc/App/perlc/Runtime.pm'       => qq{die "older perlc loaded\\n";\n},
     'extra/Extra.pm'                         => "package Extra;\nuse strict;\nuse warnings;\n1;\n",
+
+    'installed/Third/Plug.pm'               => "package Third::Plug;\n$plugin",
+    'installed/Third/UsesDep.pm'            => "package Third::UsesDep;\nuse Dep;\n$plugin",
+    'installed/Third/UsesHelper.pm'         => "package Third::UsesHelper;\nuse Third::Helper;\n$plugin",
+    'installed/Third/Helper.pm'             => "package Third::Helper;\nuse strict;\nuse warnings;\n1;\n",
+    'plugins/Third/Elsewhere.pm'            => "package Third::Elsewhere;\n$plugin",
+    'plugins/App/perlc/Plugin/Elsewhere.pm' => "package App::perlc::Plugin::Elsewhere;\n$plugin",
+    'older_plugin/Third/Plug.pm'            => qq{die "older plugin loaded\\n";\n},
 
     'repo/needs_dep_2/NeedsDep.pm'   => "package NeedsDep;\nuse strict;\nuse warnings;\nuse Dep 2.0;\n1;\n",
     'repo/plugin_uses_dep/Plug.pm'   => "package Plug;\nuse Dep;\n$plugin",
@@ -133,6 +144,56 @@ subtest q{perlc's own modules load from where it runs, and a plugin's use lib la
     plan 2 * @cases;
 
     run_case(%$_) for @cases;
+};
+
+subtest 'a plugin found with perl -I loads from the same file in the check' => sub {
+    my @cases = (
+        {   test_name => 'beside perlc',
+            perl_args => [ '-I' . $root->child('installed') ],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'Third::Plug' ],
+        },
+        {   test_name => 'beside perlc, with a relative -I',
+            perl_args => ['-Iinstalled'],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'Third::Plug' ],
+        },
+        {   test_name => 'in another directory',
+            perl_args => [ '-I' . $root->child('installed'), '-I' . $root->child('plugins') ],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'Third::Elsewhere' ],
+        },
+        {   test_name => 'in another directory, with a relative -I',
+            perl_args => [ '-Iinstalled', '-Iplugins' ],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'Third::Elsewhere' ],
+        },
+        {   test_name => q{in another directory, named like perlc's own},
+            perl_args => [ '-I' . $root->child('installed'), '-I' . $root->child('plugins') ],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'App::perlc::Plugin::Elsewhere' ],
+        },
+        {   test_name => 'with an older copy in PERL5LIB',
+            perl_args => [ '-I' . $root->child('installed') ],
+            perl5lib  => [ $root->child('older_plugin'), $root->child('dep_2') ],
+            options   => [ '--plugin',                   'Third::Plug' ],
+        },
+        {   test_name => 'its dependency from PERL5LIB, not the older one beside it',
+            perl_args => [ '-I' . $root->child('installed') ],
+            perl5lib  => [ $root->child('dep_2') ],
+            options   => [ '--plugin', 'Third::UsesDep' ],
+        },
+        {   test_name      => 'its helper module, only in the -I directory, fails',
+            perl_args      => [ '-I' . $root->child('installed') ],
+            perl5lib       => [ $root->child('dep_2') ],
+            options        => [ '--plugin', 'Third::UsesHelper' ],
+            expected_error => qr{^Can't locate Third/Helper\.pm in \@INC}m,
+        },
+    );
+
+    plan 2 * @cases;
+
+    run_case( lib => 'repo/needs_dep_2', %$_ ) for @cases;
 };
 
 subtest q{@INC while the lib directory's code runs} => sub {

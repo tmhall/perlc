@@ -165,6 +165,16 @@ sub build_script {
     # Only those the checked process calls, as stored, so it runs without App::perlc
     my @runtime_plugins = grep { $_->runtime_hooks } @{ $self->plugins };
 
+    # File each loaded from, maybe through perl -I, whose directories the checked
+    # process's @INC lacks
+    my %plugin_files;
+
+    for my $plugin (@runtime_plugins) {
+        my $file = perl_pkg_to_file( ref $plugin );
+
+        $plugin_files{$file} = path( $INC{$file} )->absolute->stringify;
+    }
+
     # Hooks they list, as their classes load only once Runtime has set some up
     my %is_listed_hook = map  { $_ => 1 } map { $_->runtime_hooks } @runtime_plugins;
     my @runtime_hooks  = grep { $is_listed_hook{$_} } App::perlc::Runtime::RUNTIME_HOOKS();
@@ -186,6 +196,7 @@ BEGIN {
     %config = (
         original_cwd  => @{[ perl_literal($original_cwd) ]},
         perlc_lib_dir => @{[ perl_literal( $self->perlc_lib_dir ) ]},
+        plugin_files  => @{[ perl_literal( \%plugin_files ) ]},
     );
 
     # For App::perlc::Runtime->new
@@ -223,14 +234,19 @@ use warnings;
 
 my $perlc;
 BEGIN {
-    # Load only App::perlc:: modules from perlc's directory, everything else in
-    # @INC's own order, as perl -c does
-    my $inc_sub_for_perlc_modules = sub {
+    # Load plugins from the files perlc loaded them from, and other App::perlc::
+    # modules from perlc's directory.  Everything else in @INC's own order, as
+    # perl -c does
+    my $inc_sub_for_perlc_and_plugins = sub {
         my ( undef, $file ) = @_;
 
-        return if $file !~ m{\AApp/perlc/};
+        my $module_file
+            = $config{plugin_files}{$file} ? $config{plugin_files}{$file}
+            : $file =~ m{\AApp/perlc/}     ? "$config{perlc_lib_dir}/$file"
+            :                                undef;
 
-        my $module_file = "$config{perlc_lib_dir}/$file";
+        return if !defined $module_file;
+
         open my $fh, '<', $module_file
             or return;
 
@@ -239,14 +255,14 @@ BEGIN {
         return $fh;
     };
 
-    unshift @INC, $inc_sub_for_perlc_modules;
+    unshift @INC, $inc_sub_for_perlc_and_plugins;
 
     require App::perlc::Runtime;
     $perlc = App::perlc::Runtime->new(%runtime_args);
 
     # Before the hooks and the modules being checked see @INC.  Not local @INC, which
     # would also drop the lib dir and any dirs plugins added
-    @INC = grep { $_ ne $inc_sub_for_perlc_modules } @INC;
+    @INC = grep { $_ ne $inc_sub_for_perlc_and_plugins } @INC;
 
     $perlc->on_runtime_setup();
 }
