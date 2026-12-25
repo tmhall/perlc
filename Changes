@@ -17,6 +17,8 @@ Revision history for App-perlc
     [Internal]
       - Test App::perlc::Plugin::UseStrict (#607).
       - Classes declare fields with has, from use App::perlc::OO (#614).
+      - The generated script sets all its configuration in one hash, at the top
+        (#616).
 
 0.059  2026-12-24
     [Changed]
