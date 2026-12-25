@@ -291,8 +291,8 @@ sub exec_replaces_process {
 sub is_safe_to_chdir_to_script_dir {
     my $self = shift;
 
-    # PERL5OPT's modules load before the generated script can change back, so a
-    # relative @INC entry would find them from the wrong directory
+    # Not with PERL5OPT set: its modules could load from the temp directory, through
+    # a relative @INC entry, before the generated script changes back
     my $is_safe_to_chdir_to_script_dir = !defined $ENV{PERL5OPT} || !length $ENV{PERL5OPT};
 
     return $is_safe_to_chdir_to_script_dir;
