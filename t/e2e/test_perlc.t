@@ -3,7 +3,7 @@
 use strict;
 use warnings;
 
-use Test::Tester tests => 8;
+use Test::Tester tests => 9;
 
 use Config;
 use FindBin qw($Bin);
@@ -368,6 +368,16 @@ subtest 'perlc_ok: the real perlc' => sub {
         is( $strict_result->{ok},         $expected_strict_ok,         "$test_name: strict" );
         is( $allow_warnings_result->{ok}, $expected_allow_warnings_ok, "$test_name: allow_warnings" );
     }
+};
+
+subtest 'perlc_ok: the real perlc on an empty lib directory' => sub {
+    plan tests => 1;
+
+    my $lib_dir = temp_dir('empty_lib');
+
+    my ( undef, $result ) = run_tests( sub { perlc_ok( perlc => "$BIN_PERLC", options => [ '--lib', "$lib_dir" ] ) } );
+
+    ok( $result->{ok}, 'passes' ) or diag $result->{diag};
 };
 
 subtest 'perlc_ok: the SYNOPSIS on this repository' => sub {
