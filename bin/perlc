@@ -43,8 +43,9 @@ sub main {
             or die "Can't run $^X: $!\n";
 
         # $? >> 8 is 0 for a check killed by a signal, as if it had passed
-        my $signal = $? & 127;
-        die "The compile check died with signal $signal\n" if $signal;
+        if ( my $signal = $? & 127 ) {
+            die "The compile check died with signal $signal\n";
+        }
 
         exit $? >> 8;
     }
