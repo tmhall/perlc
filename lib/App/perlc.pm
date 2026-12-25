@@ -211,16 +211,38 @@ BEGIN {
     }
 }
 
+# Not at the top: before the chdir, a relative @INC entry could load these from
+# the temp directory
 use strict;
 use warnings;
 
-use lib $config{perlc_lib_dir};
-
-use App::perlc::Runtime;
-
 my $perlc;
 BEGIN {
+    # Load only App::perlc:: modules from perlc's directory, everything else in
+    # @INC's own order, as perl -c does
+    my $inc_sub_for_perlc_modules = sub {
+        my ( undef, $file ) = @_;
+
+        return if $file !~ m{\AApp/perlc/};
+
+        my $module_file = "$config{perlc_lib_dir}/$file";
+        open my $fh, '<', $module_file
+            or return;
+
+        $INC{$file} = $module_file;
+
+        return $fh;
+    };
+
+    unshift @INC, $inc_sub_for_perlc_modules;
+
+    require App::perlc::Runtime;
     $perlc = App::perlc::Runtime->new(%runtime_args);
+
+    # Before the hooks and the modules being checked see @INC.  Not local @INC, which
+    # would also drop the lib dir and any dirs plugins added
+    @INC = grep { $_ ne $inc_sub_for_perlc_modules } @INC;
+
     $perlc->on_runtime_setup();
 }
 

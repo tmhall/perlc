@@ -20,8 +20,8 @@ use App::perlc::Util qw(args_for_spawn);
 use Local::NamedArgs;
 use Local::PerlcTest qw(temp_dir);
 
-# Where a dependency loads from under perlc, which puts the directory of its own
-# files first in PERL5LIB's order:
+# A dependency loads from the same place under perlc as under perl -c, wherever
+# perlc's own files are:
 #
 #     root/
 #         installed/      perlc's modules, Dep 1.0 and App::perlc::Plugin::OnlyHere
@@ -77,28 +77,25 @@ for my $file ( sort keys %files ) {
     $root->child($file)->touchpath->spew_utf8( $files{$file} );
 }
 
-subtest 'a dependency beside perlc loads before any other copy, unlike under perl -c' => sub {
+subtest 'a dependency loads as under perl -c' => sub {
     my @cases = (
-        {   test_name      => 'a newer copy before the one beside perlc',
-            lib            => 'repo/needs_dep_2',
-            perl5lib       => [ $root->child('dep_2'), $root->child('installed') ],
-            expected_error => qr/^Dep version 2 required--this is only version 1\.0/m,
+        {   test_name => 'a newer copy before the one beside perlc',
+            lib       => 'repo/needs_dep_2',
+            perl5lib  => [ $root->child('dep_2'), $root->child('installed') ],
         },
         {   test_name      => 'an older copy, beside perlc, before a newer one',
             lib            => 'repo/needs_dep_2',
             perl5lib       => [ $root->child('installed'), $root->child('dep_2') ],
             expected_error => qr/^Dep version 2 required--this is only version 1\.0/m,
         },
-        {   test_name      => 'perlc found through a relative PERL5LIB',
-            lib            => 'repo/needs_dep_2',
-            perl5lib       => [ 'dep_2', 'installed' ],
-            expected_error => qr/^Dep version 2 required--this is only version 1\.0/m,
+        {   test_name => 'perlc found through a relative PERL5LIB',
+            lib       => 'repo/needs_dep_2',
+            perl5lib  => [ 'dep_2', 'installed' ],
         },
-        {   test_name      => 'a plugin loads the dependency first',
-            lib            => 'repo/plugin_uses_dep',
-            perl5lib       => [ $root->child('dep_2'), $root->child('installed') ],
-            options        => [ '--plugin',            'Plug' ],
-            expected_error => qr/^Dep version 2 required--this is only version 1\.0/m,
+        {   test_name => 'a plugin loads the dependency first',
+            lib       => 'repo/plugin_uses_dep',
+            perl5lib  => [ $root->child('dep_2'), $root->child('installed') ],
+            options   => [ '--plugin',            'Plug' ],
         },
     );
 
@@ -114,11 +111,10 @@ subtest q{perlc's own modules load from where it runs, and a plugin's use lib la
             lib       => 'repo/needs_dep_2',
             perl5lib  => [ $root->child('older_perlc'), $root->child('dep_2') ],
         },
-        {   test_name      => 'found with perl -I, with an older perlc before it in PERL5LIB',
-            perl_args      => [ '-I' . $root->child('installed') ],
-            lib            => 'repo/needs_dep_2',
-            perl5lib       => [ $root->child('older_perlc'), $root->child('dep_2'), $root->child('installed') ],
-            expected_error => qr/^Dep version 2 required--this is only version 1\.0/m,
+        {   test_name => 'found with perl -I, with an older perlc before it in PERL5LIB',
+            perl_args => [ '-I' . $root->child('installed') ],
+            lib       => 'repo/needs_dep_2',
+            perl5lib  => [ $root->child('older_perlc'), $root->child('dep_2'), $root->child('installed') ],
         },
         {   test_name => 'a plugin with its own use lib',
             lib       => 'repo/plugin_use_lib',
@@ -126,10 +122,11 @@ subtest q{perlc's own modules load from where it runs, and a plugin's use lib la
             options   => [ '--plugin', 'Plug' ],
         },
 
-        {   test_name => 'a module using a perlc class that is not in @INC, unlike under perl -c',
-            perl_args => [ '-I' . $root->child('installed') ],
-            lib       => 'repo/perlc_class',
-            perl5lib  => [],
+        {   test_name      => 'a module using a perlc class that is not in @INC fails, as under perl -c',
+            perl_args      => [ '-I' . $root->child('installed') ],
+            lib            => 'repo/perlc_class',
+            perl5lib       => [],
+            expected_error => qr{^Can't locate App/perlc/Plugin/OnlyHere\.pm in \@INC}m,
         },
     );
 
@@ -154,8 +151,8 @@ subtest q{@INC while the lib directory's code runs} => sub {
         my @inc = $result->{stdout} =~ /^$source: (.*)\n/mg;
 
         is( [ @inc[ 0 .. 2 ] ],
-            [ map { $root->child($_)->stringify } qw(repo/prints_inc installed dep_2) ],
-            "$source: the lib directory, then perlc's, then the rest of PERL5LIB"
+            [ map { $root->child($_)->stringify } qw(repo/prints_inc dep_2 installed) ],
+            "$source: the lib directory, then PERL5LIB in order"
           );
         is( [ grep {/\ACODE/} @inc ], [], "$source: no code reference" );
     }
