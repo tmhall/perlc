@@ -275,6 +275,10 @@ END_OF_HEADER
 
     $fh->print(qq{BEGIN { \$perlc->on_runtime_finish(); }\n});
 
+    # Also fails if a print above did, as on a full disk: a script cut short could pass
+    close $fh
+        or die "Could not write @{[ $self->script_path ]}: $!\n";
+
     return $self->script_path;
 }
 
