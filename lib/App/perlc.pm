@@ -203,7 +203,7 @@ END_OF_CONFIG
 
     # Quoted, so the same in every script: anything that varies goes in a hash above
     $fh->print(<<'END_OF_HEADER');
-# perlc runs this script without a path, to keep perl -c's messages short
+# perlc usually runs this script without a path, to keep perl -c's messages short
 BEGIN {
     my $is_run_without_path = $0 !~ m{[/\\]};
 
@@ -286,6 +286,16 @@ sub exec_replaces_process {
     my $replaces_process = $Config{osname} ne 'MSWin32';
 
     return $replaces_process;
+}
+
+sub is_safe_to_chdir_to_script_dir {
+    my $self = shift;
+
+    # PERL5OPT's modules load before the generated script can change back, so a
+    # relative @INC entry would find them from the wrong directory
+    my $is_safe_to_chdir_to_script_dir = !defined $ENV{PERL5OPT} || !length $ENV{PERL5OPT};
+
+    return $is_safe_to_chdir_to_script_dir;
 }
 
 sub purge_old_generated_perlc_scripts {

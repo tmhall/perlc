@@ -9,6 +9,7 @@ use FindBin qw($Bin);
 use if -e "$Bin/../lib/App/perlc.pm", lib => "$Bin/../lib";
 
 use App::perlc;
+use App::perlc::Util qw(args_for_spawn);
 
 our $VERSION = $App::perlc::VERSION;    ## no critic (ProhibitComplexVersion RequireConstantVersion) versioned with the module
 
@@ -24,12 +25,19 @@ sub main {
         return;
     }
 
-    # So perl -c names the script by its basename, not its temp path
-    chdir $script->parent;
+    my $script_to_run;
+
+    if ( $perlc->is_safe_to_chdir_to_script_dir ) {
+        # So perl -c names the script by its basename, not its temp path
+        chdir $script->parent;
+        $script_to_run = $script->basename;
+    } else {
+        $script_to_run = $script->absolute->stringify;
+    }
 
     # This perl, not the one on PATH: only this one is sure to have perlc's
     # dependencies
-    my @check_cmd = ( $^X, '-wc', $script->basename );
+    my @check_cmd = args_for_spawn( $^X, '-wc', $script_to_run );
 
     if ( $perlc->exec_replaces_process ) {
         exec @check_cmd

@@ -4,7 +4,7 @@ Revision history for App-perlc
     [Fixed]
       - Security: perlc no longer potentially loads modules from the temp
         directory, when PERL5LIB has a relative directory or on Perl before
-        5.26 (#600).
+        5.26 (#600, #613).
       - Security: perlc writes the generated script to a new file only its owner
         can read, never through a link at its name. This affects anyone whose
         temp directory is shared with untrusted users (#601).
@@ -12,7 +12,8 @@ Revision history for App-perlc
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A dependency loads from the same place as with perl -c, not from an older
         copy in the directory perlc is installed in (#599).
-      - A relative directory in PERL5LIB works as it does with perl -c (#600).
+      - A relative directory in PERL5LIB works as it does with perl -c, also for a
+        module loaded by PERL5OPT (#600, #613).
       - A --setup-do file can change directory (#600).
       - perlc fails when the lib directory has no packages to check, such as from
         a wrong --lib, unless it has a .perlcrc (#606).
