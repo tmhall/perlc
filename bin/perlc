@@ -323,21 +323,7 @@ Describe a custom option, for perlc config list and --help to show.  Given witho
 
 =head1 EXIT STATUS
 
-=over 4
-
-=item C<0>
-
-The lib directory compiled, or perlc config, --script-only, --help or --man did what it was asked without running the compile check.
-
-=item C<2>
-
-The command line or the saved configuration is invalid, such as an unknown option, or a --lib that does not exist.  The reason is printed, followed by a pointer to --help.
-
-=item Any other non-zero status
-
-The compile check failed, as reported by C<perl -wc>, which is usually 255.
-
-=back
+0 on success, non-zero on failure.  A failed compile check exits with whatever status C<perl -wc> gave, and perl advises against relying on its value: see L<perlfunc/die>.
 
 On success, STDERR holds only perl's C<syntax OK> line, unless something needs attention: a warning from the code checked, or a notice from perlc, such as an out-of-date F<.perlcrc>.  Information, such as a picked SortShuffle seed, goes to STDOUT.
 

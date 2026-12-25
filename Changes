@@ -5,6 +5,8 @@ Revision history for App-perlc
       - perlc no longer warns on every run about other users' old generated
         scripts in a shared temp directory, such as /tmp, which also made
         perlc_ok fail (#602).
+      - perlc's documentation no longer says what each non-zero exit status
+        means: a failed compile check exits with whatever status perl gave (#603).
 
 0.059  2026-12-24
     [Changed]
