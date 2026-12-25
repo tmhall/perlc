@@ -273,7 +273,7 @@ Anything it loads is loaded before the repository's modules, and can hide a use 
 
 =item *
 
-The directories given to C<perl -I> aren't in its @INC, so a helper module found only through one fails to load.  Set PERL5LIB instead.
+A runtime plugin's helper module can't be found with C<perl -I>, which perlc doesn't pass on to the script.  Put its directory in PERL5LIB instead.
 
 =item *
 
