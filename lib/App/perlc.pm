@@ -164,7 +164,7 @@ sub build_script {
     my @runtime_hooks  = grep { $is_listed_hook{$_} } App::perlc::Runtime::RUNTIME_HOOKS();
 
     # Not App::perlc::Path->cwd, which confesses if it was deleted
-    my $start_dir = Cwd::getcwd()
+    my $original_cwd = Cwd::getcwd()
         or die "unable to find the cwd: $!\n";
 
     my $fh = $self->open_script;
@@ -178,7 +178,7 @@ my %config;
 my %runtime_args;
 BEGIN {
     %config = (
-        start_dir     => @{[ perl_literal($start_dir) ]},
+        original_cwd  => @{[ perl_literal($original_cwd) ]},
         perlc_lib_dir => @{[ perl_literal( $self->perlc_lib_dir ) ]},
     );
 
@@ -203,7 +203,7 @@ BEGIN {
 
     # Return to the directory perlc was started in, so relative @INC entries work
     if ($is_run_without_path) {
-        chdir $config{start_dir}
+        chdir $config{original_cwd}
             or die "Can't change back to the directory perlc started in: $!\n";
 
         $0 = $runtime_args{script_file};    # So FindBin still finds it
