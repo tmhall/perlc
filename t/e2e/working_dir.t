@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use Capture::Tiny qw(capture);
 use Config qw(%Config);
@@ -28,6 +28,7 @@ use Local::PerlcTest qw(
 #     start/deps/Dep.pm
 #     start/setup/chdir.pl     changes to the root dir
 #     start/where/Where.pm     prints the dir it is compiled in
+#     start/find_bin/UsesFindBin.pm    prints FindBin's dir
 #     system_temp/             TMPDIR, where the generated script goes
 #     elsewhere/
 my $start_dir       = temp_dir('start');
@@ -44,6 +45,14 @@ use strict;
 use warnings;
 use Cwd ();
 BEGIN { print 'compiled in ', Cwd::getcwd(), "\n" }
+1;
+END_OF_PM
+    'find_bin/UsesFindBin.pm' => <<'END_OF_PM',
+package UsesFindBin;
+use strict;
+use warnings;
+use FindBin ();
+BEGIN { print "FindBin found $FindBin::Bin\n" }
 1;
 END_OF_PM
 );
@@ -92,6 +101,18 @@ subtest 'a --setup-do file can change directory' => sub {
 
     is( $result->{exit},   0,                                           'passes' ) or diag $result->{stderr};
     is( $result->{stdout}, 'compiled in ' . path('/')->realpath . "\n", 'the modules are compiled in that directory' );
+};
+
+# FindBin looks for $0, which a bare name wouldn't find from the start dir
+subtest 'a module can use FindBin, which finds the generated script' => sub {
+    plan 2;
+
+    my $result = run_perlc_in( $start_dir, '--lib', 'find_bin' );
+
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+
+    my ($found_dir) = $result->{stdout} =~ /^FindBin found (.+)\n/m;
+    is( path( $found_dir || 'none' )->realpath->stringify, $system_temp_dir->realpath->stringify, 'in the temp directory' );
 };
 
 subtest 'messages name the generated script by its bare name' => sub {

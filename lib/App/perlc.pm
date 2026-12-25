@@ -174,6 +174,8 @@ sub build_script {
 
     my $fh = $self->open_script;
 
+    my $script_file_literal = perl_literal( $self->script_path->absolute->stringify );
+
     $fh->print(<<"END_OF_HEADER");
 #!/usr/bin/env perl
 
@@ -185,6 +187,9 @@ BEGIN {
     if ( \$0 !~ m{[/\\\\]} ) {
         chdir @{[ perl_literal($start_dir) ]}
             or die "Can't change back to the directory perlc started in: \$!\\n";
+
+        # Full path, for modules looking for the script, such as FindBin
+        \$0 = $script_file_literal;
     }
 }
 
@@ -198,7 +203,7 @@ use App::perlc::Runtime;
 my \$perlc;
 BEGIN {
     \$perlc = App::perlc::Runtime->new(
-        script_file   => @{[ perl_literal( $self->script_path->absolute->stringify ) ]},
+        script_file   => $script_file_literal,
         lib_dir       => @{[ perl_literal( $self->lib_path->stringify ) ]},
         given_lib_dir => @{[ perl_literal( $self->given_lib_path->stringify ) ]},
         package_count => @{[ scalar @relative_files ]},
