@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 8;
 
 use Capture::Tiny qw(capture);
 use Config qw(%Config);
@@ -26,6 +26,7 @@ use Local::PerlcTest qw(
 #
 #     start/lib/NeedsDep.pm    use Dep;
 #     start/deps/Dep.pm
+#     start/deps/FromPerl5opt.pm    prints that it is loaded
 #     start/setup/chdir.pl     changes to the root dir
 #     start/where/Where.pm     prints the dir it is compiled in
 #     start/find_bin/UsesFindBin.pm    prints FindBin's dir
@@ -36,10 +37,17 @@ my $system_temp_dir = temp_dir('system_temp');
 my $elsewhere_dir   = temp_dir('elsewhere');
 
 my %start_files = (
-    'lib/NeedsDep.pm' => "package NeedsDep;\nuse strict;\nuse warnings;\nuse Dep;\n1;\n",
-    'deps/Dep.pm'     => "package Dep;\nuse strict;\nuse warnings;\n1;\n",
-    'setup/chdir.pl'  => q{chdir '/' or die "chdir /: $!";},
-    'where/Where.pm'  => <<'END_OF_PM',
+    'lib/NeedsDep.pm'      => "package NeedsDep;\nuse strict;\nuse warnings;\nuse Dep;\n1;\n",
+    'deps/Dep.pm'          => "package Dep;\nuse strict;\nuse warnings;\n1;\n",
+    'deps/FromPerl5opt.pm' => <<'END_OF_PM',
+package FromPerl5opt;
+use strict;
+use warnings;
+print "FromPerl5opt loaded from deps\n";
+1;
+END_OF_PM
+    'setup/chdir.pl' => q{chdir '/' or die "chdir /: $!";},
+    'where/Where.pm' => <<'END_OF_PM',
 package Where;
 use strict;
 use warnings;
@@ -85,6 +93,42 @@ subtest 'no module in the temp directory loads through a relative PERL5LIB' => s
     $planted_deps_dir->child('strict.pm')->touchpath->spew_utf8(qq{die "loaded from the temp directory\\n";\n});
 
     local $ENV{PERL5LIB} = $relative_perl5lib;
+
+    my $result = run_perlc_in( $start_dir, '--lib', 'lib' );
+
+    $planted_deps_dir->remove_tree;
+
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+    unlike( $result->{stderr}, qr/loaded from the temp directory/, 'the module in the temp directory is not loaded' );
+};
+
+subtest 'a module loaded by PERL5OPT is looked up from where perlc is started' => sub {
+    plan 3;
+
+    # With a space, as the script is then run by its full path
+    my $spaced_temp_dir = $system_temp_dir->child('with space');
+    $spaced_temp_dir->mkdir;
+
+    local $ENV{TMPDIR}   = "$spaced_temp_dir";
+    local $ENV{PERL5LIB} = $relative_perl5lib;
+    local $ENV{PERL5OPT} = '-MFromPerl5opt';
+
+    my $result     = run_perlc_in( $start_dir, '--lib', 'lib' );
+    my @load_lines = $result->{stdout} =~ /^(FromPerl5opt loaded from deps)\n/mg;
+
+    is( $result->{exit}, 0, 'passes' ) or diag $result->{stderr};
+    like( $result->{stderr}, qr/syntax OK/, 'the modules are checked' );
+    is( scalar @load_lines, 2, 'loaded in perlc and in the check' );
+};
+
+subtest 'no module in the temp directory loads through PERL5OPT and a relative PERL5LIB' => sub {
+    plan 2;
+
+    my $planted_deps_dir = $system_temp_dir->child('deps');
+    $planted_deps_dir->child('FromPerl5opt.pm')->touchpath->spew_utf8(qq{die "loaded from the temp directory\\n";\n});
+
+    local $ENV{PERL5LIB} = $relative_perl5lib;
+    local $ENV{PERL5OPT} = '-MFromPerl5opt';
 
     my $result = run_perlc_in( $start_dir, '--lib', 'lib' );
 
