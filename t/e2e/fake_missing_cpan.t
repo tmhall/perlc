@@ -42,7 +42,7 @@ subtest '--fake-missing-cpan with a version in the use' => sub {
 
         my $result = run_perlc( '--lib', $lib_dir, '--fake-missing-cpan', 'Not::Installed::Yet' );
 
-        isnt( $result->{exit}, 0, "$test_name: fails" );
-        like( $result->{stderr}, qr/version check failed/, "$test_name: perl's version check" );
+        is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
+        unlike( $result->{stderr}, qr/Ignoring call/, "$test_name: no warning for the version check" );
     }
 };
