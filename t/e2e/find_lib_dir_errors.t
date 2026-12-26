@@ -28,7 +28,7 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
     skip_all $skip_reason;
 }
 
-plan 5;
+plan 6;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
@@ -74,6 +74,33 @@ subtest 'no lib directory with a majority of the modules in git' => sub {
             . "    $repo/b/lib\n"
             . 'Choose one with --lib, and save it with perlc config add',
         'lists the lib directories, and what to do'
+      );
+};
+
+# Too deep for the search from the cwd to find: only git's modules lead to them
+subtest 'several lib directories with a .perlcrc deep in the git repository' => sub {
+    skip_all 'git is not available' if !has_git();
+
+    plan 2;
+
+    my $repo = make_git_repo(
+        {   'a/x/lib/.perlcrc' => '',
+            'a/x/lib/A.pm'     => module('A'),
+            'b/y/lib/B.pm'     => module('B'),
+            'c/z/lib/.perlcrc' => '',
+            'c/z/lib/C.pm'     => module('C'),
+        }
+    )->realpath;
+
+    my $result = run_perlc_in($repo);
+
+    isnt( $result->{exit}, 0, 'exits non-zero' );
+    is( message( $result->{stderr} ),
+        "Found several lib directories with a .perlcrc from the cwd:\n"
+            . "    $repo/a/x/lib\n"
+            . "    $repo/c/z/lib\n"
+            . 'Choose one with --lib',
+        'lists only those, and what to do'
       );
 };
 

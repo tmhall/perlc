@@ -421,14 +421,15 @@ sub find_lib_dir {
     if ( @cwd_lib_dirs > 1 ) {    ## no critic (ProhibitCascadingIfElse)
         my $cwd_lib_dir_list = join '', map {"    $_\n"} @cwd_lib_dirs;
 
-        if ($cwd_git_root) {
+        # All have a .perlcrc, or none
+        if ( dir_contains_perlcrc( $cwd_lib_dirs[0] ) ) {
+            $error_finding_lib_dir
+                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib';
+        } else {
             $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_lib_dir_list
                 . 'Choose one with --lib, and save it with perlc config add';
-        } else {
-            $error_finding_lib_dir
-                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib';
         }
 
     } elsif ( @cwd_lib_dirs == 1 ) {
@@ -495,7 +496,8 @@ sub find_lib_dir {
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
-# a .git, never passed, the git root if it has a .perlcrc, or lib dirs from its modules.
+# a .git, never passed, the git root if it has a .perlcrc, or lib dirs from its modules:
+# those with a .perlcrc, at any depth, else the one holding most modules, else all.
 # Returns git root if lib dirs are from its modules, else undef; then lib dirs.
 # Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
 # the user running perlc, who may be checking what root or a deploy user owns (#634).
@@ -537,11 +539,15 @@ sub search_cwd {
             } elsif ($is_git_root) {
                 $cwd_git_root = $dir;
 
-                my $git          = App::perlc::Git->new( root => $dir );
-                my @lib_dirs     = $git->lib_dirs_of_tracked_modules;
-                my $main_lib_dir = $git->lib_dir_of_most_tracked_modules;
+                my $git            = App::perlc::Git->new( root => $dir );
+                my @lib_dirs       = $git->lib_dirs_of_tracked_modules;
+                my @saved_lib_dirs = grep { dir_contains_perlcrc($_) } @lib_dirs;
+                my $main_lib_dir   = $git->lib_dir_of_most_tracked_modules;
 
-                @found_lib_dirs = $main_lib_dir ? $main_lib_dir : @lib_dirs;
+                @found_lib_dirs
+                    = @saved_lib_dirs ? @saved_lib_dirs
+                    : $main_lib_dir   ? $main_lib_dir
+                    :                   @lib_dirs;
             }
 
             last;

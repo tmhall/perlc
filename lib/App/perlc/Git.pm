@@ -55,18 +55,12 @@ sub is_root {
     return $dir->child('.git')->exists;
 }
 
-# Most modules first, then by name: the order an error lists them in
 sub lib_dirs_of_tracked_modules {
     my $self = shift;
 
-    my $module_count_by_lib_dir = $self->_module_count_by_lib_dir;
+    my @lib_dirs = map { $self->root->child($_) } sort keys %{ $self->_module_count_by_lib_dir };
 
-    my @lib_dirs = sort { $module_count_by_lib_dir->{$b} <=> $module_count_by_lib_dir->{$a} || $a cmp $b }
-        keys %$module_count_by_lib_dir;
-
-    my @lib_dir_paths = map { $self->root->child($_) } @lib_dirs;
-
-    return @lib_dir_paths;
+    return @lib_dirs;
 }
 
 # Undef if no lib dir holds more than half
