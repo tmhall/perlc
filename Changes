@@ -12,6 +12,7 @@ Revision history for App-perlc
       - The documentation of --lib is shorter: it no longer says where the search
         up from the current directory stops, or whose files it uses (#658).
     [Internal]
+      - Test files using temp directories behave when run in parallel (#666).
       - App::perlc::Perlcrc exports dir_contains_perlcrc, and no longer loads
         App::perlc in a circle (#662).
       - App::perlc::Git's lib_dirs is split into lib_dirs_of_tracked_modules and
