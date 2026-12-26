@@ -9,7 +9,10 @@ use FindBin qw($Bin);
 use if -e "$Bin/../lib/App/perlc.pm", lib => "$Bin/../lib";
 
 use App::perlc;
-use App::perlc::Util qw(args_for_spawn);
+use App::perlc::Util qw(
+    args_for_spawn
+    running_perl
+);
 
 our $VERSION = $App::perlc::VERSION;    ## no critic (ProhibitComplexVersion RequireConstantVersion) versioned with the module
 
@@ -29,6 +32,10 @@ sub main {
         return;
     }
 
+    # This perl, not the one on PATH: only this one is sure to have perlc's
+    # dependencies.  Found before the chdir, which would break a relative path.
+    my $perl = running_perl();
+
     my $script_to_run;
 
     if ( $perlc->is_safe_to_chdir_to_script_dir ) {
@@ -39,20 +46,18 @@ sub main {
         $script_to_run = $script->absolute->stringify;
     }
 
-    # This perl, not the one on PATH: only this one is sure to have perlc's
-    # dependencies
-    my @check_cmd = args_for_spawn( $^X, '-wc', $script_to_run );
+    my @check_cmd = args_for_spawn( $perl, '-wc', $script_to_run );
 
     if ( $perlc->exec_replaces_process ) {
         exec @check_cmd
-            or die "Can't run $^X: $!\n";
+            or die "Can't run $perl: $!\n";
 
     } else {
         # Not == 0: a failed check has already printed why, so it isn't an
         # error here, and its exit status is passed on.  Only -1 means the check
         # never started.
         system(@check_cmd) != -1
-            or die "Can't run $^X: $!\n";
+            or die "Can't run $perl: $!\n";
 
         # $? >> 8 is 0 for a check killed by a signal, as if it had passed
         if ( my $signal = $? & 127 ) {
