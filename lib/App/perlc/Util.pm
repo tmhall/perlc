@@ -97,7 +97,8 @@ sub running_perl {
         ? grep {-f} map { File::Spec->catfile( $_, $^X ) } File::Spec->path
         : ();
 
-    my $running_perl = $perl_on_path || File::Spec->rel2abs($^X);
+    # Also when found on PATH, which can have a relative directory
+    my $running_perl = File::Spec->rel2abs( $perl_on_path || $^X );
 
     return $running_perl;
 }

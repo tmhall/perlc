@@ -38,6 +38,8 @@ Revision history for App-perlc
         (#643).
       - --setup-eval-cmd accepts printed code that returns early, rather than
         failing without a reason (#645).
+      - perlc works when started as ./perl on an old Perl, rather than failing to
+        find perl (#647).
       - perlc's output keeps its order in a pipe or CI log: --verbose prints each
         package before its warnings, and before one that kills the check (#629).
       - perlc's documentation no longer says what each non-zero exit status

@@ -48,6 +48,11 @@ subtest 'running_perl() is a full path' => sub {
             path_dirs     => [ "$empty_dir", "$bin_dir" ],
             expected_perl => $perl_in_bin,
         },
+        {   test_name     => 'a bare name, from a relative directory on PATH',
+            executable    => 'perl',
+            path_dirs     => ['bin'],
+            expected_perl => $perl_in_bin,
+        },
     );
 
     plan scalar @cases;
