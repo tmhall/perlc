@@ -3,9 +3,16 @@ package App::perlc::Perlcrc;
 use strict;
 use warnings;
 
+BEGIN {
+    our @EXPORT_OK = qw(
+        dir_contains_perlcrc
+    );
+}
+
+use Exporter qw(import);
 use YAML::Tiny ();
 
-use App::perlc::CLI;
+use App::perlc::CLI;    # after import: may load this module back
 use App::perlc::LibEntry;
 use App::perlc::OO;
 use App::perlc::Path;
@@ -62,6 +69,12 @@ sub HEADER {
 # as one for perlc to find from outside.  Comments added here are
 # not kept.  See perldoc perlc.
 END
+}
+
+sub dir_contains_perlcrc {
+    my $dir = shift;
+
+    return App::perlc::Perlcrc->new( dir => $dir )->path->exists;
 }
 
 # Dir holding the .perlcrc; not saved
