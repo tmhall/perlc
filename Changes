@@ -34,6 +34,8 @@ Revision history for App-perlc
         a wrong --lib, unless it has a .perlcrc (#606).
       - perlc fails when it can't write all of the generated script, such as on a
         full disk, rather than checking only part of it (#626).
+      - perlc fails when --setup-do is given a directory, rather than ignoring it
+        (#643).
       - perlc's output keeps its order in a pipe or CI log: --verbose prints each
         package before its warnings, and before one that kills the check (#629).
       - perlc's documentation no longer says what each non-zero exit status
