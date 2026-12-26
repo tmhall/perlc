@@ -194,7 +194,11 @@ Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a p
 
 =item --lib E<lt>directoryE<gt>
 
-Compile check this lib directory.  Without it, perlc uses the nearest directory with a saved .perlcrc, or else the one holding most of the modules in the git repository.  Outside a git repository, it falls back to a lib directory in @INC with a saved .perlcrc.
+Compile check this lib directory.
+
+Without it, perlc searches up from the CWD, no higher than the top of the git repository or your home directory, and uses the nearest directory with a saved .perlcrc.  If there is none, it uses the directory holding most of the modules in the git repository or, outside one, a lib directory in @INC with a saved .perlcrc.
+
+The search up from the CWD only uses directories and .perlcrc files with the same owner as the CWD, except on Windows, where Perl can't tell who owns a file.
 
 =item --lib-print
 

@@ -495,28 +495,54 @@ sub find_lib_dir {
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
 # a .git, never passed, lib dirs from its modules.  Returns git root or undef, then lib dirs.
+# Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
+# the user running perlc, who may be checking what root or a deploy user owns (#634).
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
     $dir = path( $dir || App::perlc::Path->cwd )->absolute;
+
+    my $owner = $dir->owner;
+
+    # Can't tell whose the cwd is, as below a dir this user can't enter
+    return if $owner == -1;
+
+    my $home_dir = App::perlc::Path->home_dir;
 
     my ( $cwd_git_root, @cwd_lib_dirs );
 
     while (1) {
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
         my @children = eval { $dir->children };
+        my @perlcrcs = grep { $_->path->exists } map { App::perlc::Perlcrc->new( dir => $_ ) } @children;
 
-        if ( @cwd_lib_dirs = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } @children ) {
+        if ( @cwd_lib_dirs = sort map { $_->dir } grep { $_->owner == $owner } @perlcrcs ) {
             last;
         }
 
         if ( App::perlc::Git->is_root($dir) ) {
             $cwd_git_root = $dir;
-            @cwd_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
+            @cwd_lib_dirs
+                = grep { App::perlc::Perlcrc->new( dir => $_ )->owner == $owner } App::perlc::Git->new( root => $dir )->lib_dirs;
             last;
         }
 
         if ( $dir->is_rootdir ) {
+            last;
+        }
+
+        # Never above the home dir: on Windows, where every owner is the same, all
+        # that keeps the walk from other users' dirs
+        my $is_home_dir = $home_dir && $dir->is_same_as($home_dir);
+
+        if ( $is_home_dir || $dir->parent->owner != $owner ) {
+            # Its parent isn't searched, so it may itself be the lib dir
+            my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
+
+            if ( $perlcrc->path->exists && $perlcrc->owner == $owner ) {
+                @cwd_lib_dirs = $dir;
+            }
+
             last;
         }
 
