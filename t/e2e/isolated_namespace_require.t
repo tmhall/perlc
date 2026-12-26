@@ -7,7 +7,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 6;
+plan 7;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -129,6 +129,46 @@ subtest 'a require of an isolated namespace by code outside it fails, at the req
             qr{(?:^\Q$expected_error\E| called) at \S*\Q$expected_using_file\E line \d+}m,
             "$test_name: reported at, or with a stack trace through, the file using it"
         );
+    }
+};
+
+subtest 'a require of an isolated namespace whose error is caught' => sub {
+    my @cases = (
+        {   test_name => 'by the package being checked',
+            files     => {
+                'App.pm'       => module_source( 'App', 'BEGIN { eval { require QA::Helper; 1 } }' ),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+            },
+        },
+        {   test_name => 'by a --setup-do file',
+            files     => {
+                'App.pm'       => module_source('App'),
+                'QA/Helper.pm' => module_source('QA::Helper'),
+                'setup.pl'     => "eval { require QA::Helper; 1 };\n1;\n",
+            },
+            options => [ '--setup-do' => 'setup.pl' ],
+        },
+    );
+
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $args      = Local::NamedArgs->new(%$case);
+        my $test_name = $args->get_r('test_name');
+        my $files     = $args->get_r('files');
+        my $options   = $args->get_o( 'options', [] );
+
+        $args->done;
+
+        my $lib_dir = make_lib_dir($files);
+
+        my $result = run_perlc(
+            '--lib', $lib_dir,
+            '--isolated-namespace' => 'QA::',
+            '--isolated-namespace-require', @$options,
+        );
+
+        is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
     }
 };
 
