@@ -4,6 +4,9 @@ Revision history for App-perlc
     [Fixed]
       - --isolated-namespace-require catches improper use of an isolated namespace
         even when it is wrapped in an eval (#657).
+    [Internal]
+      - App::perlc::Perlcrc exports dir_contains_perlcrc, and no longer loads
+        App::perlc in a circle (#662).
 
 0.060  2026-12-26
     [Fixed]

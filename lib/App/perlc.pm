@@ -20,7 +20,9 @@ use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::OO;
 use App::perlc::Path qw(path);
-use App::perlc::Perlcrc;
+use App::perlc::Perlcrc qw(
+    dir_contains_perlcrc
+);
 use App::perlc::Plugin;
 use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
@@ -433,8 +435,7 @@ sub find_lib_dir {
         my $lib_path = $cwd_lib_dirs[0];
 
         # Found from git's modules, not yet saved in .perlcrc
-        my $perlcrc    = App::perlc::Perlcrc->new( dir => $lib_path );
-        my $is_unsaved = $cwd_git_root && !$perlcrc->path->exists && !$self->cli_initial->is_config_action('add');
+        my $is_unsaved = $cwd_git_root && !dir_contains_perlcrc($lib_path) && !$self->cli_initial->is_config_action('add');
 
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
@@ -517,9 +518,8 @@ sub search_cwd {
     while (1) {
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
         my @children = eval { $dir->children };
-        my @perlcrcs = grep { $_->path->exists } map { App::perlc::Perlcrc->new( dir => $_ ) } @children;
 
-        if ( @found_lib_dirs = sort map { $_->dir } @perlcrcs ) {
+        if ( @found_lib_dirs = sort grep { dir_contains_perlcrc($_) } @children ) {
             last;
         }
 
@@ -531,7 +531,7 @@ sub search_cwd {
 
         if ( $is_git_root || $is_home_dir || $dir->parent->owner != $owner ) {
             # Its parent isn't searched, so it may itself be the lib dir
-            if ( App::perlc::Perlcrc->new( dir => $dir )->path->exists ) {
+            if ( dir_contains_perlcrc($dir) ) {
                 @found_lib_dirs = $dir;
 
             } elsif ($is_git_root) {
