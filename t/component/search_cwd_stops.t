@@ -139,7 +139,7 @@ subtest q{another user's, by links to the root directory} => sub {
         skip_all $skip_reason;
     }
 
-    plan 5;
+    plan 6;
 
     # The user running perlc owns the lib dir, but not usr, which perlc starts in
     my $outer = make_tree();
@@ -168,12 +168,19 @@ subtest q{another user's, by links to the root directory} => sub {
     }
 
 SKIP: {
-        skip 'git is not available' if !has_git();
+        skip 'git is not available', 2 if !has_git();
 
         # Too deep for its .perlcrc to be found: only git's modules lead to it
         my $repo = make_git_repo( { 'app/lib/Foo.pm' => "package Foo;\n1;\n" } );
         link_to_root_dir( $repo->child('app/lib/.perlcrc') );
         is( search_error($repo), not_using( $repo->child('app/lib') ), q{a .perlcrc found from git's modules: an error} );
+
+        $repo = make_git_repo( { 'app/lib/Foo.pm' => "package Foo;\n1;\n" } );
+        link_to_root_dir( $repo->child('.perlcrc') );
+        is( search($repo),
+            [ real( $repo, $repo->child('app/lib') ) ],
+            q{a .perlcrc at the git root: uses the lib directory from git's modules}
+          );
     }
 };
 
