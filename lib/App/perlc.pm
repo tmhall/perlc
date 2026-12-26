@@ -140,9 +140,7 @@ sub build_script {
 
         ( my $script = $0 ) =~ s{.*/}{};
 
-        # perlc config's own help, once the first parse has said it is config
-        my $is_config    = $self->cli_initial && defined $self->cli_initial->config_action;
-        my $help_command = $is_config ? "$script config --help" : "$script --help";
+        my $help_command = App::perlc::CLI->is_config_argv( $self->argv ) ? "$script config --help" : "$script --help";
 
         print STDERR "$usage_error\n\nRun $help_command for usage.\n";
         exit 2;
@@ -348,13 +346,12 @@ sub process_configuration {
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
-        $cli_initial->validate_no_empty_values;
         $self->find_lib_dir;
         $self->perlcrc;
     };
 
-    # An empty value, no lib dir, or an invalid .perlcrc: --help prints anyway,
-    # even beside an invalid option, without custom options, saying why
+    # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
+    # invalid option, without custom options, saying why
     if ( !$perlcrc ) {
         my $usage_error = App::perlc::UsageError->caught($@) or die $@;
 
@@ -381,7 +378,6 @@ sub process_configuration {
     $perlcrc->process_config_list_and_delete;
 
     $self->merge_cli_final;
-    $self->cli_final->validate_no_empty_values;    # As filled in by a custom option's empty value
     $self->validate_script_id;
 
     # Lib dir in @INC, so custom plugins load

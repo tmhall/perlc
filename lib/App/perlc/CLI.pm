@@ -277,6 +277,17 @@ sub new_from_argv {
         $parsed{$option_name} = $values->[-1];
     }
 
+    # --help prints even beside an empty value, which new refuses
+    if ( $parsed{help} ) {
+        for my $cli_field ( $class->meta->getopt_options ) {
+            my $option_name = $cli_field->option_name;
+
+            if ( !$cli_field->is_valid_value( $parsed{$option_name} ) ) {
+                delete $parsed{$option_name};
+            }
+        }
+    }
+
     my %builtin_options = do {
         my %field_name_for_option_name = map { $_->option_name => $_->name } $class->meta->getopt_options;
 
@@ -286,6 +297,15 @@ sub new_from_argv {
     my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
 
     return $cli;
+}
+
+# True if @$argv is for perlc config, even when the options in it are invalid
+sub is_config_argv {
+    my ( $class, $argv ) = @_;
+
+    my $is_config_argv = @$argv && $argv->[0] eq 'config';
+
+    return $is_config_argv;
 }
 
 # perlc config's words, taken off the front of @$argv: config_action (list when
@@ -298,7 +318,7 @@ sub _take_config_words {
 
     my %config_words;
 
-    if ( @$argv && $argv->[0] eq 'config' ) {
+    if ( $class->is_config_argv($argv) ) {
         shift @$argv;
 
         $config_words{config_action} = 'list';
@@ -318,11 +338,21 @@ sub _take_config_words {
     return %config_words;
 }
 
-# Dies when is_savable and given an option that can't be saved
+# Dies when given an option a value its type can't have, or when is_savable and
+# given one that can't be saved
 sub new {
     my ( $class, %args ) = @_;
 
     my $self = $class->SUPER::new(%args);
+
+    for my $cli_field ( $self->specified_options ) {
+        if ( !$cli_field->is_valid_value( $cli_field->get_value($self) ) ) {
+
+            # As from --lib "$DIR" with DIR unset.  Getopt::Long gives no other
+            # invalid value, and FROM_HASH checks a .perlcrc's
+            App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} is empty");
+        }
+    }
 
     $self->validate_only_savable if $self->is_savable;
 
@@ -398,19 +428,6 @@ sub validate_only_savable {
 
     if (@unsavable) {
         App::perlc::UsageError->throw( join( ', ', map { '--' . $_->option_name } @unsavable ) . ' cannot be saved' );
-    }
-
-    return;
-}
-
-# Error on an option given an empty value, as from --lib "$DIR" with DIR unset
-sub validate_no_empty_values {
-    my $self = shift;
-
-    for my $cli_field ( $self->specified_options ) {
-        if ( $cli_field->has_empty_value($self) ) {
-            App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} is empty");
-        }
     }
 
     return;

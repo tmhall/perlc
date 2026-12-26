@@ -317,20 +317,6 @@ sub is_valid_value {
     return $is_valid_value;
 }
 
-# True if the option given to $cli has an empty string for its value, or in its
-# list.  Never a flag, whose empty string is false
-sub has_empty_value {
-    my ( $self, $cli ) = @_;
-
-    return 0 if $self->is_flag || !$self->is_specified($cli);
-
-    my $value           = $self->get_value($cli);
-    my @empty_values    = grep { $_ eq '' } ref $value eq 'ARRAY' ? @$value : $value;
-    my $has_empty_value = @empty_values > 0;
-
-    return $has_empty_value;
-}
-
 # True if option given to $cli.  A field is set only when given; an empty list,
 # as from a hand-edited ignore: [], is not given
 sub is_specified {

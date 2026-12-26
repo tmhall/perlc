@@ -172,7 +172,7 @@ subtest 'wins over an empty option value' => sub {
     my $lib_dir = make_lib_dir( \%files );
     my $result  = run_perlc( '--lib', $lib_dir, '--ignore', '', '--help' );
     is( $result->{exit}, 0, 'exits 0' ) or diag $result->{stderr};
-    like( $result->{stdout}, qr/\n\nCustom options not listed: The --ignore is empty\n\z/, 'and says what is wrong' );
+    like( $result->{stdout}, qr/^\s+--testdb\s+Point to the test db\n/m, 'and lists the custom options' );
 };
 
 subtest 'wins over an error finding the lib directory' => sub {
