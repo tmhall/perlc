@@ -3,6 +3,8 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
+use Carp qw(confess);
+use File::Spec;
 use List::Util qw(
     first
     sum
@@ -86,11 +88,21 @@ sub pm_files {
     return split /\0/, $output;
 }
 
-# Branch checked out; none if HEAD detached or git can't tell
+# Branch checked out; none if HEAD detached or git can't tell.  Hides git's errors:
+# the branch only names the script, and perlc_ok fails on them (#668)
 sub branch {
     my $self = shift;
 
-    my $branch = $self->_git_output(qw(symbolic-ref --short -q HEAD)) or return;
+    # Redirected for git too, which local *STDERR wouldn't do
+    open my $original_stderr, '>&', \*STDERR            or return;
+    open STDERR,              '>',  File::Spec->devnull or confess "Unable to redirect STDERR: $!";
+
+    my $branch = $self->_git_output(qw(symbolic-ref --short -q HEAD));
+
+    open STDERR, '>&', $original_stderr or confess "Unable to restore STDERR: $!";
+    close $original_stderr or confess "Unable to close the copy of STDERR: $!";
+
+    return if !defined $branch;
 
     chomp $branch;
 

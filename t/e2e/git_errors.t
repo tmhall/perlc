@@ -24,35 +24,36 @@ my $PATH_WITHOUT_GIT = temp_dir('empty')->stringify;
 
 subtest 'a lib directory with a .perlcrc: git only names the script' => sub {
     my @cases = (
-        {   name            => 'git missing',
-            path            => $PATH_WITHOUT_GIT,
-            expected_stderr => qr{\A Can't [ ] exec [ ] "git"}x,
+        {   name => 'git missing',
+            path => $PATH_WITHOUT_GIT,
         },
-        {   name            => 'git refuses the repository',
-            path            => $ENV{PATH},
-            expected_stderr => qr{\A fatal: }x,
+        {   name => 'git refuses the repository',
+            path => $ENV{PATH},
         },
     );
 
     plan 2 * @cases;
 
     for my $case (@cases) {
-        my $args            = Local::NamedArgs->new(%$case);
-        my $name            = $args->get_r('name');
-        my $path            = $args->get_r('path');
-        my $expected_stderr = $args->get_r('expected_stderr');
+        my $args = Local::NamedArgs->new(%$case);
+        my $name = $args->get_r('name');
+        my $path = $args->get_r('path');
 
         $args->done;
 
         my $repo = make_refused_repo( '.perlcrc' => "---\nnamespaces:\n  - Foo\n" );
 
-        local $ENV{PATH}   = $path;
-        local $ENV{LC_ALL} = 'C';     # git's errors in English
+        local $ENV{PATH} = $path;
 
         my $result = run_perlc( '--lib', $repo->child('lib') );
 
         is( $result->{exit}, 0, "$name: exits 0" );
-        like( $result->{stderr}, $expected_stderr, "$name: shows the error" );
+
+        # All that perlc_ok allows on STDERR
+        is( $result->{stderr},
+            "perlc_@{[ $repo->basename ]}.pl syntax OK\n",
+            "$name: no error, and the script named for the directory alone"
+          );
     }
 };
 
