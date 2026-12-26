@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.060  Not Released
+0.060  2026-12-26
     [Fixed]
       - Security: perlc no longer potentially loads modules from the temp
         directory, when PERL5LIB has a relative directory or on Perl before
