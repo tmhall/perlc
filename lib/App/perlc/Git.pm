@@ -3,7 +3,10 @@ package App::perlc::Git;
 use strict;
 use warnings;
 
-use List::Util qw(sum);
+use List::Util qw(
+    first
+    sum
+);
 
 use App::perlc::OO;
 use App::perlc::Util qw(
@@ -14,7 +17,7 @@ use App::perlc::Util qw(
 # Git repo, for finding lib dir to compile check when no .perlcrc saved
 #
 #     if ( App::perlc::Git->is_root($dir) ) {
-#         my @lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
+#         my @lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs_of_tracked_modules;
 #     }
 
 # Repo's top dir, holding the .git: an App::perlc::Path
@@ -23,6 +26,28 @@ has root => ( required => 1 );
 # Dirs of modules not to compile check, such as t/lib
 my %IS_EXCLUDED_DIR = map { $_ => 1 } qw(t xt inc blib local eg examples);
 
+# { 'perl/lib' => 12, ... }, relative to root, each module placed by its package.
+# Kept, as it reads every module
+has _module_count_by_lib_dir => (
+    default => sub {
+        my $self = shift;
+
+        my %module_count_by_lib_dir;
+
+        for my $file ( $self->pm_files ) {
+            # Raw: only package lines needed, and those are ascii
+            my $content = eval { $self->root->child($file)->slurp_raw } or next;
+            my $lib_dir = lib_root_for_module( $file, $content )        or next;
+
+            next if any { $IS_EXCLUDED_DIR{$_} } split m{/}, $lib_dir;
+
+            $module_count_by_lib_dir{$lib_dir}++;
+        }
+
+        return \%module_count_by_lib_dir;
+    },
+);
+
 # True if $dir is a git repo's top dir.  .git is a file in a worktree or submodule
 sub is_root {
     my ( $class, $dir ) = @_;
@@ -30,34 +55,32 @@ sub is_root {
     return $dir->child('.git')->exists;
 }
 
-# Repo's lib dir: the one holding most of its modules, each placed by package.
-# No majority: every lib dir found, most modules first, for the user to choose
-sub lib_dirs {
+# Most modules first, then by name: the order an error lists them in
+sub lib_dirs_of_tracked_modules {
     my $self = shift;
 
-    my %modules_in;
+    my $module_count_by_lib_dir = $self->_module_count_by_lib_dir;
 
-    for my $file ( $self->pm_files ) {
-        # Raw: only package lines needed, and those are ascii
-        my $content = eval { $self->root->child($file)->slurp_raw } or next;
-        my $lib_dir = lib_root_for_module( $file, $content )        or next;
-
-        next if any { $IS_EXCLUDED_DIR{$_} } split m{/}, $lib_dir;
-
-        $modules_in{$lib_dir}++;
-    }
-
-    my @lib_dirs = sort { $modules_in{$b} <=> $modules_in{$a} || $a cmp $b } keys %modules_in;
-
-    my $total = sum( 0, values %modules_in );
-
-    if ( @lib_dirs && $modules_in{ $lib_dirs[0] } * 2 > $total ) {
-        @lib_dirs = $lib_dirs[0];
-    }
+    my @lib_dirs = sort { $module_count_by_lib_dir->{$b} <=> $module_count_by_lib_dir->{$a} || $a cmp $b }
+        keys %$module_count_by_lib_dir;
 
     my @lib_dir_paths = map { $self->root->child($_) } @lib_dirs;
 
     return @lib_dir_paths;
+}
+
+# Undef if no lib dir holds more than half
+sub lib_dir_of_most_tracked_modules {
+    my $self = shift;
+
+    my $module_count_by_lib_dir = $self->_module_count_by_lib_dir;
+    my $module_count            = sum( 0, values %$module_count_by_lib_dir );
+
+    my $lib_dir = first { $module_count_by_lib_dir->{$_} > $module_count / 2 } keys %$module_count_by_lib_dir;
+
+    return if !defined $lib_dir;
+
+    return $self->root->child($lib_dir);
 }
 
 # .pm files tracked in repo, relative to root; none if git can't list them

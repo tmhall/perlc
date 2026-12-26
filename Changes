@@ -7,6 +7,8 @@ Revision history for App-perlc
     [Internal]
       - App::perlc::Perlcrc exports dir_contains_perlcrc, and no longer loads
         App::perlc in a circle (#662).
+      - App::perlc::Git's lib_dirs is split into lib_dirs_of_tracked_modules and
+        lib_dir_of_most_tracked_modules (#664).
 
 0.060  2026-12-26
     [Fixed]
