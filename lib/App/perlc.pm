@@ -535,8 +535,13 @@ sub search_cwd {
                 @found_lib_dirs = $dir;
 
             } elsif ($is_git_root) {
-                $cwd_git_root   = $dir;
-                @found_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
+                $cwd_git_root = $dir;
+
+                my $git          = App::perlc::Git->new( root => $dir );
+                my @lib_dirs     = $git->lib_dirs_of_tracked_modules;
+                my $main_lib_dir = $git->lib_dir_of_most_tracked_modules;
+
+                @found_lib_dirs = $main_lib_dir ? $main_lib_dir : @lib_dirs;
             }
 
             last;
