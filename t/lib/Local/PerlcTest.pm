@@ -114,22 +114,12 @@ sub temp_dir {
 # - git stopped searching above it, so a dir without .git isn't taken as in
 #   perlc's checkout.
 sub start_test_tmp_dir {
-    my $tmp_dir     = $ROOT->child('tmp');
-    my $placeholder = $tmp_dir->child("placeholder_$$");
+    my $placeholder = make_placeholder_in_tmp();
 
-    # A test file finishing in parallel removes tmp/ if empty.  On Windows,
-    # Test::TempDir::Tiny 0.018 dies if that happens while it starts, so keep tmp/
-    # from being empty until then.  Tried again if tmp/ goes between the two mkdirs.
-    for ( 1 .. 100 ) {
-        mkdir $tmp_dir;
-        last if mkdir $placeholder;
-    }
-
+    # Its first call, which makes the test file's dir in tmp/ too
     my $system_temp_dir = path( tempdir('TMPDIR') );
 
-    # tmp/ too, if empty, as when run from outside the checkout
     rmdir $placeholder;
-    rmdir $tmp_dir;
 
     $TEST_TMP_DIR = $system_temp_dir->parent;
 
@@ -138,6 +128,23 @@ sub start_test_tmp_dir {
     $ENV{GIT_CEILING_DIRECTORIES} = $TEST_TMP_DIR->stringify;
 
     return;
+}
+
+# Make an empty dir in tmp/, so a test file finishing in parallel can't remove
+# tmp/, as it does when empty.  On Windows, Test::TempDir::Tiny 0.018 dies if that
+# happens during its first call.
+sub make_placeholder_in_tmp {
+    my $tmp_dir     = $ROOT->child('tmp');
+    my $placeholder = $tmp_dir->child("placeholder_$$");
+
+    # Again if tmp/ is removed between the two.  Never made if tmp/ isn't writable;
+    # Test::TempDir::Tiny then uses the system temp dir, so not an error.
+    for ( 1 .. 100 ) {
+        mkdir $tmp_dir;
+        last if mkdir $placeholder;
+    }
+
+    return $placeholder;
 }
 
 # Lib dir in a new temp_dir.  $files maps each path in it to its content; the
