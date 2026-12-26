@@ -1,5 +1,10 @@
 Revision history for App-perlc
 
+0.061  Not Released
+    [Fixed]
+      - --isolated-namespace-require catches improper use of an isolated namespace
+        even when it is wrapped in an eval (#657).
+
 0.060  2026-12-26
     [Fixed]
       - Security: perlc no longer potentially loads modules from the temp
