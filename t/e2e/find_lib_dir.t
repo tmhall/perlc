@@ -82,8 +82,8 @@ subtest 'the root of the git repository, once saved' => sub {
         $result = run_perlc_in( $dir, '--verbose' );
 
         my $from = $dir eq $repo ? 'the root' : 'a directory below it';
-        isnt( $result->{exit}, 0, "from $from: still fails" );
-        like( $result->{stderr}, qr/^No lib directory holds most of the modules/, "from $from: with the same error" );
+        is( $result->{exit}, 0, "from $from: the compile check passes" ) or diag $result->{stderr};
+        like( $result->{stdout}, qr/\bFoo\b/, "from $from: the root is compile checked" );
     }
 };
 

@@ -175,12 +175,10 @@ SKIP: {
         link_to_root_dir( $repo->child('app/lib/.perlcrc') );
         is( search_error($repo), not_using( $repo->child('app/lib') ), q{a .perlcrc found from git's modules: an error} );
 
+        # app/lib, which git's modules lead to, must not be used instead
         $repo = make_git_repo( { 'app/lib/Foo.pm' => "package Foo;\n1;\n" } );
         link_to_root_dir( $repo->child('.perlcrc') );
-        is( search($repo),
-            [ real( $repo, $repo->child('app/lib') ) ],
-            q{a .perlcrc at the git root: uses the lib directory from git's modules}
-          );
+        is( search_error($repo), not_using($repo), 'a .perlcrc at the git root: an error' );
     }
 };
 

@@ -117,14 +117,14 @@ my @cases = (
         from     => 'lib',
         expected => [ undef, 'lib' ],
     },
-    {   name  => 'a .perlcrc at the git root is not used, but the lib directory holding the modules',
+    {   name  => 'a .perlcrc at the git root, over the lib directory holding the modules',
         files => {
             '.perlcrc' => '',
             'lib/A.pm' => module('A'),
             'lib/B.pm' => module('B'),
         },
         from     => 'lib',
-        expected => [ '.', 'lib' ],
+        expected => [ undef, '.' ],
     },
     {   name  => 'a .perlcrc in a child of the git root, over one at the root',
         files => {

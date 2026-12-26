@@ -15,6 +15,9 @@ Revision history for App-perlc
       - Without --lib, perlc stops with an error naming the lib directory it found
         when that or its .perlcrc has a different owner than the current
         directory, rather than search further (#639).
+      - Without --lib, perlc finds a .perlcrc saved at the root of a git
+        repository, as perlc config add --lib . does there, rather than asking
+        again which lib directory to use (#640).
       - Without --lib, perlc no longer looks for a lib directory in the "." that
         Perl before 5.26 has in @INC, as it has already searched the current
         directory (#636).

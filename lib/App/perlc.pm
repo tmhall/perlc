@@ -494,7 +494,8 @@ sub find_lib_dir {
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
-# a .git, never passed, lib dirs from its modules.  Returns git root or undef, then lib dirs.
+# a .git, never passed, the git root if it has a .perlcrc, or lib dirs from its modules.
+# Returns git root if lib dirs are from its modules, else undef; then lib dirs.
 # Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
 # the user running perlc, who may be checking what root or a deploy user owns (#634).
 # Dies with a usage error when it finds only those, rather than search further (#639).
@@ -522,26 +523,26 @@ sub search_cwd {
             last;
         }
 
-        if ( App::perlc::Git->is_root($dir) ) {
-            $cwd_git_root   = $dir;
-            @found_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
-            last;
-        }
-
-        if ( $dir->is_rootdir ) {
-            last;
-        }
+        my $is_git_root = App::perlc::Git->is_root($dir);
 
         # Never above the home dir: on Windows, where every owner is the same, all
         # that keeps the walk from other users' dirs
         my $is_home_dir = $home_dir && $dir->is_same_as($home_dir);
 
-        if ( $is_home_dir || $dir->parent->owner != $owner ) {
+        if ( $is_git_root || $is_home_dir || $dir->parent->owner != $owner ) {
             # Its parent isn't searched, so it may itself be the lib dir
             if ( App::perlc::Perlcrc->new( dir => $dir )->path->exists ) {
                 @found_lib_dirs = $dir;
+
+            } elsif ($is_git_root) {
+                $cwd_git_root   = $dir;
+                @found_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
             }
 
+            last;
+        }
+
+        if ( $dir->is_rootdir ) {
             last;
         }
 
