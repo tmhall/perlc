@@ -12,6 +12,9 @@ Revision history for App-perlc
         put in or beside a directory above the current one. This affects anyone
         who runs perlc outside a git repository on a machine shared with untrusted
         users (#634).
+      - Without --lib, perlc no longer looks for a lib directory in the "." that
+        Perl before 5.26 has in @INC, as it has already searched the current
+        directory (#636).
       - perlc no longer warns on every run about other users' old generated
         scripts in a shared temp directory, which also made perlc_ok fail (#602).
       - A dependency loads from the same place as with perl -c, not from an older

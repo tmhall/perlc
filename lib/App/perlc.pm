@@ -566,7 +566,8 @@ sub get_inc_lib_dirs {
 
     my @inc_lib_dirs;
 
-    for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
+    # Not ".", which Perl before 5.26 puts there: search_cwd has already searched the cwd
+    for my $inc_path ( map { path($_) } grep { !ref && $_ ne '.' } @INC ) {
         next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
 
