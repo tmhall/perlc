@@ -5,6 +5,7 @@ use warnings;
 
 use Test2::V0;
 
+use Carp qw(confess);
 use Config;
 use File::Spec;
 use FindBin qw($Bin);
@@ -28,11 +29,43 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
     skip_all $skip_reason;
 }
 
-plan 6;
+plan 7;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
 my $HAS_OWN_LIB_IN_INC = path($Bin)->parent(2)->child( 'lib', '.perlcrc' )->exists;
+
+# Run where perlc would find a lib dir without --lib
+subtest 'an empty --lib' => sub {
+    my @cases = (
+        {   test_name => 'a check',
+            args      => [ '--lib', '' ],
+        },
+        {   test_name => 'perlc config add',
+            args      => [ 'config', 'add', '--lib', '', '--lib-print' ],
+        },
+    );
+
+    plan 3 * @cases;
+
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} || confess 'test_name is required';
+        my $args      = delete $case->{args}      || confess 'args is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $dir     = temp_dir('empty_lib');
+        my $perlcrc = $dir->child( 'lib', '.perlcrc' );
+        $perlcrc->touchpath;
+        $dir->child( 'lib', 'Foo.pm' )->spew_utf8( module('Foo') );
+
+        my $result = run_perlc_in( $dir, @$args );
+
+        is( $result->{exit},              2,                    "$test_name: usage exit" );
+        is( message( $result->{stderr} ), 'The --lib is empty', "$test_name: says why" );
+        is( $perlcrc->slurp_utf8,         '',                   "$test_name: saves nothing where perlc would find" );
+    }
+};
 
 subtest 'several lib directories with a .perlcrc from the cwd' => sub {
     plan 2;

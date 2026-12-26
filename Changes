@@ -4,6 +4,7 @@ Revision history for App-perlc
     [Fixed]
       - --isolated-namespace-require catches improper use inside an eval (#657).
       - perlc finds a saved lib directory at any depth from the git root (#658).
+      - --lib '' is an error, not ignored (#672).
       - perlc_ok no longer needs git when the lib directory is saved (#668).
       - --lib has shorter documentation (#658).
     [Internal]

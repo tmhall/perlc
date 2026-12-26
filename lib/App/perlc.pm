@@ -400,14 +400,10 @@ sub process_configuration {
 sub find_lib_dir {
     my $self = shift;
 
-    if ( my $lib_dir = $self->cli_initial->lib_dir ) {
-        my $lib_path = path($lib_dir);
+    if ( defined( my $lib_dir = $self->cli_initial->lib_dir ) ) {
+        _validate_lib_option($lib_dir);
 
-        if ( !$lib_path->exists ) {
-            App::perlc::UsageError->throw("The --lib $lib_path does not exist");
-        }
-
-        $self->lib_path($lib_path);
+        $self->lib_path( path($lib_dir) );
 
         return 1;
     }
@@ -493,6 +489,23 @@ sub find_lib_dir {
     $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib";
 
     App::perlc::UsageError->throw($error_finding_lib_dir);
+}
+
+sub _validate_lib_option {
+    my $lib_dir = shift;
+
+    # As from --lib "$DIR" with DIR unset
+    if ( $lib_dir eq '' ) {
+        App::perlc::UsageError->throw('The --lib is empty');
+    }
+
+    my $lib_path = path($lib_dir);
+
+    if ( !$lib_path->exists ) {
+        App::perlc::UsageError->throw("The --lib $lib_path does not exist");
+    }
+
+    return;
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
