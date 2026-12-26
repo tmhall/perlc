@@ -8,6 +8,8 @@ Revision history for App-perlc
         directory saved with perlc config add at any depth, such as a/x/lib,
         rather than asking again which to use, or using the one holding most of
         the modules (#658).
+      - The documentation of --lib is shorter: it no longer says where the search
+        up from the current directory stops, or whose files it uses (#658).
     [Internal]
       - App::perlc::Perlcrc exports dir_contains_perlcrc, and no longer loads
         App::perlc in a circle (#662).
