@@ -198,7 +198,7 @@ Compile check this lib directory.
 
 Without it, perlc searches up from the CWD, no higher than the top of the git repository or your home directory, and uses the nearest directory with a saved .perlcrc.  If there is none, it uses the directory holding most of the modules in the git repository or, outside one, a lib directory in @INC with a saved .perlcrc.
 
-The search up from the CWD only uses directories and .perlcrc files with the same owner as the CWD, except on Windows, where Perl can't tell who owns a file.  Where it finds only lib directories ruled out by their owner, perlc stops with an error naming them, rather than search further up or in @INC.
+The search up from the CWD only uses directories and .perlcrc files with the same owner as the CWD, except on Windows, where Perl can't tell who owns a file.  If the nearest lib directories all have another owner, perlc stops with an error rather than searching further.
 
 =item --lib-print
 
