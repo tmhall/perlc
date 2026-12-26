@@ -103,9 +103,9 @@ subtest 'a lib directory deep in the git repository, once saved' => sub {
     $result = run_perlc_in( $repo, qw(config add --lib a/x/lib) );
     is( $result->{exit}, 0, 'perlc config add --lib exits 0' ) or diag $result->{stderr};
 
-    $result = run_perlc_in($repo);
-    isnt( $result->{exit}, 0, 'still fails once saved' );
-    like( $result->{stderr}, qr/^Choose one with --lib, and save it with perlc config add\n/m, 'saying the same' );
+    $result = run_perlc_in( $repo, '--verbose' );
+    is( $result->{exit}, 0, 'the compile check passes once saved' ) or diag $result->{stderr};
+    like( $result->{stdout}, qr/\bFoo\b/, 'the saved lib directory is compile checked' );
 };
 
 # Source of a strict module declaring package $pkg

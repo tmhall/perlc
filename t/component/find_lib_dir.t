@@ -144,9 +144,9 @@ my @cases = (
             'b/y/lib/B.pm'     => module('B'),
         },
         from     => '.',
-        expected => [ '.', 'a/x/lib', 'b/y/lib' ],
+        expected => [ '.', 'a/x/lib' ],
     },
-    {   name  => 'a deep .perlcrc, with a majority elsewhere',
+    {   name  => 'a deep .perlcrc, over a majority elsewhere',
         files => {
             'a/x/lib/.perlcrc' => '',
             'a/x/lib/A.pm'     => module('A'),
@@ -154,7 +154,7 @@ my @cases = (
             'b/y/lib/B2.pm'    => module('B2'),
         },
         from     => '.',
-        expected => [ '.', 'b/y/lib' ],
+        expected => [ '.', 'a/x/lib' ],
     },
     {   name  => 'several deep .perlcrc files, sorted',
         files => {
@@ -166,7 +166,7 @@ my @cases = (
             'c/z/lib/C2.pm'    => module('C2'),
         },
         from     => '.',
-        expected => [ '.', 'a/x/lib', 'b/y/lib', 'c/z/lib' ],
+        expected => [ '.', 'a/x/lib', 'c/z/lib' ],
     },
     {   name  => 'a deep .perlcrc in a test directory is not used',
         files => {

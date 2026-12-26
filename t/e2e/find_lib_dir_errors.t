@@ -96,12 +96,11 @@ subtest 'several lib directories with a .perlcrc deep in the git repository' => 
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
     is( message( $result->{stderr} ),
-        "No lib directory holds most of the modules in the git repository at $repo:\n"
+        "Found several lib directories with a .perlcrc from the cwd:\n"
             . "    $repo/a/x/lib\n"
-            . "    $repo/b/y/lib\n"
             . "    $repo/c/z/lib\n"
-            . 'Choose one with --lib, and save it with perlc config add',
-        'lists every lib directory, and what to do'
+            . 'Choose one with --lib',
+        'lists only those, and what to do'
       );
 };
 
