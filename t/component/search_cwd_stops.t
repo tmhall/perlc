@@ -142,10 +142,10 @@ subtest q{another user's, by links to the root directory} => sub {
 
     my $root_dir = File::Spec->rootdir;
 
-    # The user running perlc owns the lib dir, but not the dir perlc starts in
+    # The user running perlc owns the lib dir, but not usr, which perlc starts in
     my $outer = make_tree();
-    symlink $root_dir, $outer->child('started_in') or die "Unable to link to $root_dir: $!";
-    is( search( $outer->child('started_in') ), [undef], 'stops at a directory whose owner is not that of the one started in' );
+    symlink $root_dir, $outer->child('root_dir') or die "Unable to link to $root_dir: $!";
+    is( search( $outer->child('root_dir/usr') ), [undef], 'stops at a directory with another owner' );
 
     # Found further up, so skipped, not stopped at
     $outer = make_tree();

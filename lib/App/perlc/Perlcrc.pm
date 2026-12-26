@@ -98,6 +98,17 @@ sub path {
     return $self->dir->child($BASENAME);
 }
 
+# Uid that owns both the lib dir and its .perlcrc, if it has one; -1, no user's, if
+# they differ
+sub owner {
+    my $self = shift;
+
+    my $dir_owner = $self->dir->owner;
+    my $owner     = !$self->path->exists || $self->path->owner == $dir_owner ? $dir_owner : -1;
+
+    return $owner;
+}
+
 # Command line the custom options act on
 sub cli_initial {
     return App::perlc->instance->cli_initial;

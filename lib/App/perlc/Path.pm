@@ -253,26 +253,17 @@ sub is_file {
     return -e $self->{path} && !-d _;
 }
 
-# Uid of its owner, a symlink's target's; undef if missing or out of reach.
-# Always 0 on Windows.
+# Uid of its owner, always 0 on Windows.  -1, no user's, if it can't be read, or is a
+# symlink to what another user owns.
 sub owner {
     my $self = shift;
 
-    my ($owner) = ( stat $self->{path} )[4];
+    my ($link_owner)   = ( lstat $self->{path} )[4];
+    my ($target_owner) = ( stat $self->{path} )[4];
+
+    my $owner = defined $target_owner && $target_owner == $link_owner ? $target_owner : -1;
 
     return $owner;
-}
-
-# True if $uid owns it and, for a symlink, both the link and its target
-sub is_owned_by {
-    my ( $self, $uid ) = @_;
-
-    my ($link_owner) = ( lstat $self->{path} )[4];
-    my $owner = $self->owner;
-
-    my $is_owned = defined $link_owner && defined $owner && $link_owner == $uid && $owner == $uid;
-
-    return $is_owned;
 }
 
 # Everything in the dir, in no order, or only the names matching $name_regex
