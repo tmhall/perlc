@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.060';
+our $VERSION = '0.061';
 
 use Carp qw(confess);
 use Config qw(%Config);

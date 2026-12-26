@@ -193,7 +193,7 @@ The failure names the packages already loaded, not the code that loaded them, an
 
 =item --isolated-namespace-require
 
-Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a package in an isolated namespace fails right away, whether from outside the namespace or before any package is checked, with a stack trace to the code that required it.
+Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a package in an isolated namespace fails right away, whether from outside the namespace or before any package is checked, with a stack trace to the code that required it.  If that code catches the error, such as with eval, the check still fails, once the package being checked has loaded.
 
     --isolated-namespace QA:: --isolated-namespace-require
 
