@@ -497,6 +497,7 @@ sub find_lib_dir {
 # a .git, never passed, lib dirs from its modules.  Returns git root or undef, then lib dirs.
 # Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
 # the user running perlc, who may be checking what root or a deploy user owns (#634).
+# Dies with a usage error when it finds only those, rather than search further (#639).
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
@@ -509,21 +510,21 @@ sub search_cwd {
 
     my $home_dir = App::perlc::Path->home_dir;
 
-    my ( $cwd_git_root, @cwd_lib_dirs );
+    my $cwd_git_root;
+    my @found_lib_dirs;    # Whoever owns them
 
     while (1) {
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
         my @children = eval { $dir->children };
         my @perlcrcs = grep { $_->path->exists } map { App::perlc::Perlcrc->new( dir => $_ ) } @children;
 
-        if ( @cwd_lib_dirs = sort map { $_->dir } grep { $_->owner == $owner } @perlcrcs ) {
+        if ( @found_lib_dirs = sort map { $_->dir } @perlcrcs ) {
             last;
         }
 
         if ( App::perlc::Git->is_root($dir) ) {
-            $cwd_git_root = $dir;
-            @cwd_lib_dirs
-                = grep { App::perlc::Perlcrc->new( dir => $_ )->owner == $owner } App::perlc::Git->new( root => $dir )->lib_dirs;
+            $cwd_git_root   = $dir;
+            @found_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
             last;
         }
 
@@ -537,16 +538,24 @@ sub search_cwd {
 
         if ( $is_home_dir || $dir->parent->owner != $owner ) {
             # Its parent isn't searched, so it may itself be the lib dir
-            my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
-
-            if ( $perlcrc->path->exists && $perlcrc->owner == $owner ) {
-                @cwd_lib_dirs = $dir;
+            if ( App::perlc::Perlcrc->new( dir => $dir )->path->exists ) {
+                @found_lib_dirs = $dir;
             }
 
             last;
         }
 
         $dir = $dir->parent;
+    }
+
+    my @cwd_lib_dirs = grep { App::perlc::Perlcrc->new( dir => $_ )->owner == $owner } @found_lib_dirs;
+
+    if ( @found_lib_dirs && !@cwd_lib_dirs ) {
+        my $found_lib_dir_list = join '', map {"    $_\n"} @found_lib_dirs;
+
+        App::perlc::UsageError->throw( "Not using a lib directory when it or its .perlcrc has a different owner than the cwd:\n"
+                . $found_lib_dir_list
+                . 'Choose the lib directory with --lib' );
     }
 
     return ( $cwd_git_root, @cwd_lib_dirs );
