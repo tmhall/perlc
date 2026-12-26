@@ -92,7 +92,7 @@ my @cases = (
         from     => '.',
         expected => [ '.', 'lib' ],
     },
-    {   name  => 'without a majority, every lib directory, most modules first',
+    {   name  => 'without a majority, every lib directory, sorted',
         files => {
             'a/lib/A.pm'  => module('A'),
             'b/lib/B.pm'  => module('B'),
@@ -100,7 +100,7 @@ my @cases = (
             'c/lib/C.pm'  => module('C'),
         },
         from     => 'a/lib',
-        expected => [ '.', 'b/lib', 'a/lib', 'c/lib' ],
+        expected => [ '.', 'a/lib', 'b/lib', 'c/lib' ],
     },
     {   name     => 'no modules',
         files    => { 'README' => "Not perl\n" },
