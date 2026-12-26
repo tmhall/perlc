@@ -12,6 +12,8 @@ Revision history for App-perlc
         put in or beside a directory above the current one. This affects anyone on
         a machine shared with untrusted users who runs perlc outside a git
         repository, or in one with a directory those users can write to (#634).
+      - perlc fails when the lib directory has no packages to check, such as from
+        a wrong --lib, unless it has a .perlcrc (#606).
       - Without --lib, perlc stops with an error naming the lib directory it found
         when that or its .perlcrc has a different owner than the current
         directory, rather than search further (#639).
@@ -30,8 +32,6 @@ Revision history for App-perlc
       - A relative directory in PERL5LIB works as it does with perl -c, also for a
         module loaded by PERL5OPT (#600, #613).
       - A --setup-do file can change directory (#600).
-      - perlc fails when the lib directory has no packages to check, such as from
-        a wrong --lib, unless it has a .perlcrc (#606).
       - perlc fails when it can't write all of the generated script, such as on a
         full disk, rather than checking only part of it (#626).
       - perlc fails when --setup-do is given a directory, rather than ignoring it
@@ -42,12 +42,12 @@ Revision history for App-perlc
         find perl (#647).
       - perlc's output keeps its order in a pipe or CI log: --verbose prints each
         package before its warnings, and before one that kills the check (#629).
-      - perlc's documentation no longer says what each non-zero exit status
-        means: a failed compile check exits with whatever status perl gave (#603).
-      - App::perlc::Plugin::UseStrict has documentation (#607).
       - --fake-missing-cpan fakes a module used with a version, such as
         use New::Module 1.2, rather than failing perl's version check (#604).
       - A --setup-do file can undefine $/ without breaking the check (#632).
+      - perlc's documentation no longer says what each non-zero exit status
+        means: a failed compile check exits with whatever status perl gave (#603).
+      - App::perlc::Plugin::UseStrict has documentation (#607).
     [Internal]
       - Test App::perlc::Plugin::UseStrict (#607).
       - Classes declare fields with has, from use App::perlc::OO (#614).
