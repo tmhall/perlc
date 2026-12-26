@@ -83,41 +83,50 @@ sub lib_dir_of_most_tracked_modules {
 sub pm_files {
     my $self = shift;
 
-    my $output = $self->_git_output(qw(ls-files -z -- *.pm)) or return;
+    my $output = $self->_git_output( command => [qw(ls-files -z -- *.pm)] ) or return;
 
     return split /\0/, $output;
 }
 
-# Branch checked out; none if HEAD detached or git can't tell.  Hides git's errors:
+# Branch checked out; none if HEAD detached or git can't tell.  git's errors hidden:
 # the branch only names the script, and perlc_ok fails on them (#668)
 sub branch {
     my $self = shift;
 
-    # Redirected for git too, which local *STDERR wouldn't do
-    open my $original_stderr, '>&', \*STDERR            or return;
-    open STDERR,              '>',  File::Spec->devnull or confess "Unable to redirect STDERR: $!";
-
-    my $branch = $self->_git_output(qw(symbolic-ref --short -q HEAD));
-
-    open STDERR, '>&', $original_stderr or confess "Unable to restore STDERR: $!";
-    close $original_stderr or confess "Unable to close the copy of STDERR: $!";
-
-    return if !defined $branch;
+    my $branch = $self->_git_output( command => [qw(symbolic-ref --short -q HEAD)], hide_errors => 1 ) or return;
 
     chomp $branch;
 
     return length $branch ? $branch : ();
 }
 
-# STDOUT of git @args, run in root; undef if it can't run or fails
+# STDOUT of git command, run in root; undef if it can't run or fails.  Its errors go
+# to STDERR unless hide_errors.
 sub _git_output {
-    my ( $self, @args ) = @_;
+    my ( $self, %args ) = @_;
 
-    open my $fh, '-|', 'git', '-C', $self->root->stringify, @args
-        or return;
+    my $command     = delete $args{command} or confess 'command is required';
+    my $hide_errors = delete $args{hide_errors};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $original_stderr;
+
+    # git doesn't see a local *STDERR, so redirected, only while git starts
+    if ($hide_errors) {
+        open $original_stderr, '>&', \*STDERR            or return;
+        open STDERR,           '>',  File::Spec->devnull or confess "Unable to redirect STDERR: $!";
+    }
+
+    my $is_started = open my $fh, '-|', 'git', '-C', $self->root->stringify, @$command;
+    if ($hide_errors) {
+        open STDERR, '>&', $original_stderr or confess "Unable to restore STDERR: $!";
+        close $original_stderr or confess "Unable to close the copy of STDERR: $!";
+    }
+
+    return if !$is_started;
 
     my $output = do { local $/ = undef; <$fh> };
-
     close $fh or return;
 
     return $output;
