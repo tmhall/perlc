@@ -13,6 +13,8 @@ Revision history for App-perlc
     [Internal]
       - App::perlc::Perlcrc exports dir_contains_perlcrc, and no longer loads
         App::perlc in a circle (#662).
+      - Test files run in parallel no longer fail when one removes the shared tmp/
+        as another starts, and each has a temp directory of its own (#666).
       - App::perlc::Git's lib_dirs is split into lib_dirs_of_tracked_modules and
         lib_dir_of_most_tracked_modules (#664).
 

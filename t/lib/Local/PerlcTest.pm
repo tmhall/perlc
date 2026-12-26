@@ -88,9 +88,7 @@ test2_add_callback_exit(
 );
 
 # New dir for test files, from Test::TempDir::Tiny: under tmp/ in the checkout,
-# named for test file and $label, kept on failure for examining.  git stopped
-# searching above the test file's dir, so a dir without .git isn't taken as in
-# perlc's checkout.
+# named for test file and $label, kept on failure for examining.
 #
 # Kept dir holding a symlink loop breaks perl Makefile.PL: its manifest check
 # dies walking it.  Gone once the test passes, or rm -rf tmp.
@@ -99,13 +97,47 @@ test2_add_callback_exit(
 sub temp_dir {
     my ($label) = @_;
 
-    my $dir = path( tempdir($label) );
-    $TEST_TMP_DIR = $dir->parent;
+    if ( !$TEST_TMP_DIR ) {
+        start_test_tmp_dir();
+    }
 
-    # Not local, as it is for the rest of the test file, and the git it runs
-    $ENV{GIT_CEILING_DIRECTORIES} = $TEST_TMP_DIR->stringify;    ## no critic (RequireLocalizedPunctuationVars)
+    my $dir = path( tempdir($label) );
 
     return $dir;
+}
+
+# Make the dir of the test file's temp_dirs, and set the environment for the rest
+# of the test file, and the perlc and git it runs:
+#
+# - TMPDIR in it, so perlc's generated scripts are apart from those of other test
+#   files, and kept or removed with the temp_dirs.
+# - git stopped searching above it, so a dir without .git isn't taken as in
+#   perlc's checkout.
+sub start_test_tmp_dir {
+    my $tmp_dir     = $ROOT->child('tmp');
+    my $placeholder = $tmp_dir->child("placeholder_$$");
+
+    # A test file finishing in parallel removes tmp/ if empty.  On Windows,
+    # Test::TempDir::Tiny 0.018 dies if that happens while it starts, so keep tmp/
+    # from being empty until then.  Tried again if tmp/ goes between the two mkdirs.
+    for ( 1 .. 100 ) {
+        mkdir $tmp_dir;
+        last if mkdir $placeholder;
+    }
+
+    my $system_temp_dir = path( tempdir('TMPDIR') );
+
+    # tmp/ too, if empty, as when run from outside the checkout
+    rmdir $placeholder;
+    rmdir $tmp_dir;
+
+    $TEST_TMP_DIR = $system_temp_dir->parent;
+
+    ## no critic (RequireLocalizedPunctuationVars) not local, as for the rest of the test file
+    $ENV{TMPDIR}                  = $system_temp_dir->stringify;
+    $ENV{GIT_CEILING_DIRECTORIES} = $TEST_TMP_DIR->stringify;
+
+    return;
 }
 
 # Lib dir in a new temp_dir.  $files maps each path in it to its content; the
