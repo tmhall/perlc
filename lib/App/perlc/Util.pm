@@ -86,8 +86,13 @@ sub any(&@) {    ## no critic (ProhibitSubroutinePrototypes RequireArgUnpacking)
     return 0;
 }
 
-# Full path of the perl running this.  $^X can be relative, or a bare name found
-# on PATH, so call it before changing directory or PATH.
+# Full path of the perl running this.
+#
+# $^X usually is that, but not always: it can be just what was typed to start
+# perl, such as ./perl or perl.  Seen on macOS before Perl 5.16; newer Perls do
+# it too where the system can't tell them their own path.
+#
+# Call it before changing directory or PATH, as either changes what those mean.
 sub running_perl {
     require File::Spec;    # only when called, as Util loads nothing else
 
