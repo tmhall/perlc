@@ -168,8 +168,8 @@ sub FROM_HASH {
 
     my $description = $hash->{description};
 
-    if ( !defined $description || ref \$description ne 'SCALAR' ) {
-        App::perlc::UsageError->throw("$path must have $field_with_name description as a string");
+    if ( !defined $description || ref \$description ne 'SCALAR' || $description eq '' ) {
+        App::perlc::UsageError->throw("$path must have $field_with_name description as a nonempty string");
     }
 
     my $value_token = $hash->{value_token};

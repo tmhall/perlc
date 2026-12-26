@@ -348,12 +348,13 @@ sub process_configuration {
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
+        $cli_initial->validate_no_empty_values;
         $self->find_lib_dir;
         $self->perlcrc;
     };
 
-    # No lib dir, or an invalid .perlcrc: --help prints anyway, even beside an
-    # invalid option, without custom options, saying why
+    # An empty value, no lib dir, or an invalid .perlcrc: --help prints anyway,
+    # even beside an invalid option, without custom options, saying why
     if ( !$perlcrc ) {
         my $usage_error = App::perlc::UsageError->caught($@) or die $@;
 
@@ -380,6 +381,7 @@ sub process_configuration {
     $perlcrc->process_config_list_and_delete;
 
     $self->merge_cli_final;
+    $self->cli_final->validate_no_empty_values;    # As filled in by a custom option's empty value
     $self->validate_script_id;
 
     # Lib dir in @INC, so custom plugins load
@@ -493,11 +495,6 @@ sub find_lib_dir {
 
 sub _validate_lib_option {
     my $lib_dir = shift;
-
-    # As from --lib "$DIR" with DIR unset
-    if ( $lib_dir eq '' ) {
-        App::perlc::UsageError->throw('The --lib is empty');
-    }
 
     my $lib_path = path($lib_dir);
 

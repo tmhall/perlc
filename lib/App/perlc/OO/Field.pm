@@ -304,17 +304,31 @@ sub getopt_spec {
 }
 
 # True if the option can have $value, as from a .perlcrc: a flag is 1, or 0, an
-# empty string or undef for false; a string is defined, though maybe empty; a
-# list is an array of strings, maybe none
+# empty string or undef for false; a string is defined and not empty; a list is
+# an array of such strings, maybe none
 sub is_valid_value {
     my ( $self, $value ) = @_;
 
     my $is_valid_value
         = $self->is_flag   ? !defined $value || $value =~ /\A[01]?\z/x
-        : $self->is_string ? defined $value && !ref $value
-        :                    ref $value eq 'ARRAY' && @$value == grep { defined && !ref } @$value;
+        : $self->is_string ? defined $value && !ref $value && length $value
+        :                    ref $value eq 'ARRAY' && @$value == grep { defined && !ref && length } @$value;
 
     return $is_valid_value;
+}
+
+# True if the option given to $cli has an empty string for its value, or in its
+# list.  Never a flag, whose empty string is false
+sub has_empty_value {
+    my ( $self, $cli ) = @_;
+
+    return 0 if $self->is_flag || !$self->is_specified($cli);
+
+    my $value           = $self->get_value($cli);
+    my @empty_values    = grep { $_ eq '' } ref $value eq 'ARRAY' ? @$value : $value;
+    my $has_empty_value = @empty_values > 0;
+
+    return $has_empty_value;
 }
 
 # True if option given to $cli.  A field is set only when given; an empty list,

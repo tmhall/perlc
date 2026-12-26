@@ -403,6 +403,19 @@ sub validate_only_savable {
     return;
 }
 
+# Error on an option given an empty value, as from --lib "$DIR" with DIR unset
+sub validate_no_empty_values {
+    my $self = shift;
+
+    for my $cli_field ( $self->specified_options ) {
+        if ( $cli_field->has_empty_value($self) ) {
+            App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} is empty");
+        }
+    }
+
+    return;
+}
+
 # Merge options given to $other into $self, in place; returns $self.  Savable
 # $self takes only savable ones.  Arrays: $other's values after $self's;
 # savable $self keeps each once, as saved lists are sets.  Scalars: $other's
