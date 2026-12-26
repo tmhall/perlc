@@ -9,9 +9,9 @@ Revision history for App-perlc
         can read, never through a link at its name. This affects anyone whose
         temp directory is shared with untrusted users (#601).
       - Security: without --lib, perlc no longer uses a .perlcrc that another user
-        put in or beside a directory above the current one. This affects anyone
-        who runs perlc outside a git repository on a machine shared with untrusted
-        users (#634).
+        put in or beside a directory above the current one. This affects anyone on
+        a machine shared with untrusted users who runs perlc outside a git
+        repository, or in one with a directory those users can write to (#634).
       - Without --lib, perlc stops with an error naming the lib directory it found
         when that or its .perlcrc has a different owner than the current
         directory, rather than search further (#639).
