@@ -13,6 +13,7 @@ use Capture::Tiny qw(capture_stderr);
 use App::perlc::Git;
 use App::perlc::Path qw(path);
 
+use Local::NamedArgs;
 use Local::PerlcTest qw(git_in has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
@@ -54,15 +55,63 @@ subtest pm_files => sub {
 };
 
 subtest lib_dirs => sub {
-    plan 1;
-
-    my $repo = make_git_repo(
-        {   'lib/Foo.pm'      => "package Foo;\n1;\n",
-            't/lib/Helper.pm' => "package Helper;\n1;\n",
-        }
+    # The lib directory with the most modules is last by name, so the order shows
+    my @cases = (
+        {   name  => 'more than half of the modules in one directory',
+            files => {
+                'a/lib/A.pm'  => "package A;\n1;\n",
+                'b/lib/B.pm'  => "package B;\n1;\n",
+                'b/lib/B2.pm' => "package B2;\n1;\n",
+            },
+            expected_lib_dirs => ['b/lib'],
+        },
+        {   name  => 'exactly half of the modules in one directory',
+            files => {
+                'a/lib/A.pm'  => "package A;\n1;\n",
+                'b/lib/B.pm'  => "package B;\n1;\n",
+                'c/lib/C.pm'  => "package C;\n1;\n",
+                'c/lib/C2.pm' => "package C2;\n1;\n",
+            },
+            expected_lib_dirs => [ 'c/lib', 'a/lib', 'b/lib' ],
+        },
+        {   name  => 'less than half of the modules in any directory',
+            files => {
+                'a/lib/A.pm'  => "package A;\n1;\n",
+                'b/lib/B.pm'  => "package B;\n1;\n",
+                'c/lib/C.pm'  => "package C;\n1;\n",
+                'd/lib/D.pm'  => "package D;\n1;\n",
+                'd/lib/D2.pm' => "package D2;\n1;\n",
+            },
+            expected_lib_dirs => [ 'd/lib', 'a/lib', 'b/lib', 'c/lib' ],
+        },
+        {   name  => 'a module in t/lib, not counted',
+            files => {
+                'lib/Foo.pm'      => "package Foo;\n1;\n",
+                't/lib/Helper.pm' => "package Helper;\n1;\n",
+            },
+            expected_lib_dirs => ['lib'],
+        },
+        {   name              => 'no modules',
+            files             => { 'bin/foo' => "1;\n" },
+            expected_lib_dirs => [],
+        },
     );
 
-    is( [ App::perlc::Git->new( root => $repo )->lib_dirs ], [ $repo->child('lib') ], 'the lib directory of the modules' );
+    plan scalar @cases;
+
+    for my $case (@cases) {
+        my $args              = Local::NamedArgs->new(%$case);
+        my $name              = $args->get_r('name');
+        my $files             = $args->get_r('files');
+        my $expected_lib_dirs = $args->get_r('expected_lib_dirs');
+
+        $args->done;
+
+        my $repo = make_git_repo($files);
+        my $git  = App::perlc::Git->new( root => $repo );
+
+        is( [ $git->lib_dirs ], [ map { $repo->child($_) } @$expected_lib_dirs ], $name );
+    }
 };
 
 subtest branch => sub {
