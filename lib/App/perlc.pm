@@ -567,6 +567,7 @@ sub get_inc_lib_dirs {
     my @inc_lib_dirs;
 
     for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
+        next if $inc_path eq '.';                    # search_cwd already searched it
         next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
 
