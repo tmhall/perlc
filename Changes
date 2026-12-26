@@ -12,6 +12,9 @@ Revision history for App-perlc
         put in or beside a directory above the current one. This affects anyone
         who runs perlc outside a git repository on a machine shared with untrusted
         users (#634).
+      - Without --lib, perlc stops with an error naming the lib directory it found
+        when that or its .perlcrc has a different owner than the current
+        directory, rather than search further (#639).
       - Without --lib, perlc no longer looks for a lib directory in the "." that
         Perl before 5.26 has in @INC, as it has already searched the current
         directory (#636).
