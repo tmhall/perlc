@@ -16,6 +16,7 @@ use App::perlc::Path qw(path);
 use Local::PerlcTest qw(
     has_git
     make_git_repo
+    run_perlc
     run_perlc_in
     skip_reason_for_perlcrc_in_inc
     temp_dir
@@ -29,7 +30,7 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
     skip_all $skip_reason;
 }
 
-plan 7;
+plan 8;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
@@ -65,6 +66,18 @@ subtest 'an empty --lib' => sub {
         is( message( $result->{stderr} ), 'The --lib is empty', "$test_name: says why" );
         is( $perlcrc->slurp_utf8,         '',                   "$test_name: saves nothing where perlc would find" );
     }
+};
+
+subtest 'a --lib that is a file' => sub {
+    plan 2;
+
+    my $file = temp_dir('lib_file')->child('Foo.pm');
+    $file->spew_utf8( module('Foo') );
+
+    my $result = run_perlc( '--lib', $file );
+
+    isnt( $result->{exit}, 0, 'exits non-zero' );
+    like( $result->{stderr}, qr{\AParameter[ ]to[ ]use[ ]lib[ ]must[ ]be[ ]directory}x, q{shows perl's own error} );
 };
 
 subtest 'several lib directories with a .perlcrc from the cwd' => sub {
