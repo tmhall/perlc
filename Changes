@@ -2,8 +2,8 @@ Revision history for App-perlc
 
 0.061  Not Released
     [Fixed]
-      - --isolated-namespace-require fails the check even when the code using the
-        isolated namespace catches the error, such as with eval (#657).
+      - --isolated-namespace-require catches improper use of an isolated namespace
+        even when it is wrapped in an eval (#657).
 
 0.060  2026-12-26
     [Fixed]
