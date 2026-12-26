@@ -5,8 +5,6 @@ use warnings;
 
 use YAML::Tiny ();
 
-# Circular: App::perlc also uses this package; only needed at runtime
-use App::perlc ();
 use App::perlc::CLI;
 use App::perlc::LibEntry;
 use App::perlc::OO;
@@ -111,6 +109,8 @@ sub owner {
 
 # Command line the custom options act on
 sub cli_initial {
+    require App::perlc;
+
     return App::perlc->instance->cli_initial;
 }
 
