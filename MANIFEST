@@ -93,4 +93,5 @@ t/unit/util_all_any.t
 t/unit/util_args_for_spawn.t
 t/unit/util_cmd_output.t
 t/unit/util_perl_literal.t
+t/unit/util_running_perl.t
 t/unit/util_throw_usage_error.t

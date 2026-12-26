@@ -18,6 +18,7 @@ BEGIN {
         perl_literal
         perl_pkg_to_file
         perl_quote
+        running_perl
         shell_quote
         throw_usage_error
         whole_word_regex
@@ -83,6 +84,22 @@ sub any(&@) {    ## no critic (ProhibitSubroutinePrototypes RequireArgUnpacking)
     }
 
     return 0;
+}
+
+# Full path of the perl running this.  $^X can be relative, or a bare name found
+# on PATH, so call it before changing directory or PATH.
+sub running_perl {
+    require File::Spec;    # only when called, as Util loads nothing else
+
+    my $is_bare_name = ( File::Spec->splitpath($^X) )[1] eq '';
+    my ($perl_on_path)
+        = $is_bare_name
+        ? grep {-f} map { File::Spec->catfile( $_, $^X ) } File::Spec->path
+        : ();
+
+    my $running_perl = $perl_on_path || File::Spec->rel2abs($^X);
+
+    return $running_perl;
 }
 
 # Command for system LIST or open3, so the program gets each argument as
