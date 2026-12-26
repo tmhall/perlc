@@ -135,6 +135,48 @@ my @cases = (
         from     => '.',
         expected => [ undef, 'lib' ],
     },
+
+    # Too deep for the search to find their .perlcrc: only git's modules lead to them
+    {   name  => 'a deep .perlcrc, without a majority',
+        files => {
+            'a/x/lib/.perlcrc' => '',
+            'a/x/lib/A.pm'     => module('A'),
+            'b/y/lib/B.pm'     => module('B'),
+        },
+        from     => '.',
+        expected => [ '.', 'a/x/lib', 'b/y/lib' ],
+    },
+    {   name  => 'a deep .perlcrc, with a majority elsewhere',
+        files => {
+            'a/x/lib/.perlcrc' => '',
+            'a/x/lib/A.pm'     => module('A'),
+            'b/y/lib/B.pm'     => module('B'),
+            'b/y/lib/B2.pm'    => module('B2'),
+        },
+        from     => '.',
+        expected => [ '.', 'b/y/lib' ],
+    },
+    {   name  => 'several deep .perlcrc files, sorted',
+        files => {
+            'a/x/lib/.perlcrc' => '',
+            'a/x/lib/A.pm'     => module('A'),
+            'b/y/lib/B.pm'     => module('B'),
+            'c/z/lib/.perlcrc' => '',
+            'c/z/lib/C.pm'     => module('C'),
+            'c/z/lib/C2.pm'    => module('C2'),
+        },
+        from     => '.',
+        expected => [ '.', 'a/x/lib', 'b/y/lib', 'c/z/lib' ],
+    },
+    {   name  => 'a deep .perlcrc in a test directory is not used',
+        files => {
+            'a/x/lib/A.pm'       => module('A'),
+            'a/x/t/lib/.perlcrc' => '',
+            'a/x/t/lib/T.pm'     => module('T'),
+        },
+        from     => '.',
+        expected => [ '.', 'a/x/lib' ],
+    },
 );
 
 subtest 'lib directories found from the cwd' => sub {
