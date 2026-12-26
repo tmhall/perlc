@@ -76,8 +76,8 @@ subtest 'a --lib that is a file' => sub {
 
     my $result = run_perlc( '--lib', $file );
 
-    isnt( $result->{exit}, 0, 'exits non-zero' );
-    like( $result->{stderr}, qr{\AParameter[ ]to[ ]use[ ]lib[ ]must[ ]be[ ]directory}x, q{shows perl's own error} );
+    is( $result->{exit},              2,                                    'usage exit' );
+    is( message( $result->{stderr} ), "The --lib $file is not a directory", 'says why' );
 };
 
 subtest 'several lib directories with a .perlcrc from the cwd' => sub {
