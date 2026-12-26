@@ -34,11 +34,12 @@ has custom_option => ();
 has given_custom_options => ( default => sub { [] } );
 
 has description => (
-    is_option     => 1,
-    type          => 'string',
-    config_only   => 1,
-    value_name    => '<text>',
-    documentation => 'The description of the custom option.',
+    is_option               => 1,
+    type                    => 'string',
+    config_only             => 1,
+    validated_on_first_pass => 1,                                         # Used before the second: a new custom option needs one
+    value_name              => '<text>',
+    documentation           => 'The description of the custom option.',
 );
 
 has env_override_json => (
@@ -104,12 +105,13 @@ has isolated_namespace_require => (
 );
 
 has lib_dir => (
-    is_option     => 1,
-    type          => 'string',
-    global        => 1,
-    cmd_flag      => 'lib',
-    value_name    => '<directory>',
-    documentation => 'Found from the cwd if not given.',
+    is_option               => 1,
+    type                    => 'string',
+    global                  => 1,
+    validated_on_first_pass => 1,                                    # Used before the second: says which .perlcrc to load
+    cmd_flag                => 'lib',
+    value_name              => '<directory>',
+    documentation           => 'Found from the cwd if not given.',
 );
 
 has lib_print => (
@@ -197,11 +199,12 @@ has help => (
 
 # Parse of command line argv.  First, perlc config's words, before the options.
 #
-# Without perlcrc, lenient: built-in options only, the rest passed over, enough
-# to find the lib dir and print --help, even beside invalid options.  With the
-# lib dir's perlcrc, strict: its custom options too, unless perlc config, and
-# anything else a usage error.  Same spec both times, so both read argv alike:
-# --description --help gives a description.
+# First pass, without perlcrc, lenient: built-in options only, the rest passed
+# over, enough to find the lib dir and print --help, even beside invalid options,
+# except those validated_on_first_pass.  Second pass, with the lib dir's perlcrc,
+# strict: its custom options too, unless perlc config, and anything else a usage
+# error.  Same spec both times, so both read argv alike: --description --help
+# gives a description.
 sub new_from_argv {
     my ( $class, %args ) = @_;
 
@@ -261,30 +264,28 @@ sub new_from_argv {
         }
     }
 
-    # A string option holds one value.  Getopt::Long lets the last of several win; we
-    # don't, or --lib a --lib b checks b without a word.
-    # First pass, lenient: the last wins.  Second pass, strict: a usage error
-    for my $cli_field ( grep { $_->is_string } $class->meta->getopt_options ) {
+    for my $cli_field ( $class->meta->getopt_options ) {
         my $option_name = $cli_field->option_name;
-        my $values      = $parsed{$option_name};
 
-        next if !$values;
+        next if !exists $parsed{$option_name};
 
-        if ( $perlcrc && @$values > 1 ) {
-            App::perlc::UsageError->throw("--$option_name given more than once");
+        my $is_validated = $perlcrc || $cli_field->is_validated_on_first_pass;
+
+        # Holds one value.  Getopt::Long lets the last of several win; we don't, or
+        # --script-id a --script-id b uses b without a word
+        if ( $cli_field->is_string ) {
+            my @values = @{ $parsed{$option_name} };
+
+            if ( $is_validated && @values > 1 ) {
+                App::perlc::UsageError->throw("--$option_name given more than once");
+            }
+
+            $parsed{$option_name} = $values[-1];
         }
 
-        $parsed{$option_name} = $values->[-1];
-    }
-
-    # --help prints even beside an empty value, which new refuses
-    if ( $parsed{help} ) {
-        for my $cli_field ( $class->meta->getopt_options ) {
-            my $option_name = $cli_field->option_name;
-
-            if ( !$cli_field->is_valid_value( $parsed{$option_name} ) ) {
-                delete $parsed{$option_name};
-            }
+        # Left for the second pass to report, as new refuses it
+        if ( !$is_validated && !$cli_field->is_valid_value( $parsed{$option_name} ) ) {
+            delete $parsed{$option_name};
         }
     }
 

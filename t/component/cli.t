@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 10;
+plan 11;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -66,6 +66,20 @@ subtest 'without the .perlcrc, unknown options and arguments are passed over' =>
 
     is( $cli->ignore,               ['Foo::'], 'known options still parsed' );
     is( $cli->given_custom_options, [],        'and no custom option read' );
+};
+
+subtest 'without the .perlcrc, only --lib and --description are validated' => sub {
+    plan 6;
+
+    my $cli = cli( '--script-id', 'x', '--script-id', 'y', '--ignore', '', '--lib', 'a/lib' );
+
+    is( $cli->script_id, 'y',     'the last of several values wins' );
+    is( $cli->ignore,    undef,   'an empty value is passed over' );
+    is( $cli->lib_dir,   'a/lib', '--lib is read beside them' );
+
+    is( dies { cli(qw(--lib a/lib --lib b/lib)) } . '', '--lib given more than once', 'more than one --lib is an error' );
+    is( dies { cli( '--lib', '', '--help' ) } . '',     'The --lib is empty',         'as is an empty one, even beside --help' );
+    is( dies { cli( qw(config add soap --description), '' ) } . '', 'The --description is empty', 'or an empty --description' );
 };
 
 subtest 'with the .perlcrc, every argument is parsed' => sub {

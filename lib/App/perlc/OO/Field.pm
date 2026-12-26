@@ -122,6 +122,10 @@ sub clear_value {
 #                          config alike, such as --lib; never saved
 #     config_only          only perlc config takes it, such as --description;
 #                          never saved
+#     validated_on_first_pass
+#                          a mistake in its value is an error in the first pass
+#                          of App::perlc::CLI's new_from_argv, not only in the
+#                          second: for one used between them
 #     plugin_module        plugin that implements it.  A flag that is true adds
 #                          the plugin; each string of a list adds it with that
 #                          config
@@ -141,6 +145,7 @@ sub _OPTION_SETTINGS {
         savable
         global
         config_only
+        validated_on_first_pass
         plugin_module
         plugin_setting
     );
@@ -222,6 +227,12 @@ sub is_config_only {
     my $self = shift;
 
     return $self->{config_only};
+}
+
+sub is_validated_on_first_pass {
+    my $self = shift;
+
+    return $self->{validated_on_first_pass};
 }
 
 sub is_implemented_by_plugin {

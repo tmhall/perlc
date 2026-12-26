@@ -30,7 +30,7 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
     skip_all $skip_reason;
 }
 
-plan 8;
+plan 9;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
@@ -66,6 +66,17 @@ subtest 'an empty --lib' => sub {
         is( message( $result->{stderr} ), 'The --lib is empty', "$test_name: says why" );
         is( $perlcrc->slurp_utf8,         '',                   "$test_name: saves nothing where perlc would find" );
     }
+};
+
+# Before looking at either
+subtest '--lib given more than once' => sub {
+    plan 2;
+
+    my $dir    = temp_dir('two_libs');
+    my $result = run_perlc_in( $dir, qw(--lib a --lib b) );
+
+    is( $result->{exit},              2,                            'usage exit' );
+    is( message( $result->{stderr} ), '--lib given more than once', 'says so, not that one does not exist' );
 };
 
 subtest 'a --lib that is a file' => sub {
