@@ -314,8 +314,8 @@ END_OF_PM
     my $result
         = run_perlc( '--lib', $lib_dir, '--env-override-json' => '{"PERLC_TEST_ACCENT":"Zo\u00eb","PERLC_TEST_EURO":"\u20ac"}', );
 
-    is( $result->{stdout}, "5a6feb e282ac\n", 'an accent is set as Latin-1' );
-    like( $result->{stderr}, qr/Wide character/, 'and a wide character warns' );
+    is( $result->{stdout}, "5a6fc3ab e282ac\n", 'sets them as UTF-8, as a shell does' );
+    unlike( $result->{stderr}, qr/Wide character/, 'without a warning' );
 };
 
 subtest "the checked process loads none of perlc's dependencies" => sub {
