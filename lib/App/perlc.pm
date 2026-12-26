@@ -505,6 +505,10 @@ sub _validate_lib_option {
         App::perlc::UsageError->throw("The --lib $lib_path does not exist");
     }
 
+    if ( !$lib_path->is_dir ) {
+        App::perlc::UsageError->throw("The --lib $lib_path is not a directory");
+    }
+
     return;
 }
 
