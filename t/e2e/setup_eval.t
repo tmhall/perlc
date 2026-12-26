@@ -35,9 +35,8 @@ subtest '--setup-eval-cmd evals the printed code before any package is used' => 
         {   test_name => 'each command in order',
             cmds      => [ "$PERL value_on.pl", "$PERL env_from_value.pl" ],
         },
-        {   test_name      => 'code that returns early',
-            cmds           => ["$PERL returns_early.pl"],
-            expected_error => "--setup-eval-cmd $PERL returns_early.pl printed code that failed:  at ",    # no reason
+        {   test_name => 'code that returns early',
+            cmds      => ["$PERL returns_early.pl"],
         },
         {   test_name => 'a command that prints nothing',
             cmds      => [ "$PERL env_on.pl", "$PERL prints_nothing.pl" ],
@@ -95,7 +94,7 @@ END_OF_PM
 
         if ( defined $expected_error ) {
             isnt( $result->{exit}, 0, "$test_name: fails" );
-            like( $result->{stderr}, qr/^\Q$expected_error\E.*\n/m, "$test_name: says why" );
+            like( $result->{stderr}, qr/^\Q$expected_error\E\n/m, "$test_name: says why" );
         } else {
             is( $result->{exit}, 0, "$test_name: passes" ) or diag $result->{stderr};
             like( $result->{stderr}, qr/syntax OK/, "$test_name: perl -c reports syntax OK" );
