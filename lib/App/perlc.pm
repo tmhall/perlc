@@ -495,24 +495,34 @@ sub find_lib_dir {
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
 # a .git, never passed, lib dirs from its modules.  Returns git root or undef, then lib dirs.
+# Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
+# the user running perlc, who may be checking what root or a deploy user owns (#634).
 sub search_cwd {
     my ( $self, $dir ) = @_;
 
     $dir = path( $dir || App::perlc::Path->cwd )->absolute;
+
+    my $owner = $dir->owner;
+
+    # Below a dir this user can't enter, so can't tell whose any lib dir is
+    return if !defined $owner;
+
+    my $home_dir = App::perlc::Path->home_dir;
 
     my ( $cwd_git_root, @cwd_lib_dirs );
 
     while (1) {
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
         my @children = eval { $dir->children };
+        my @lib_dirs = grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } @children;
 
-        if ( @cwd_lib_dirs = sort grep { App::perlc::Perlcrc->new( dir => $_ )->path->exists } @children ) {
+        if ( @cwd_lib_dirs = sort grep { $self->is_lib_dir_owned_by( $_, $owner ) } @lib_dirs ) {
             last;
         }
 
         if ( App::perlc::Git->is_root($dir) ) {
             $cwd_git_root = $dir;
-            @cwd_lib_dirs = App::perlc::Git->new( root => $dir )->lib_dirs;
+            @cwd_lib_dirs = grep { $self->is_lib_dir_owned_by( $_, $owner ) } App::perlc::Git->new( root => $dir )->lib_dirs;
             last;
         }
 
@@ -520,10 +530,34 @@ sub search_cwd {
             last;
         }
 
+        # Never above the home dir: on Windows, where every owner is the same, all
+        # that keeps the walk from other users' dirs
+        my $is_home_dir = $home_dir && $dir->is_same_as($home_dir);
+
+        # As its parent isn't searched, $dir may itself be the lib dir
+        if ( $is_home_dir || !$dir->parent->is_owned_by($owner) ) {
+            if ( App::perlc::Perlcrc->new( dir => $dir )->path->exists && $self->is_lib_dir_owned_by( $dir, $owner ) ) {
+                @cwd_lib_dirs = $dir;
+            }
+
+            last;
+        }
+
         $dir = $dir->parent;
     }
 
     return ( $cwd_git_root, @cwd_lib_dirs );
+}
+
+# True if $owner owns $lib_dir and any .perlcrc there
+sub is_lib_dir_owned_by {
+    my ( $self, $lib_dir, $owner ) = @_;
+
+    my $perlcrc_path = App::perlc::Perlcrc->new( dir => $lib_dir )->path;
+
+    my $is_lib_dir_owned = $lib_dir->is_owned_by($owner) && ( !$perlcrc_path->exists || $perlcrc_path->is_owned_by($owner) );
+
+    return $is_lib_dir_owned;
 }
 
 # @INC dirs with a well-formed .perlcrc saving the namespaces there; others ignored

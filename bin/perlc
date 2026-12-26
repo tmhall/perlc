@@ -196,6 +196,8 @@ Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a p
 
 Compile check this lib directory.  Without it, perlc uses the nearest directory with a saved .perlcrc, or else the one holding most of the modules in the git repository.  Outside a git repository, it falls back to a lib directory in @INC with a saved .perlcrc.
 
+The search goes up from the CWD, and stops at the top of the git repository, at your home directory, or before a directory whose owner is not the CWD's.  It skips a lib directory or .perlcrc whose owner is not the CWD's.  Perl can't tell owners apart on Windows, so on a machine shared with untrusted users, give --lib when outside both a git repository and your home directory.
+
 =item --lib-print
 
 Print the full path of the lib directory as the first line of STDOUT, then compile check it.
