@@ -400,7 +400,7 @@ sub process_configuration {
 sub find_lib_dir {
     my $self = shift;
 
-    if ( my $lib_dir = $self->cli_initial->lib_dir ) {
+    if ( defined( my $lib_dir = $self->cli_initial->lib_dir ) ) {
         _validate_lib_option($lib_dir);
 
         $self->lib_path( path($lib_dir) );
@@ -493,6 +493,11 @@ sub find_lib_dir {
 
 sub _validate_lib_option {
     my $lib_dir = shift;
+
+    # As from --lib "$DIR" with DIR unset
+    if ( $lib_dir eq '' ) {
+        App::perlc::UsageError->throw('The --lib is empty');
+    }
 
     my $lib_path = path($lib_dir);
 

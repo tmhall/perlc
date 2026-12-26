@@ -46,7 +46,7 @@ subtest 'an empty --lib' => sub {
         },
     );
 
-    plan scalar @cases;
+    plan 3 * @cases;
 
     for my $case (@cases) {
         my $test_name = delete $case->{test_name} || confess 'test_name is required';
@@ -54,13 +54,16 @@ subtest 'an empty --lib' => sub {
 
         confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
 
-        my $dir = temp_dir('empty_lib');
-        $dir->child( 'lib', '.perlcrc' )->touchpath;
+        my $dir     = temp_dir('empty_lib');
+        my $perlcrc = $dir->child( 'lib', '.perlcrc' );
+        $perlcrc->touchpath;
         $dir->child( 'lib', 'Foo.pm' )->spew_utf8( module('Foo') );
 
         my $result = run_perlc_in( $dir, @$args );
 
-        is( $result->{exit}, 0, "$test_name: uses the lib directory found without it" );
+        is( $result->{exit},              2,                    "$test_name: usage exit" );
+        is( message( $result->{stderr} ), 'The --lib is empty', "$test_name: says why" );
+        is( $perlcrc->slurp_utf8,         '',                   "$test_name: saves nothing where perlc would find" );
     }
 };
 
