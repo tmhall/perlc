@@ -68,6 +68,11 @@ sub is_writable {
 sub get_value {
     my ( $self, $object ) = @_;
 
+    # Else undef, which reads as not given
+    if ( $self->is_option && !$self->is_first_pass && $object->is_first_pass ) {
+        confess "@{[ $self->name ]} is not known until the second pass";
+    }
+
     if ( $self->{has_default} && !$self->has_value($object) ) {
         my $default = $self->{default};
         my $value   = ref $default ? $default->($object) : $default;
@@ -122,10 +127,10 @@ sub clear_value {
 #                          config alike, such as --lib; never saved
 #     config_only          only perlc config takes it, such as --description;
 #                          never saved
-#     validated_on_first_pass
-#                          a mistake in its value is an error in the first pass
-#                          of App::perlc::CLI's new_from_argv, not only in the
-#                          second: for one used between them
+#     first_pass           perlc uses it before the second pass of
+#                          App::perlc::CLI's new_from_argv, so a mistake in it is
+#                          an error in the first.  Any other dies if read from an
+#                          object of the first pass, whose is_first_pass is true
 #     plugin_module        plugin that implements it.  A flag that is true adds
 #                          the plugin; each string of a list adds it with that
 #                          config
@@ -145,7 +150,7 @@ sub _OPTION_SETTINGS {
         savable
         global
         config_only
-        validated_on_first_pass
+        first_pass
         plugin_module
         plugin_setting
     );
@@ -229,10 +234,10 @@ sub is_config_only {
     return $self->{config_only};
 }
 
-sub is_validated_on_first_pass {
+sub is_first_pass {
     my $self = shift;
 
-    return $self->{validated_on_first_pass};
+    return $self->{first_pass};
 }
 
 sub is_implemented_by_plugin {

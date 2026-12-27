@@ -40,7 +40,7 @@ END_OF_PERLCRC
 subtest 'parses options and aliases' => sub {
     plan 6;
 
-    my $cli = cli(
+    my $cli = strict_cli(
         qw(
             --ignore Foo:: -i Bar.pm
             --isolated-namespace QA::
@@ -59,27 +59,62 @@ subtest 'parses options and aliases' => sub {
     ok( $cli->warn_with_stack_trace, '--warn-with-stack-trace' );
 };
 
-subtest 'without the .perlcrc, unknown options and arguments are passed over' => sub {
-    plan 2;
+subtest 'the first pass, without the .perlcrc, passes over what it does not use' => sub {
+    my @cases = (
+        {   test_name => 'custom options and arguments',
+            argv      => [qw(--no-soap --lib a/lib --db reporting stray)],
+        },
+        {   test_name => 'an option given more than once',
+            argv      => [qw(--script-id x --script-id y --lib a/lib)],
+        },
+        {   test_name => 'an empty value',
+            argv      => [ '--ignore', '', '--lib', 'a/lib' ],
+        },
+    );
 
-    my $cli = cli(qw(--no-soap --ignore Foo:: --db reporting stray));
+    plan scalar @cases;
 
-    is( $cli->ignore,               ['Foo::'], 'known options still parsed' );
-    is( $cli->given_custom_options, [],        'and no custom option read' );
+    for my $case (@cases) {
+        my $args      = Local::NamedArgs->new(%$case);
+        my $test_name = $args->get_r('test_name');
+        my $argv      = $args->get_r('argv');
+
+        $args->done;
+
+        is( first_pass_cli(@$argv)->lib_dir, 'a/lib', "$test_name: --lib is read" );
+    }
 };
 
-subtest 'without the .perlcrc, only --lib and --description are validated' => sub {
-    plan 6;
+subtest 'the first pass validates what it uses' => sub {
+    my @cases = (
+        {   test_name      => 'more than one --lib',
+            argv           => [qw(--lib a/lib --lib b/lib)],
+            expected_error => '--lib given more than once',
+        },
+        {   test_name      => 'an empty --lib, even beside --help',
+            argv           => [ '--lib', '', '--help' ],
+            expected_error => 'The --lib is empty',
+        },
+        {   test_name      => 'an empty --description',
+            argv           => [ qw(config add soap --description), '' ],
+            expected_error => 'The --description is empty',
+        },
+    );
 
-    my $cli = cli( '--script-id', 'x', '--script-id', 'y', '--ignore', '', '--lib', 'a/lib' );
+    plan scalar @cases;
 
-    is( $cli->script_id, 'y',     'the last of several values wins' );
-    is( $cli->ignore,    undef,   'an empty value is passed over' );
-    is( $cli->lib_dir,   'a/lib', '--lib is read beside them' );
+    for my $case (@cases) {
+        my $args           = Local::NamedArgs->new(%$case);
+        my $test_name      = $args->get_r('test_name');
+        my $argv           = $args->get_r('argv');
+        my $expected_error = $args->get_r('expected_error');
 
-    is( dies { cli(qw(--lib a/lib --lib b/lib)) } . '', '--lib given more than once', 'more than one --lib is an error' );
-    is( dies { cli( '--lib', '', '--help' ) } . '',     'The --lib is empty',         'as is an empty one, even beside --help' );
-    is( dies { cli( qw(config add soap --description), '' ) } . '', 'The --description is empty', 'or an empty --description' );
+        $args->done;
+
+        my $error = dies { first_pass_cli(@$argv) };
+
+        is( App::perlc::UsageError->caught($error) && "$error", $expected_error, "$test_name: usage error" );
+    }
 };
 
 subtest 'with the .perlcrc, every argument is parsed' => sub {
@@ -181,7 +216,7 @@ subtest 'with the .perlcrc, every argument is parsed' => sub {
 subtest 'specified_savable_options' => sub {
     plan 1;
 
-    my @names = map { $_->name } cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_options;
+    my @names = map { $_->name } strict_cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_options;
 
     is( \@names, [qw(ignore script_id)], 'only the given savable options, by name' );
 };
@@ -190,20 +225,20 @@ subtest merge_cli => sub {
     plan 4;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
-    $base->merge_cli( cli(qw(--ignore B:: --ignore C:: --ignore C:: --script-id second)) );
+    $base->merge_cli( strict_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->merge_cli( strict_cli(qw(--ignore B:: --ignore C:: --ignore C:: --script-id second)) );
 
     is( $base->ignore,    [qw(A:: B:: B:: C:: C::)], 'arrays append, repeats kept' );
     is( $base->script_id, 'second',                  'a later scalar replaces' );
 
     my $savable = App::perlc::CLI->new( is_savable => 1 );
-    $savable->merge_cli( cli(qw(--ignore A:: --ignore B::)) );
-    $savable->merge_cli( cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
+    $savable->merge_cli( strict_cli(qw(--ignore A:: --ignore B::)) );
+    $savable->merge_cli( strict_cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
 
     is( $savable->ignore, [qw(A:: B:: C::)], 'savable arrays append, skipping values already present' );
 
     my $saved_with_repeat = App::perlc::CLI->FROM_HASH( { ignore => [qw(A:: B:: A::)] }, '.perlcrc', 'default_cli' );
-    $saved_with_repeat->merge_cli( cli(qw(--ignore C::)) );
+    $saved_with_repeat->merge_cli( strict_cli(qw(--ignore C::)) );
 
     is( $saved_with_repeat->ignore, [qw(A:: B:: C::)], 'a repeat already saved, as by hand, is dropped' );
 };
@@ -212,8 +247,8 @@ subtest remove_cli => sub {
     plan 2;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( cli(qw(--ignore A:: --ignore B:: --script-id first)) );
-    $base->remove_cli( cli(qw(--ignore A:: --script-id first)) );
+    $base->merge_cli( strict_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->remove_cli( strict_cli(qw(--ignore A:: --script-id first)) );
 
     is( $base->ignore, ['B::'], 'only the given array value is removed' );
     ok( !defined $base->script_id, 'the scalar is cleared' );
@@ -222,7 +257,7 @@ subtest remove_cli => sub {
 subtest 'TO_HASH and FROM_HASH round trip' => sub {
     plan 3;
 
-    my $hash = cli( qw(--ignore A:: --env-override-json), '{"K":"v"}' )->TO_HASH;
+    my $hash = strict_cli( qw(--ignore A:: --env-override-json), '{"K":"v"}' )->TO_HASH;
 
     is( $hash,
         {   ignore            => ['A::'],
@@ -240,7 +275,7 @@ subtest 'TO_HASH and FROM_HASH round trip' => sub {
 subtest format_savable => sub {
     plan 1;
 
-    my $cli = cli( qw(--ignore A:: --ignore B:: --env-override-json), '{"K":"v"}' );
+    my $cli = strict_cli( qw(--ignore A:: --ignore B:: --env-override-json), '{"K":"v"}' );
 
     is( $cli->format_savable, <<'END_OF_FORMAT', 'one option per line, shell quoted' );
 --env-override-json '{"K":"v"}'
@@ -258,7 +293,7 @@ subtest 'the help flag is read without the .perlcrc, without exiting' => sub {
         { argv => ['--hel'],                             help => 1, name        => 'abbreviated' },
         { argv => [qw(--lib /lib --help)],               help => 1, lib_dir     => '/lib', name => 'keeping --lib' },
         { argv => [qw(--ignore A:: --help --script-id)], help => 1, name        => 'beside an option missing its value' },
-        { argv => [qw(--ignore A::)],                    help => 0, ignore      => ['A::'], name => 'not given' },
+        { argv => [qw(--ignore A::)],                    help => 0, name        => 'not given' },
         { argv => [qw(-- --help)],                       help => 0, name        => 'after the -- terminator' },
         { argv => ['--description=--help'],              help => 0, description => '--help', name => 'as an attached value' },
         { argv => [qw(--description --help)],            help => 0, description => '--help', name => 'as a separate value' },
@@ -274,7 +309,6 @@ subtest 'the help flag is read without the .perlcrc, without exiting' => sub {
 
         # Optional: attributes expected besides the help flag
         my %expected_attributes;
-        $expected_attributes{ignore}      = $args->get_r('ignore')      if exists $case->{ignore};
         $expected_attributes{lib_dir}     = $args->get_r('lib_dir')     if exists $case->{lib_dir};
         $expected_attributes{description} = $args->get_r('description') if exists $case->{description};
 
@@ -283,7 +317,7 @@ subtest 'the help flag is read without the .perlcrc, without exiting' => sub {
         subtest $name => sub {
             plan 1 + keys %expected_attributes;
 
-            my $cli = cli(@$argv);
+            my $cli = first_pass_cli(@$argv);
 
             is( !!$cli->help, !!$help, $help ? 'help set' : 'help not set' );
 
@@ -349,7 +383,7 @@ subtest 'the config subcommand takes its words before the options' => sub {
 
         $args->done;
 
-        my $cli = cli(@$argv);
+        my $cli = first_pass_cli(@$argv);
 
         is( $cli->config_action, $expected_config_action, "$test_name: config_action" );
         is( $cli->custom_option, $expected_custom_option, "$test_name: custom_option" );
@@ -357,7 +391,7 @@ subtest 'the config subcommand takes its words before the options' => sub {
 };
 
 # App::perlc::CLI parsed from @argv without the .perlcrc
-sub cli {
+sub first_pass_cli {
     my @argv = @_;
 
     return App::perlc::CLI->new_from_argv( argv => \@argv );

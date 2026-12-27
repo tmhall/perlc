@@ -20,6 +20,9 @@ use App::perlc::Util qw(
 # True for .perlcrc defaults: only savable options; command line overrides them
 has is_savable => ();
 
+# True from the first pass of new_from_argv: only first_pass options can be read
+has is_first_pass => ();
+
 # perlc config's action: add, delete or list, as given, validated by
 # App::perlc::Perlcrc.  Undef when running the compile check
 has config_action => ();
@@ -29,17 +32,25 @@ has config_action => ();
 has custom_option => ();
 
 # Custom options given, in the order given, as Getopt::Long read them: each
-# { name => 'db', value => 'reporting' }, value 1 for one taking none.  Only
-# from the strict parse of new_from_argv
-has given_custom_options => ( default => sub { [] } );
+# { name => 'db', value => 'reporting' }, value 1 for one taking none.  Dies
+# when read from the first pass of new_from_argv, which doesn't know them
+has given_custom_options => (
+    default => sub {
+        my $self = shift;
+
+        confess 'given_custom_options is not known until the second pass' if $self->is_first_pass;
+
+        return [];
+    },
+);
 
 has description => (
-    is_option               => 1,
-    type                    => 'string',
-    config_only             => 1,
-    validated_on_first_pass => 1,                                         # Used before the second: a new custom option needs one
-    value_name              => '<text>',
-    documentation           => 'The description of the custom option.',
+    is_option     => 1,
+    type          => 'string',
+    config_only   => 1,
+    first_pass    => 1,                                         # To check a new custom option, which needs one
+    value_name    => '<text>',
+    documentation => 'The description of the custom option.',
 );
 
 has env_override_json => (
@@ -105,13 +116,13 @@ has isolated_namespace_require => (
 );
 
 has lib_dir => (
-    is_option               => 1,
-    type                    => 'string',
-    global                  => 1,
-    validated_on_first_pass => 1,                                    # Used before the second: says which .perlcrc to load
-    cmd_flag                => 'lib',
-    value_name              => '<directory>',
-    documentation           => 'Found from the cwd if not given.',
+    is_option     => 1,
+    type          => 'string',
+    global        => 1,
+    first_pass    => 1,                                    # To find the lib dir, and so the .perlcrc
+    cmd_flag      => 'lib',
+    value_name    => '<directory>',
+    documentation => 'Found from the cwd if not given.',
 );
 
 has lib_print => (
@@ -192,6 +203,7 @@ has help => (
     is_option          => 1,
     type               => 'flag',
     global             => 1,
+    first_pass         => 1,                                      # To print, even beside another option's mistake
     cmd_aliases        => [qw(?)],
     hidden_cmd_aliases => [qw(h usage)],
     documentation      => 'Print this summary of the options.',
@@ -199,12 +211,11 @@ has help => (
 
 # Parse of command line argv.  First, perlc config's words, before the options.
 #
-# First pass, without perlcrc, lenient: built-in options only, the rest passed
-# over, enough to find the lib dir and print --help, even beside invalid options,
-# except those validated_on_first_pass.  Second pass, with the lib dir's perlcrc,
-# strict: its custom options too, unless perlc config, and anything else a usage
-# error.  Same spec both times, so both read argv alike: --description --help
-# gives a description.
+# First pass, without perlcrc, lenient: only first_pass options, enough to find
+# the lib dir and print --help, the rest passed over, mistakes and all.  Second
+# pass, with the lib dir's perlcrc, strict: every option, its custom options too,
+# unless perlc config, and anything else a usage error.  Same spec both times, so
+# both read argv alike: --description --help gives a description.
 sub new_from_argv {
     my ( $class, %args ) = @_;
 
@@ -269,23 +280,21 @@ sub new_from_argv {
 
         next if !exists $parsed{$option_name};
 
-        my $is_validated = $perlcrc || $cli_field->is_validated_on_first_pass;
+        if ( !$perlcrc && !$cli_field->is_first_pass ) {
+            delete $parsed{$option_name};
+            next;
+        }
 
         # Holds one value.  Getopt::Long lets the last of several win; we don't, or
         # --script-id a --script-id b uses b without a word
         if ( $cli_field->is_string ) {
             my @values = @{ $parsed{$option_name} };
 
-            if ( $is_validated && @values > 1 ) {
+            if ( @values > 1 ) {
                 App::perlc::UsageError->throw("--$option_name given more than once");
             }
 
-            $parsed{$option_name} = $values[-1];
-        }
-
-        # Left for the second pass to report, as new refuses it
-        if ( !$is_validated && !$cli_field->is_valid_value( $parsed{$option_name} ) ) {
-            delete $parsed{$option_name};
+            $parsed{$option_name} = $values[0];
         }
     }
 
@@ -295,7 +304,9 @@ sub new_from_argv {
         map { $field_name_for_option_name{$_} => $parsed{$_} } keys %parsed;
     };
 
-    my $cli = $class->new( %config_words, %builtin_options, given_custom_options => \@given_custom_options );
+    my %pass_fields = $perlcrc ? ( given_custom_options => \@given_custom_options ) : ( is_first_pass => 1 );
+
+    my $cli = $class->new( %config_words, %builtin_options, %pass_fields );
 
     return $cli;
 }
@@ -344,16 +355,16 @@ sub _take_config_words {
 sub new {
     my ( $class, %args ) = @_;
 
-    my $self = $class->SUPER::new(%args);
-
-    for my $cli_field ( $self->specified_options ) {
-        if ( !$cli_field->is_valid_value( $cli_field->get_value($self) ) ) {
+    for my $cli_field ( grep { exists $args{ $_->name } } $class->meta->getopt_options ) {
+        if ( !$cli_field->is_valid_value( $args{ $cli_field->name } ) ) {
 
             # As from --lib "$DIR" with DIR unset.  Getopt::Long gives no other
             # invalid value, and FROM_HASH checks a .perlcrc's
             App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} is empty");
         }
     }
+
+    my $self = $class->SUPER::new(%args);
 
     $self->validate_only_savable if $self->is_savable;
 
