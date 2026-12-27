@@ -340,8 +340,8 @@ END_OF_PM
     my $result = run_perlc( '--lib', $lib_dir,
         '--env-override-json' => '{"PERLC_TEST_\u00cb":"accent","PERLC_TEST_\u20ac":"euro","PERLC_TEST_DELETED_\u00cb":null}', );
 
-    is( $result->{stdout}, "missing missing inherited\n", 'misses the variables with UTF-8 names' );
-    like( $result->{stderr}, qr/Wide character/, 'and a wide character warns' );
+    is( $result->{stdout}, "accent euro missing\n", 'sets and deletes the variables with UTF-8 names, as a shell does' );
+    unlike( $result->{stderr}, qr/Wide character/, 'without a warning' );
 };
 
 subtest "the checked process loads none of perlc's dependencies" => sub {
