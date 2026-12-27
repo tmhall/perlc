@@ -8,7 +8,7 @@ Revision history for App-perlc
       - --lib given a file is a usage error (#674).
       - An empty option value, such as --ignore '', is a usage error (#676).
       - --lib or --description without a value is always reported (#679).
-      - --env-override-json sets non-ASCII values as UTF-8 (#677).
+      - --env-override-json sets non-ASCII keys and values as UTF-8 (#677).
       - perlc_ok no longer needs git when the lib directory is saved (#668).
       - --lib has shorter documentation (#658).
     [Internal]
