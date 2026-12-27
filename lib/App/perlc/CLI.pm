@@ -228,44 +228,19 @@ sub new_from_argv {
 
     my @argv = @$argv;
 
-    my %config_words = $class->_take_config_words( \@argv );
-
-    my %parsed;
-    my @given_custom_options;
-    my @getopt_errors;
-
-    my $is_parsed = do {
-        # String options as lists: keeps every value, so one given twice is caught below
-        my @getopt_specs = map { $_->getopt_spec( string_as_list => 1 ) } $class->meta->getopt_options;
-
-        if ( !$is_first_pass && !%config_words ) {
-            my $add_given_custom_option_sub = sub {
-                my ( $name, $value ) = @_;
-
-                # Name passed as an object that stringifies to it
-                push @given_custom_options, { name => "$name", value => $value };
-            };
-
-            push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
-        }
-
-        # Global configuration: default clears the last parse's pass_through
-        my @getopt_config = qw(default bundling no_ignore_case);
-        push @getopt_config, 'pass_through' if $is_first_pass;
-
-        # Getopt::Long reports errors only by warning
-        local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
-
-        Getopt::Long::Configure(@getopt_config);
-        Getopt::Long::GetOptionsFromArray( \@argv, \%parsed, @getopt_specs );
-    };
+    my @getopt_errors = $class->_parse_argv(
+        argv                        => \@argv,                      # Edited in place: leaves what isn't parsed
+        perlcrc                     => $perlcrc,
+        return_config_words         => \my %config_words,
+        return_parsed               => \my %parsed,
+        return_given_custom_options => \my @given_custom_options,
+    );
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};
 
     if ( !$is_first_pass ) {
-        if ( !$is_parsed ) {
-            chomp( my $getopt_error = join '', @getopt_errors );
-            App::perlc::UsageError->throw($getopt_error);
+        if (@getopt_errors) {
+            App::perlc::UsageError->throw( join "\n", @getopt_errors );
         }
 
         if ( any { $_ eq 'config' } @argv ) {
@@ -311,6 +286,63 @@ sub new_from_argv {
     my $cli = $class->new( %config_words, %builtin_options, %pass_fields );
 
     return $cli;
+}
+
+# All the parsing of @$argv, editing it in place to leave what isn't parsed.  Fills
+# in each return_ reference; returns Getopt::Long's errors, a line each, if any.
+# Validates nothing.  Without perlcrc, the first pass: leaves unknown options too
+sub _parse_argv {
+    my ( $class, %args ) = @_;
+
+    my $argv                             = delete $args{argv} or confess 'argv is required';
+    my $perlcrc                          = delete $args{perlcrc};
+    my $return_config_words_href         = delete $args{return_config_words} or confess 'return_config_words is required';
+    my $return_parsed_href               = delete $args{return_parsed}       or confess 'return_parsed is required';
+    my $return_given_custom_options_aref = delete $args{return_given_custom_options}
+        or confess 'return_given_custom_options is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $is_first_pass = !$perlcrc;
+
+    # Before the options
+    %$return_config_words_href = my %config_words = $class->_take_config_words($argv);
+
+    # String options as lists: keeps every value, so new_from_argv catches one given twice
+    my @getopt_specs = map { $_->getopt_spec( string_as_list => 1 ) } $class->meta->getopt_options;
+
+    if ( !$is_first_pass && !%config_words ) {
+        my $add_given_custom_option_sub = sub {
+            my ( $name, $value ) = @_;
+
+            # Name passed as an object that stringifies to it
+            push @$return_given_custom_options_aref, { name => "$name", value => $value };
+        };
+
+        push @getopt_specs, map { $_->getopt_spec => $add_given_custom_option_sub } $perlcrc->custom_options->sorted;
+    }
+
+    # Global configuration: default clears the last parse's pass_through
+    my @getopt_config = qw(default bundling no_ignore_case);
+    push @getopt_config, 'pass_through' if $is_first_pass;
+
+    my @getopt_errors;
+
+    my $is_parsed = do {
+        # Getopt::Long reports errors only by warning
+        local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
+
+        Getopt::Long::Configure(@getopt_config);
+        Getopt::Long::GetOptionsFromArray( $argv, $return_parsed_href, @getopt_specs );
+    };
+
+    if ($is_parsed) {
+        @getopt_errors = ();    # Any were only warnings
+    }
+
+    chomp @getopt_errors;
+
+    return @getopt_errors;
 }
 
 # True if @$argv is for perlc config, even when the options in it are invalid
