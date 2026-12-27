@@ -14,14 +14,14 @@ use Local::PerlcTest qw(has_git make_git_repo run_perlc_in);
 
 skip_all 'git is not available' if !has_git();
 
-plan 4;
+plan 5;
 
 my $FOUND_FROM_GIT_RE = qr/found from the modules in the git repository at/;
 
 # Running perlc within a git repo with no .perlcrc
 
-subtest 'the lib directory is found from the modules' => sub {
-    plan 9;
+subtest 'the lib directory is lib at the root of the git repository' => sub {
+    plan 3;
 
     my $repo = make_git_repo(
         {   'lib/Foo.pm'      => module('Foo'),
@@ -33,22 +33,39 @@ subtest 'the lib directory is found from the modules' => sub {
     my $result = run_perlc_in( $repo->child( 'lib', 'Foo' ), '--verbose' );
     is( $result->{exit}, 0, 'the compile check passes' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/Foo::Bar/, 'the lib directory is compile checked' );
+    unlike( $result->{stderr}, qr/Using the lib directory|To save it/, 'without a notice, as it is where expected' );
+};
+
+# Named lib too, but not at the root
+subtest 'the lib directory is elsewhere in the git repository' => sub {
+    plan 9;
+
+    my $repo = make_git_repo(
+        {   'perl/lib/Foo.pm'     => module('Foo'),
+            'perl/lib/Foo/Bar.pm' => module('Foo::Bar'),
+        }
+    );
+    my $cwd = $repo->child( 'perl', 'lib', 'Foo' );
+
+    my $result = run_perlc_in( $cwd, '--verbose' );
+    is( $result->{exit}, 0, 'the compile check passes' ) or diag $result->{stderr};
+    like( $result->{stdout}, qr/Foo::Bar/, 'the lib directory is compile checked' );
     like(
         $result->{stderr},
-        qr/^Using the lib directory lib, $FOUND_FROM_GIT_RE \S+\.\n/m,
+        qr{^Using the lib directory perl/lib, $FOUND_FROM_GIT_RE \S+\.\n}m,
         'says how it was found, naming the lib directory within the repository'
     );
     like( $result->{stderr}, qr/^To save it, run:\n {4}perlc config add\n/m, 'and the command to save it, on its own line' );
 
     # From where the notice was shown, as the user would
-    $result = run_perlc_in( $repo->child( 'lib', 'Foo' ), qw(config add) );
+    $result = run_perlc_in( $cwd, qw(config add) );
     is( $result->{exit}, 0, 'perlc config add exits 0' ) or diag $result->{stderr};
-    ok( $repo->child( 'lib', '.perlcrc' )->exists, 'saves the .perlcrc in the lib directory' );
-    unlike( $result->{stderr}, qr/found from the modules/, 'without the notice, as it is being saved' );
+    ok( $repo->child( 'perl', 'lib', '.perlcrc' )->exists, 'saves the .perlcrc in the lib directory' );
+    unlike( $result->{stderr}, $FOUND_FROM_GIT_RE, 'without the notice, as it is being saved' );
 
-    $result = run_perlc_in( $repo->child( 'lib', 'Foo' ) );
+    $result = run_perlc_in($cwd);
     is( $result->{exit}, 0, 'the compile check passes once saved' ) or diag $result->{stderr};
-    unlike( $result->{stderr}, qr/found from the modules/, 'found from the .perlcrc, without the notice' );
+    unlike( $result->{stderr}, $FOUND_FROM_GIT_RE, 'found from the .perlcrc, without the notice' );
 };
 
 # Relative to the repository, the root would be "."

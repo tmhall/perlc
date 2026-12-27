@@ -189,7 +189,8 @@ subtest 'the note that @INC holds a copy' => sub {
         '', 'not when @INC holds this one, and it is not warned about as an @INC lib directory either' );
 };
 
-# Found from git's modules: the note says so, and how to save it, not a separate notice
+# Found from git's modules: the note says so, not a separate notice, and how to save it,
+# unless it is lib at the git root
 subtest 'the note that @INC holds a copy, for a lib directory found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
@@ -197,22 +198,40 @@ subtest 'the note that @INC holds a copy, for a lib directory found from git' =>
         skip_all $skip_reason;
     }
 
-    plan 1;
+    my @lib_dir_cases = (
+        {   name    => 'lib at the git root: one notice, saying how it was found',
+            lib_dir => 'lib',
+            to_save => '',
+        },
+        {   name    => 'elsewhere: one notice, saying how it was found and how to save it',
+            lib_dir => 'perl/lib',
+            to_save => "To save it, run:\n    perlc config add\n",
+        },
+    );
 
-    my $repo = make_git_repo( { 'lib/Foo.pm' => "package Foo;\n1;\n" } )->realpath;
-    my $copy = make_dir( { '.perlcrc' => "namespaces:\n  - Foo\n", 'Foo.pm' => '' } )->realpath;
+    plan scalar @lib_dir_cases;
 
-    my $lib = $repo->child('lib');
+    for my $case (@lib_dir_cases) {
+        my $args    = Local::NamedArgs->new(%$case);
+        my $name    = $args->get_r('name');
+        my $lib_dir = $args->get_r('lib_dir');
+        my $to_save = $args->get_r('to_save');
 
-    is( stderr_with_inc( $repo, $copy ),
-        inc_note(
-            found_from => "the modules in the git repository at $repo",
-            lib        => $lib,
-            copies     => [$copy],
-            to_save    => "To save it, run:\n    perlc config add\n",
-        ),
-        'one notice, saying how it was found and how to save it'
-      );
+        $args->done;
+
+        my $repo = make_git_repo( { "$lib_dir/Foo.pm" => "package Foo;\n1;\n" } )->realpath;
+        my $copy = make_dir( { '.perlcrc' => "namespaces:\n  - Foo\n", 'Foo.pm' => '' } )->realpath;
+
+        is( stderr_with_inc( $repo, $copy ),
+            inc_note(
+                found_from => "the modules in the git repository at $repo",
+                lib        => $repo->child($lib_dir),
+                copies     => [$copy],
+                to_save    => $to_save,
+            ),
+            $name
+          );
+    }
 };
 
 # From a cwd in no git repo (the root dir), perlc tests the one lib dir in @INC, and says so
