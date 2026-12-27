@@ -334,7 +334,7 @@ sub format_option {
 }
 
 # perlc config's action, and its name: a saved custom option, or a new one to
-# add.  Needs only the lenient parse
+# add.  Needs only the first pass
 sub validate_config_words {
     my $self = shift;
 
@@ -355,7 +355,7 @@ sub validate_config_words {
     return;
 }
 
-# The rest of perlc config's command line, from the strict parse, and
+# The rest of perlc config's command line, from the second pass, and
 # --description, which only config add <name> takes
 sub validate_config_command {
     my $self = shift;

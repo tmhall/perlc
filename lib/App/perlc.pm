@@ -140,9 +140,7 @@ sub build_script {
 
         ( my $script = $0 ) =~ s{.*/}{};
 
-        # perlc config's own help, once the first parse has said it is config
-        my $is_config    = $self->cli_initial && defined $self->cli_initial->config_action;
-        my $help_command = $is_config ? "$script config --help" : "$script --help";
+        my $help_command = App::perlc::CLI->is_config_argv( $self->argv ) ? "$script config --help" : "$script --help";
 
         print STDERR "$usage_error\n\nRun $help_command for usage.\n";
         exit 2;
@@ -343,7 +341,7 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    # Lenient, as custom options not yet known: enough for the lib dir and --help
+    # First pass, as custom options not yet known: enough for the lib dir and --help
     my $cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
@@ -369,12 +367,12 @@ sub process_configuration {
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
-    # Before the strict parse, which would report a mistyped option's value instead
+    # Before the second pass, which would report a mistyped option's value instead
     $perlcrc->validate_config_words;
 
-    # Strict, with the custom options: any other argument a usage error
-    my $strict_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
-    $self->cli_initial($strict_cli_initial);
+    # Second pass, with the custom options: any other argument a usage error
+    my $second_pass_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
+    $self->cli_initial($second_pass_cli_initial);
 
     $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;
@@ -493,11 +491,6 @@ sub find_lib_dir {
 
 sub _validate_lib_option {
     my $lib_dir = shift;
-
-    # As from --lib "$DIR" with DIR unset
-    if ( $lib_dir eq '' ) {
-        App::perlc::UsageError->throw('The --lib is empty');
-    }
 
     my $lib_path = path($lib_dir);
 
