@@ -189,7 +189,8 @@ subtest 'the note that @INC holds a copy' => sub {
         '', 'not when @INC holds this one, and it is not warned about as an @INC lib directory either' );
 };
 
-# Found from git's modules: the note says so, not a separate notice, and how to save it
+# Found from git's modules: the note says so, not a separate notice, and how to save it,
+# unless it is lib at the git root
 subtest 'the note that @INC holds a copy, for a lib directory found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
@@ -198,9 +199,9 @@ subtest 'the note that @INC holds a copy, for a lib directory found from git' =>
     }
 
     my @lib_dir_cases = (
-        {   name    => 'lib at the git root: one notice, saying how it was found and how to save it',
+        {   name    => 'lib at the git root: one notice, saying how it was found',
             lib_dir => 'lib',
-            to_save => "To save it, run:\n    perlc config add\n",
+            to_save => '',
         },
         {   name    => 'elsewhere: one notice, saying how it was found and how to save it',
             lib_dir => 'perl/lib',

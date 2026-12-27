@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.061';
+our $VERSION = '0.062';
 
 use Carp qw(confess);
 use Config qw(%Config);
@@ -432,6 +432,9 @@ sub find_lib_dir {
         # Found from git's modules, not yet saved in .perlcrc
         my $is_unsaved = $cwd_git_root && !dir_contains_perlcrc($lib_path) && !$self->cli_initial->is_config_action('add');
 
+        # lib at the git root is where anyone expects it: no notice, nor need to save it
+        my $is_worth_saving = $is_unsaved && $lib_path ne $cwd_git_root->child('lib');
+
         # Copies in @INC sharing a namespace: may load in place of modules missing here
         my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
         my @copies
@@ -440,8 +443,8 @@ sub find_lib_dir {
             : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => \@inc_lib_dirs );
 
         # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
-        my $to_save    = $is_unsaved ? "To save it, run:\n    perlc config add\n"           : '';
+        my $found_from = $is_unsaved      ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
+        my $to_save    = $is_worth_saving ? "To save it, run:\n    perlc config add\n"           : '';
 
         if (@copies) {
             my $inc_copies = join "\n           ", @copies;
@@ -451,7 +454,7 @@ sub find_lib_dir {
                 . "    \@INC:  $inc_copies\n"
                 . "A module missing from the cwd's copy may load from the one in \@INC.\n"
                 . "$to_save\n";
-        } elsif ($is_unsaved) {
+        } elsif ($is_worth_saving) {
             # Relative, as the repository's path follows; the root itself in full
             my $lib_dir_in_repo
                 = $lib_path eq $cwd_git_root

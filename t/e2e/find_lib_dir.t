@@ -33,7 +33,7 @@ subtest 'the lib directory is lib at the root of the git repository' => sub {
     my $result = run_perlc_in( $repo->child( 'lib', 'Foo' ), '--verbose' );
     is( $result->{exit}, 0, 'the compile check passes' ) or diag $result->{stderr};
     like( $result->{stdout}, qr/Foo::Bar/, 'the lib directory is compile checked' );
-    like( $result->{stderr}, qr/^Using the lib directory lib, $FOUND_FROM_GIT_RE \S+\.\nTo save it/m, 'with a notice' );
+    unlike( $result->{stderr}, qr/Using the lib directory|To save it/, 'without a notice, as it is where expected' );
 };
 
 # Named lib too, but not at the root
