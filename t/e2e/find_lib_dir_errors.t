@@ -30,7 +30,7 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
     skip_all $skip_reason;
 }
 
-plan 9;
+plan 10;
 
 # Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
 # .perlcrc.  A distribution leaves the .perlcrc out.
@@ -109,6 +109,37 @@ subtest 'several lib directories with a .perlcrc from the cwd' => sub {
             . 'Choose one with --lib',
         'lists them, sorted, and what to do'
       );
+};
+
+subtest 'a --lib missing its value, with several lib directories' => sub {
+    my @cases = (
+        {   test_name => '--lib=',
+            args      => ['--lib='],
+        },
+        {   test_name => '--lib last',
+            args      => [ '--verbose', '--lib' ],
+        },
+    );
+
+    plan 2 * @cases;
+
+    my $dir = temp_dir('missing_value')->realpath;
+    for my $lib_name (qw(a b)) {
+        $dir->child( $lib_name, '.perlcrc' )->touchpath;
+    }
+
+    for my $case (@cases) {
+        my $test_name = delete $case->{test_name} || confess 'test_name is required';
+        my $args      = delete $case->{args}      || confess 'args is required';
+
+        confess "Unrecognized keys: @{[ keys %$case ]}" if keys %$case;
+
+        my $result = run_perlc_in( $dir, @$args );
+
+        is( $result->{exit}, 2, "$test_name: usage exit" );
+        is( message( $result->{stderr} ), 'Option lib requires an argument',
+            "$test_name: says so, not to choose one with --lib" );
+    }
 };
 
 subtest 'no lib directory with a majority of the modules in git' => sub {
