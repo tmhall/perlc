@@ -25,6 +25,11 @@ sub build_add_config {
         if ( ref $overrides->{$key} ) {
             $self->throw_usage_error("--env-override-json $key must be a string, number, or null");
         }
+
+        # Bytes, as the environment holds them
+        if ( defined $overrides->{$key} ) {
+            utf8::encode( $overrides->{$key} );
+        }
     }
 
     return $self->SUPER::build_add_config($overrides);
