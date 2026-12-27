@@ -242,10 +242,10 @@ sub new_from_argv {
 
         # pass_through leaves an option missing its value in @argv: --lib=, or --lib last
         for my $cli_field ( grep { $_->is_first_pass && !$_->is_flag } $class->meta->getopt_options ) {
-            my $option_name = $cli_field->option_name;
+            my %is_missing_value = map { ( "--$_" => 1, "--$_=" => 1 ) } $cli_field->cmd_flags;
 
-            if ( any { $_ eq "--$option_name" || $_ eq "--$option_name=" } @argv ) {
-                App::perlc::UsageError->throw("Option $option_name requires an argument");
+            if ( any { $is_missing_value{$_} } @argv ) {
+                App::perlc::UsageError->throw("Option @{[ $cli_field->option_name ]} requires an argument");
             }
         }
 
