@@ -356,11 +356,8 @@ sub new {
     my ( $class, %args ) = @_;
 
     for my $cli_field ( grep { exists $args{ $_->name } } $class->meta->getopt_options ) {
-        if ( !$cli_field->is_valid_value( $args{ $cli_field->name } ) ) {
-
-            # As from --lib "$DIR" with DIR unset.  Getopt::Long gives no other
-            # invalid value, and FROM_HASH checks a .perlcrc's
-            App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} is empty");
+        if ( my $error = $cli_field->value_error( $args{ $cli_field->name } ) ) {
+            App::perlc::UsageError->throw("The --@{[ $cli_field->option_name ]} $error");
         }
     }
 
@@ -583,8 +580,8 @@ sub FROM_HASH {
         my $cli_field = $cli_field_for_name{$name}
             or App::perlc::UsageError->throw("$path has $field $name, which cannot be saved");
 
-        if ( !$cli_field->is_valid_value( $hash->{$name} ) ) {
-            App::perlc::UsageError->throw("$path has an invalid value for $field $name");
+        if ( my $error = $cli_field->value_error( $hash->{$name} ) ) {
+            App::perlc::UsageError->throw("$path has $field $name, which $error");
         }
     }
 
