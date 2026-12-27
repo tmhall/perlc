@@ -309,12 +309,19 @@ sub getopt_spec {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
-    my $flags = join '|', $self->cmd_flags;
+    my $type_spec;
 
-    my $getopt_spec
-        = $self->is_flag                       ? "$flags!"
-        : $self->is_string && !$string_as_list ? "$flags=s"
-        :                                        "$flags=s@";
+    if ( $self->is_flag ) {
+        $type_spec = '!';
+    } elsif ( $self->is_string ) {
+        $type_spec = $string_as_list ? '=s@' : '=s';
+    } elsif ( $self->is_list ) {
+        $type_spec = '=s@';
+    } else {
+        confess "No Getopt::Long spec is known for the type of option @{[ $self->name ]}: $self->{type}";
+    }
+
+    my $getopt_spec = join( '|', $self->cmd_flags ) . $type_spec;
 
     return $getopt_spec;
 }
