@@ -224,6 +224,8 @@ sub new_from_argv {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
+    my $is_first_pass = !$perlcrc;
+
     my @argv = @$argv;
 
     my %config_words = $class->_take_config_words( \@argv );
@@ -236,7 +238,7 @@ sub new_from_argv {
         # String options as lists: keeps every value, so one given twice is caught below
         my @getopt_specs = map { $_->getopt_spec( string_as_list => 1 ) } $class->meta->getopt_options;
 
-        if ( $perlcrc && !%config_words ) {
+        if ( !$is_first_pass && !%config_words ) {
             my $add_given_custom_option_sub = sub {
                 my ( $name, $value ) = @_;
 
@@ -249,7 +251,7 @@ sub new_from_argv {
 
         # Global configuration: default clears the last parse's pass_through
         my @getopt_config = qw(default bundling no_ignore_case);
-        push @getopt_config, 'pass_through' if !$perlcrc;
+        push @getopt_config, 'pass_through' if $is_first_pass;
 
         # Getopt::Long reports errors only by warning
         local $SIG{__WARN__} = sub { push @getopt_errors, @_ };
@@ -260,7 +262,7 @@ sub new_from_argv {
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};
 
-    if ($perlcrc) {
+    if ( !$is_first_pass ) {
         if ( !$is_parsed ) {
             chomp( my $getopt_error = join '', @getopt_errors );
             App::perlc::UsageError->throw($getopt_error);
@@ -280,7 +282,7 @@ sub new_from_argv {
 
         next if !exists $parsed{$option_name};
 
-        if ( !$perlcrc && !$cli_field->is_first_pass ) {
+        if ( $is_first_pass && !$cli_field->is_first_pass ) {
             delete $parsed{$option_name};
             next;
         }
@@ -304,7 +306,7 @@ sub new_from_argv {
         map { $field_name_for_option_name{$_} => $parsed{$_} } keys %parsed;
     };
 
-    my %pass_fields = $perlcrc ? ( given_custom_options => \@given_custom_options ) : ( is_first_pass => 1 );
+    my %pass_fields = $is_first_pass ? ( is_first_pass => 1 ) : ( given_custom_options => \@given_custom_options );
 
     my $cli = $class->new( %config_words, %builtin_options, %pass_fields );
 

@@ -341,7 +341,7 @@ sub purge_old_generated_perlc_scripts {
 sub process_configuration {
     my $self = shift;
 
-    # Lenient, as custom options not yet known: enough for the lib dir and --help
+    # First pass, as custom options not yet known: enough for the lib dir and --help
     my $cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv );
     $self->cli_initial($cli_initial);
 
@@ -367,12 +367,12 @@ sub process_configuration {
         $cli_initial->print_help( perlcrc => $perlcrc );
     }
 
-    # Before the strict parse, which would report a mistyped option's value instead
+    # Before the second pass, which would report a mistyped option's value instead
     $perlcrc->validate_config_words;
 
-    # Strict, with the custom options: any other argument a usage error
-    my $strict_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
-    $self->cli_initial($strict_cli_initial);
+    # Second pass, with the custom options: any other argument a usage error
+    my $second_pass_cli_initial = App::perlc::CLI->new_from_argv( argv => $self->argv, perlcrc => $perlcrc );
+    $self->cli_initial($second_pass_cli_initial);
 
     $perlcrc->validate_config_command;
     $perlcrc->process_config_list_and_delete;

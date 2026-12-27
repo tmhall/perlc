@@ -17,7 +17,7 @@ use App::perlc::UsageError;
 use Local::NamedArgs;
 use Local::PerlcTest qw(make_lib_dir);
 
-# Lib dir's .perlcrc, for the strict parse: custom options no-soap and db=DATABASE
+# Lib dir's .perlcrc, for the second pass: custom options no-soap and db=DATABASE
 my $PERLCRC = do {
     my $perlcrc_content = <<'END_OF_PERLCRC';
 custom_options:
@@ -40,7 +40,7 @@ END_OF_PERLCRC
 subtest 'parses options and aliases' => sub {
     plan 6;
 
-    my $cli = strict_cli(
+    my $cli = second_pass_cli(
         qw(
             --ignore Foo:: -i Bar.pm
             --isolated-namespace QA::
@@ -202,11 +202,11 @@ subtest 'with the .perlcrc, every argument is parsed' => sub {
         $args->done;
 
         if ( defined $expected_error ) {
-            my $error = dies { strict_cli(@$argv) };
+            my $error = dies { second_pass_cli(@$argv) };
 
             is( App::perlc::UsageError->caught($error) && "$error", $expected_error, "$test_name: usage error" );
         } else {
-            my $cli = strict_cli(@$argv);
+            my $cli = second_pass_cli(@$argv);
 
             is( $cli->given_custom_options, $expected_custom_options, "$test_name: custom options given" );
         }
@@ -216,7 +216,7 @@ subtest 'with the .perlcrc, every argument is parsed' => sub {
 subtest 'specified_savable_options' => sub {
     plan 1;
 
-    my @names = map { $_->name } strict_cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_options;
+    my @names = map { $_->name } second_pass_cli(qw(--ignore Foo:: --verbose --script-id x))->specified_savable_options;
 
     is( \@names, [qw(ignore script_id)], 'only the given savable options, by name' );
 };
@@ -225,20 +225,20 @@ subtest merge_cli => sub {
     plan 4;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( strict_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
-    $base->merge_cli( strict_cli(qw(--ignore B:: --ignore C:: --ignore C:: --script-id second)) );
+    $base->merge_cli( second_pass_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->merge_cli( second_pass_cli(qw(--ignore B:: --ignore C:: --ignore C:: --script-id second)) );
 
     is( $base->ignore,    [qw(A:: B:: B:: C:: C::)], 'arrays append, repeats kept' );
     is( $base->script_id, 'second',                  'a later scalar replaces' );
 
     my $savable = App::perlc::CLI->new( is_savable => 1 );
-    $savable->merge_cli( strict_cli(qw(--ignore A:: --ignore B::)) );
-    $savable->merge_cli( strict_cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
+    $savable->merge_cli( second_pass_cli(qw(--ignore A:: --ignore B::)) );
+    $savable->merge_cli( second_pass_cli(qw(--ignore B:: --ignore C:: --ignore C::)) );
 
     is( $savable->ignore, [qw(A:: B:: C::)], 'savable arrays append, skipping values already present' );
 
     my $saved_with_repeat = App::perlc::CLI->FROM_HASH( { ignore => [qw(A:: B:: A::)] }, '.perlcrc', 'default_cli' );
-    $saved_with_repeat->merge_cli( strict_cli(qw(--ignore C::)) );
+    $saved_with_repeat->merge_cli( second_pass_cli(qw(--ignore C::)) );
 
     is( $saved_with_repeat->ignore, [qw(A:: B:: C::)], 'a repeat already saved, as by hand, is dropped' );
 };
@@ -247,8 +247,8 @@ subtest remove_cli => sub {
     plan 2;
 
     my $base = App::perlc::CLI->new;
-    $base->merge_cli( strict_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
-    $base->remove_cli( strict_cli(qw(--ignore A:: --script-id first)) );
+    $base->merge_cli( second_pass_cli(qw(--ignore A:: --ignore B:: --script-id first)) );
+    $base->remove_cli( second_pass_cli(qw(--ignore A:: --script-id first)) );
 
     is( $base->ignore, ['B::'], 'only the given array value is removed' );
     ok( !defined $base->script_id, 'the scalar is cleared' );
@@ -257,7 +257,7 @@ subtest remove_cli => sub {
 subtest 'TO_HASH and FROM_HASH round trip' => sub {
     plan 3;
 
-    my $hash = strict_cli( qw(--ignore A:: --env-override-json), '{"K":"v"}' )->TO_HASH;
+    my $hash = second_pass_cli( qw(--ignore A:: --env-override-json), '{"K":"v"}' )->TO_HASH;
 
     is( $hash,
         {   ignore            => ['A::'],
@@ -275,7 +275,7 @@ subtest 'TO_HASH and FROM_HASH round trip' => sub {
 subtest format_savable => sub {
     plan 1;
 
-    my $cli = strict_cli( qw(--ignore A:: --ignore B:: --env-override-json), '{"K":"v"}' );
+    my $cli = second_pass_cli( qw(--ignore A:: --ignore B:: --env-override-json), '{"K":"v"}' );
 
     is( $cli->format_savable, <<'END_OF_FORMAT', 'one option per line, shell quoted' );
 --env-override-json '{"K":"v"}'
@@ -398,7 +398,7 @@ sub first_pass_cli {
 }
 
 # App::perlc::CLI parsed from @argv with $PERLCRC's custom options
-sub strict_cli {
+sub second_pass_cli {
     my @argv = @_;
 
     return App::perlc::CLI->new_from_argv( argv => \@argv, perlcrc => $PERLCRC );
