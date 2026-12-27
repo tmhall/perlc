@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.061  Not Released
+0.061  2026-12-27
     [Fixed]
       - --isolated-namespace-require catches improper use inside an eval (#657).
       - perlc finds a saved lib directory at any depth from the git root (#658).
