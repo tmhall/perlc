@@ -70,6 +70,9 @@ subtest 'the first pass, without the .perlcrc, passes over what it does not use'
         {   test_name => 'an empty value',
             argv      => [ '--ignore', '', '--lib', 'a/lib' ],
         },
+        {   test_name => 'an option missing its value',
+            argv      => [qw(--ignore= --lib a/lib --script-id)],
+        },
     );
 
     plan scalar @cases;
@@ -98,6 +101,22 @@ subtest 'the first pass validates what it uses' => sub {
         {   test_name      => 'an empty --description',
             argv           => [ qw(config add soap --description), '' ],
             expected_error => 'The --description is empty',
+        },
+        {   test_name      => '--lib= without a value, even beside --help',
+            argv           => [qw(--lib= --help)],
+            expected_error => 'Option lib requires an argument',
+        },
+        {   test_name      => '--lib last, without a value',
+            argv           => [qw(--help --lib)],
+            expected_error => 'Option lib requires an argument',
+        },
+        {   test_name      => '--description= without a value',
+            argv           => [qw(config add soap --description= --ignore A::)],
+            expected_error => 'Option description requires an argument',
+        },
+        {   test_name      => '--description last, without a value',
+            argv           => [qw(config add soap --ignore A:: --description)],
+            expected_error => 'Option description requires an argument',
         },
     );
 

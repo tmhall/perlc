@@ -137,13 +137,8 @@ subtest 'a --lib missing its value, with several lib directories' => sub {
         my $result = run_perlc_in( $dir, @$args );
 
         is( $result->{exit}, 2, "$test_name: usage exit" );
-        is( message( $result->{stderr} ),
-            "Found several lib directories with a .perlcrc from the cwd:\n"
-                . "    $dir/a\n"
-                . "    $dir/b\n"
-                . 'Choose one with --lib',
-            "$test_name: says to choose one, as if --lib were not given"
-          );
+        is( message( $result->{stderr} ), 'Option lib requires an argument',
+            "$test_name: says so, not to choose one with --lib" );
     }
 };
 

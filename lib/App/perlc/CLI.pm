@@ -238,7 +238,18 @@ sub new_from_argv {
 
     pod2usage( -verbose => 2, -exitval => 0 ) if $parsed{man};
 
-    if ( !$is_first_pass ) {
+    if ($is_first_pass) {
+
+        # pass_through leaves an option missing its value in @argv: --lib=, or --lib last
+        for my $cli_field ( grep { $_->is_first_pass && !$_->is_flag } $class->meta->getopt_options ) {
+            my $option_name = $cli_field->option_name;
+
+            if ( any { $_ eq "--$option_name" || $_ eq "--$option_name=" } @argv ) {
+                App::perlc::UsageError->throw("Option $option_name requires an argument");
+            }
+        }
+
+    } else {
         if (@getopt_errors) {
             App::perlc::UsageError->throw( join "\n", @getopt_errors );
         }
