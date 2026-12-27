@@ -2,8 +2,7 @@ Revision history for App-perlc
 
 0.062  Not Released
     [Changed]
-      - perlc no longer announces the lib directory when it is lib at the git
-        root (#690).
+      - A lib directory at the git root is no longer announced (#690).
 
 0.061  2026-12-27
     [Fixed]
