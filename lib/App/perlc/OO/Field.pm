@@ -331,7 +331,7 @@ sub value_error {
         return 'must be a string' if !defined $value || ref $value;
         return 'is empty'         if $value eq '';
 
-    } else {
+    } elsif ( $self->is_list ) {
         return 'must be a list of strings' if ref $value ne 'ARRAY';
 
         my @not_strings = grep { !defined || ref } @$value;
@@ -339,6 +339,9 @@ sub value_error {
 
         my @empty_strings = grep { $_ eq '' } @$value;
         return 'has an empty value' if @empty_strings;
+
+    } else {
+        confess "No values are known for the type of option @{[ $self->name ]}: $self->{type}";
     }
 
     return;
