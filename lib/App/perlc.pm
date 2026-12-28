@@ -414,8 +414,10 @@ sub find_lib_dir {
 
         # All have a .perlcrc, or none
         if ( dir_contains_perlcrc( $cwd_lib_dirs[0] ) ) {
-            $error_finding_lib_dir
-                = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib';
+            $error_finding_lib_dir                                                   #
+                = "Found several lib directories with a .perlcrc from the cwd:\n"    #
+                . $cwd_lib_dir_list                                                  #
+                . 'Choose one with --lib';
         } elsif ($cwd_git_root) {
             $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
@@ -453,7 +455,9 @@ sub find_lib_dir {
         return 1;
     }
 
-    $error_finding_lib_dir ||= "Found no lib directory from the cwd or in \@INC.\nChoose one with --lib";
+    $error_finding_lib_dir                                          #
+        ||= "Found no lib directory from the cwd or in \@INC.\n"    #
+        . 'Choose one with --lib';
 
     App::perlc::UsageError->throw($error_finding_lib_dir);
 }
