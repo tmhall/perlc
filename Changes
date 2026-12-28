@@ -6,6 +6,7 @@ Revision history for App-perlc
     [Internal]
       - Fail loudly if find_lib_dir finds lib directories in an unknown way (#694).
       - Split find_lib_dir where a branch finds the lib directory (#694).
+      - Lay out find_lib_dir's error messages alike (#696).
 
 0.061  2026-12-27
     [Fixed]
