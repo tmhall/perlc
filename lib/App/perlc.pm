@@ -416,11 +416,13 @@ sub find_lib_dir {
         if ( dir_contains_perlcrc( $cwd_lib_dirs[0] ) ) {
             $error_finding_lib_dir
                 = "Found several lib directories with a .perlcrc from the cwd:\n" . $cwd_lib_dir_list . 'Choose one with --lib';
-        } else {
+        } elsif ($cwd_git_root) {
             $error_finding_lib_dir
                 = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
                 . $cwd_lib_dir_list
                 . 'Choose one with --lib, and save it with perlc config add';
+        } else {
+            confess "Found several lib directories, none with a .perlcrc, outside a git repository: @cwd_lib_dirs";
         }
 
     } elsif ( @cwd_lib_dirs == 1 ) {

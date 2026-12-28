@@ -4,6 +4,7 @@ Revision history for App-perlc
     [Changed]
       - A lib directory at the git root is no longer announced (#690).
     [Internal]
+      - Fail loudly if find_lib_dir finds lib directories in an unknown way (#694).
       - Split find_lib_dir where a branch finds the lib directory (#694).
 
 0.061  2026-12-27
