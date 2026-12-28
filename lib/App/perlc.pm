@@ -399,10 +399,7 @@ sub find_lib_dir {
     my $self = shift;
 
     if ( defined( my $lib_dir = $self->cli_initial->lib_dir ) ) {
-        _validate_lib_option($lib_dir);
-
-        $self->lib_path( path($lib_dir) );
-
+        $self->_find_lib_dir_for_cli_lib($lib_dir);
         return 1;
     }
 
@@ -427,44 +424,11 @@ sub find_lib_dir {
         }
 
     } elsif ( @cwd_lib_dirs == 1 ) {
-        my $lib_path = $cwd_lib_dirs[0];
-
-        # Found from git's modules, not yet saved in .perlcrc
-        my $is_unsaved = $cwd_git_root && !dir_contains_perlcrc($lib_path) && !$self->cli_initial->is_config_action('add');
-
-        # lib at the git root is where anyone expects it: no notice, nor need to save it
-        my $is_worth_saving = $is_unsaved && $lib_path ne $cwd_git_root->child('lib');
-
-        # Copies in @INC sharing a namespace: may load in place of modules missing here
-        my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
-        my @copies
-            = $is_in_inc
-            ? ()
-            : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => \@inc_lib_dirs );
-
-        # One notice for both; paths lined up so where clones differ stands out
-        my $found_from = $is_unsaved      ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
-        my $to_save    = $is_worth_saving ? "To save it, run:\n    perlc config add\n"           : '';
-
-        if (@copies) {
-            my $inc_copies = join "\n           ", @copies;
-
-            warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
-                . "    cwd:   $lib_path\n"
-                . "    \@INC:  $inc_copies\n"
-                . "A module missing from the cwd's copy may load from the one in \@INC.\n"
-                . "$to_save\n";
-        } elsif ($is_worth_saving) {
-            # Relative, as the repository's path follows; the root itself in full
-            my $lib_dir_in_repo
-                = $lib_path eq $cwd_git_root
-                ? $lib_path
-                : $lib_path->relative($cwd_git_root);
-
-            warn "Using the lib directory $lib_dir_in_repo, found from $found_from.\n$to_save\n";
-        }
-
-        $self->lib_path($lib_path);
+        $self->_find_lib_dir_for_single_cwd_lib_dir(
+            cwd_lib_dir  => $cwd_lib_dirs[0],
+            cwd_git_root => $cwd_git_root,
+            inc_lib_dirs => \@inc_lib_dirs,
+        );
         return 1;
 
     } elsif ($cwd_git_root) {
@@ -492,8 +456,8 @@ sub find_lib_dir {
     App::perlc::UsageError->throw($error_finding_lib_dir);
 }
 
-sub _validate_lib_option {
-    my $lib_dir = shift;
+sub _find_lib_dir_for_cli_lib {
+    my ( $self, $lib_dir ) = @_;
 
     my $lib_path = path($lib_dir);
 
@@ -505,7 +469,59 @@ sub _validate_lib_option {
         App::perlc::UsageError->throw("The --lib $lib_path is not a directory");
     }
 
-    return;
+    $self->lib_path($lib_path);
+
+    return 1;
+}
+
+# cwd_git_root is undef unless lib dir found from git's modules
+sub _find_lib_dir_for_single_cwd_lib_dir {
+    my ( $self, %args ) = @_;
+
+    my $lib_path     = delete $args{cwd_lib_dir} or confess 'cwd_lib_dir is required';
+    my $cwd_git_root = delete $args{cwd_git_root};
+    my $inc_lib_dirs = delete $args{inc_lib_dirs} or confess 'inc_lib_dirs is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    # Found from git's modules, not yet saved in .perlcrc
+    my $is_unsaved = $cwd_git_root && !dir_contains_perlcrc($lib_path) && !$self->cli_initial->is_config_action('add');
+
+    # lib at the git root is where anyone expects it: no notice, nor need to save it
+    my $is_worth_saving = $is_unsaved && $lib_path ne $cwd_git_root->child('lib');
+
+    # Copies in @INC sharing a namespace: may load in place of modules missing here
+    my $is_in_inc = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
+    my @copies
+        = $is_in_inc
+        ? ()
+        : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => $inc_lib_dirs );
+
+    # One notice for both; paths lined up so where clones differ stands out
+    my $found_from = $is_unsaved      ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
+    my $to_save    = $is_worth_saving ? "To save it, run:\n    perlc config add\n"           : '';
+
+    if (@copies) {
+        my $inc_copies = join "\n           ", @copies;
+
+        warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
+            . "    cwd:   $lib_path\n"
+            . "    \@INC:  $inc_copies\n"
+            . "A module missing from the cwd's copy may load from the one in \@INC.\n"
+            . "$to_save\n";
+    } elsif ($is_worth_saving) {
+        # Relative, as the repository's path follows; the root itself in full
+        my $lib_dir_in_repo
+            = $lib_path eq $cwd_git_root
+            ? $lib_path
+            : $lib_path->relative($cwd_git_root);
+
+        warn "Using the lib directory $lib_dir_in_repo, found from $found_from.\n$to_save\n";
+    }
+
+    $self->lib_path($lib_path);
+
+    return 1;
 }
 
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else at
