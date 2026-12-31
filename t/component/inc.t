@@ -12,14 +12,16 @@ use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::LibPathFinder qw(
+    find_lib_dir
+    get_inc_lib_dirs
+);
 use App::perlc::Path;
-use App::perlc::Perlcrc;
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(
     has_git
     make_git_repo
-    new_perlc
     run_perlc_in
     skip_reason_for_perlcrc_in_inc
     temp_dir
@@ -107,7 +109,7 @@ my @cases = (
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
-    new_perlc(undef)->get_inc_lib_dirs;
+    get_inc_lib_dirs();
 }
 
 subtest 'lib directories found from @INC' => sub {
@@ -135,12 +137,10 @@ subtest 'lib directories found from @INC' => sub {
                 = map {"$_"}
                 ( $missing ? $dirs[0]->child('no-such-dir') : (), @dirs, $twice ? $dirs[0]->child( 'App', '..' ) : (), );
 
-            my $perlc = new_perlc(undef);
-
             my @lib_dirs;
             my $warnings = warnings {
                 local @INC = @inc;
-                @lib_dirs = $perlc->get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
+                @lib_dirs = get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
             };
 
             is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
@@ -240,15 +240,13 @@ subtest 'the notice for a lib directory found from @INC' => sub {
 
     my $lib_dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
-    my $perlc = new_perlc(undef);
-    $perlc->cli_initial( App::perlc::CLI->new_from_argv( argv => [] ) );
-
     my $cwd = App::perlc::Path->cwd;
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
 
+    my $found_lib_dir;
     my $warnings = warnings {
         local @INC = ("$lib_dir");
-        $perlc->find_lib_dir;
+        $found_lib_dir = find_lib_dir();
     };
 
     chdir $cwd or die "chdir $cwd: $!";
@@ -257,7 +255,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
         ["Using the lib directory $lib_dir from \@INC, as none was found from the cwd.\n\n"],
         'names the lib directory and why'
       );
-    is( $perlc->lib_path->stringify, "$lib_dir", 'and tests it' );
+    is( "$found_lib_dir", "$lib_dir", 'and returns it' );
 };
 
 # Not a usage error, as a badly formed one is: dies, rather than being ignored
@@ -272,7 +270,7 @@ subtest 'an unreadable .perlcrc in @INC' => sub {
 
     my $error = dies {
         local @INC = ("$dir");
-        new_perlc(undef)->get_inc_lib_dirs;
+        get_inc_lib_dirs();
     };
 
     is( $error, "Could not read $perlcrc: Permission denied\n", 'dies with the error reading it' );
