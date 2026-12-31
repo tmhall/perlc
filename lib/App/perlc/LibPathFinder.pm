@@ -188,6 +188,19 @@ sub does_search_stop_at {
     return $is_below_other_owner;
 }
 
+# $dir, then each dir above it, up to where the search stops
+sub get_dirs_to_search {
+    my $dir = shift;
+
+    my @dirs_to_search = $dir;
+
+    while ( !does_search_stop_at( $dirs_to_search[-1] ) ) {
+        push @dirs_to_search, $dirs_to_search[-1]->parent;
+    }
+
+    return @dirs_to_search;
+}
+
 # Walk up from $dir (default cwd): lib dirs are subdirs with .perlcrc, sorted; else
 # where the search stops, that dir if it has a .perlcrc; else at a git root, lib dirs from
 # its modules: those with a .perlcrc, at any depth, else the one holding most, else all.
@@ -205,40 +218,40 @@ sub search_cwd {
     # Can't tell whose the cwd is, as below a dir this user can't enter
     return if $owner == -1;
 
+    my @dirs_to_search = get_dirs_to_search($dir);
+
     my $cwd_git_root;
     my @found_lib_dirs;    # Whoever owns them
 
-    while (1) {
+    for my $dir_to_search (@dirs_to_search) {
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
-        my @children = eval { $dir->children };
+        my @children = eval { $dir_to_search->children };
 
         if ( @found_lib_dirs = sort grep { dir_contains_perlcrc($_) } @children ) {
             last;
         }
+    }
 
-        if ( does_search_stop_at($dir) ) {
-            # Its parent isn't searched, so it may itself be the lib dir
-            if ( dir_contains_perlcrc($dir) ) {
-                @found_lib_dirs = $dir;
+    if ( !@found_lib_dirs ) {
+        my $last_dir = $dirs_to_search[-1];
 
-            } elsif ( App::perlc::Git->is_root($dir) ) {
-                $cwd_git_root = $dir;
+        # Its parent isn't searched, so it may itself be the lib dir
+        if ( dir_contains_perlcrc($last_dir) ) {
+            @found_lib_dirs = $last_dir;
 
-                my $git            = App::perlc::Git->new( root => $dir );
-                my @lib_dirs       = $git->lib_dirs_of_tracked_modules;
-                my @saved_lib_dirs = grep { dir_contains_perlcrc($_) } @lib_dirs;
-                my $main_lib_dir   = $git->lib_dir_of_most_tracked_modules;
+        } elsif ( App::perlc::Git->is_root($last_dir) ) {
+            $cwd_git_root = $last_dir;
 
-                @found_lib_dirs
-                    = @saved_lib_dirs ? @saved_lib_dirs
-                    : $main_lib_dir   ? $main_lib_dir
-                    :                   @lib_dirs;
-            }
+            my $git            = App::perlc::Git->new( root => $last_dir );
+            my @lib_dirs       = $git->lib_dirs_of_tracked_modules;
+            my @saved_lib_dirs = grep { dir_contains_perlcrc($_) } @lib_dirs;
+            my $main_lib_dir   = $git->lib_dir_of_most_tracked_modules;
 
-            last;
+            @found_lib_dirs
+                = @saved_lib_dirs ? @saved_lib_dirs
+                : $main_lib_dir   ? $main_lib_dir
+                :                   @lib_dirs;
         }
-
-        $dir = $dir->parent;
     }
 
     my @cwd_lib_dirs = grep { App::perlc::Perlcrc->new( lib_dir => $_ )->owner == $owner } @found_lib_dirs;
