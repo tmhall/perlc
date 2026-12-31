@@ -5,6 +5,7 @@ Revision history for App-perlc
       - A lib directory at the git root is no longer announced (#690).
     [Internal]
       - Move finding the lib directory to App::perlc::LibPathFinder (#705).
+      - Rename App::perlc::Perlcrc's dir to lib_dir (#706).
       - Fail loudly if find_lib_dir finds lib directories in an unknown way (#694).
       - Split find_lib_dir where a branch finds the lib directory (#694).
       - Lay out find_lib_dir's error messages alike (#696).

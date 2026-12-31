@@ -74,11 +74,11 @@ END
 sub dir_contains_perlcrc {
     my $dir = shift;
 
-    return App::perlc::Perlcrc->new( dir => $dir )->path->exists;
+    return App::perlc::Perlcrc->new( lib_dir => $dir )->path->exists;
 }
 
-# Dir holding the .perlcrc; not saved
-has dir => ( required => 1 );
+# Lib dir the .perlcrc configures, and is in; not saved
+has lib_dir => ( required => 1 );
 
 # Saved fields, set together on load.  Objects built lazily: a Perlcrc made
 # only for its path, as when searching for lib dirs, never builds them, and load
@@ -106,7 +106,7 @@ has namespaces => (
 sub path {
     my $self = shift;
 
-    return $self->dir->child($BASENAME);
+    return $self->lib_dir->child($BASENAME);
 }
 
 # Uid that owns both the lib dir and its .perlcrc, if it has one; -1, no user's, if
@@ -114,8 +114,8 @@ sub path {
 sub owner {
     my $self = shift;
 
-    my $dir_owner = $self->dir->owner;
-    my $owner     = !$self->path->exists || $self->path->owner == $dir_owner ? $dir_owner : -1;
+    my $lib_dir_owner = $self->lib_dir->owner;
+    my $owner         = !$self->path->exists || $self->path->owner == $lib_dir_owner ? $lib_dir_owner : -1;
 
     return $owner;
 }
@@ -127,7 +127,7 @@ sub cli_initial {
     return App::perlc->instance->cli_initial;
 }
 
-# How saved namespaces differ from those observed in dir, or nothing.  None
+# How saved namespaces differ from those observed in lib_dir, or nothing.  None
 # without .perlcrc: nothing saved to be out of date.  Observed as finely as
 # saved, so App::perlc saved is there beside App::Ack.
 sub namespace_difference {
@@ -136,7 +136,7 @@ sub namespace_difference {
     return if !$self->path->exists;
 
     my @saved    = @{ $self->namespaces };
-    my @observed = App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces( as_finely_as => \@saved );
+    my @observed = App::perlc::LibEntry->new( lib_dir => $self->lib_dir )->namespaces( as_finely_as => \@saved );
 
     my %is_saved    = map { $_ => 1 } @saved;
     my %is_observed = map { $_ => 1 } @observed;
@@ -202,7 +202,7 @@ sub TO_HASH {
 }
 
 # Fields saved in the .perlcrc at path, validated; left empty if none.  Returns
-# self, for new( dir => $dir )->load.  Badly formed: dies naming file
+# self, for new( lib_dir => $lib_dir )->load.  Badly formed: dies naming file
 sub load {
     my $self = shift;
 
@@ -213,8 +213,8 @@ sub load {
         App::perlc::UsageError->throw("$path must be a yaml hash");
     }
 
-    # Every field but dir is saved
-    my %is_field = map { $_->name => 1 } grep { $_->name ne 'dir' } $self->meta->fields;
+    # Every field but lib_dir is saved
+    my %is_field = map { $_->name => 1 } grep { $_->name ne 'lib_dir' } $self->meta->fields;
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
         App::perlc::UsageError->throw("$path has unknown fields: @unknown");
@@ -498,7 +498,7 @@ sub process_config_add {
 
     # Saved even without options: bare config add creates the .perlcrc,
     # marking dir for perlc to find
-    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->dir )->namespaces ] );
+    $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->lib_dir )->namespaces ] );
 
     if ( defined( my $name = $cli->custom_option_name ) ) {
         # Custom option: created, or given only a new description
