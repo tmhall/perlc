@@ -4,10 +4,10 @@ use strict;
 use warnings;
 
 BEGIN {
-    our @EXPORT_OK = qw(
-        find_lib_dir
-        get_inc_lib_dirs
-        search_cwd
+    our @EXPORT_OK = (    ## no critic (ProhibitQuotedWordLists) qw can't hold comments
+        'find_lib_dir',
+        'get_inc_lib_dirs',    # exported for tests
+        'search_cwd',          # exported for tests
     );
 }
 
