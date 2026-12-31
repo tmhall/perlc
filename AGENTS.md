@@ -6,6 +6,9 @@ lib directory, writes a script that uses every module in it, and runs
 repository is `tmhall/perlc`. The command is `bin/perlc`, and its POD is the
 user documentation; plugin authors read `App::perlc::Plugin`.
 
+Before proposing a design, read `docs/use-cases.md`: who perlc is for, and which
+needs are real and which are guesses.
+
 ## Tests and lint
 
 ```
