@@ -240,7 +240,9 @@ L<Test::Compile> and L<Test::Strict> run C<perl -c> on each file in its own proc
 
 =head1 SUPPORT
 
-Report bugs at L<https://github.com/tmhall/perlc/issues>.  Report security vulnerabilities as L<https://github.com/tmhall/perlc/security/policy> says.
+Report bugs at L<https://github.com/tmhall/perlc/issues>. Report
+security vulnerabilities as
+L<https://github.com/tmhall/perlc/security/policy> says.
 
 =head1 SOURCE
 
