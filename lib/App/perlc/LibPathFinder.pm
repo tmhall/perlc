@@ -254,7 +254,7 @@ sub search_cwd {
         }
     }
 
-    my @cwd_lib_dirs = grep { App::perlc::Perlcrc->new( lib_dir => $_ )->owner == $owner } @found_lib_dirs;
+    my @cwd_lib_dirs = grep { App::perlc::Perlcrc->new( lib_path => $_ )->owner == $owner } @found_lib_dirs;
 
     if ( @found_lib_dirs && !@cwd_lib_dirs ) {
         my $found_lib_dir_list = join '', map {"    $_\n"} @found_lib_dirs;
@@ -286,7 +286,7 @@ sub get_inc_lib_dirs {
         next if !$inc_path->is_dir;                  # @INC may list missing dirs
         next if $is_seen{ $inc_path->realpath }++;
 
-        my $perlcrc = App::perlc::Perlcrc->new( lib_dir => $inc_path );
+        my $perlcrc = App::perlc::Perlcrc->new( lib_path => $inc_path );
 
         next if !$perlcrc->path->exists;
 

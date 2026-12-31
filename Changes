@@ -8,6 +8,7 @@ Revision history for App-perlc
       - Rename App::perlc::Perlcrc's dir to lib_dir (#706).
       - Split the test of where the search stops out of search_cwd (#706).
       - Split the list of directories to search out of search_cwd (#709).
+      - Rename App::perlc::Perlcrc's lib_dir to lib_path (#709).
       - Fail loudly if find_lib_dir finds lib directories in an unknown way (#694).
       - Split find_lib_dir where a branch finds the lib directory (#694).
       - Lay out find_lib_dir's error messages alike (#696).

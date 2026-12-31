@@ -51,7 +51,7 @@ has perlcrc => (
 
         # As given, as messages name its file.  Badly formed: throws a
         # usage error
-        my $perlcrc = App::perlc::Perlcrc->new( lib_dir => $self->given_lib_path )->load;
+        my $perlcrc = App::perlc::Perlcrc->new( lib_path => $self->given_lib_path )->load;
 
         return $perlcrc;
     },
