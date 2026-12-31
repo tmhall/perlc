@@ -24,8 +24,8 @@ subtest 'two loaded side by side' => sub {
     my $one = make_dir("default_cli:\n  ignore:\n    - 'One::'\n");
     my $two = make_dir("default_cli:\n  ignore:\n    - 'Two::'\n");
 
-    my $perlcrc_one = App::perlc::Perlcrc->new( dir => $one )->load;
-    my $perlcrc_two = App::perlc::Perlcrc->new( dir => $two )->load;
+    my $perlcrc_one = App::perlc::Perlcrc->new( lib_dir => $one )->load;
+    my $perlcrc_two = App::perlc::Perlcrc->new( lib_dir => $two )->load;
 
     is( $perlcrc_one->default_cli->TO_HASH, { ignore => ['One::'] },            'the first has its own defaults' );
     is( $perlcrc_two->default_cli->TO_HASH, { ignore => ['Two::'] },            'and the second its own' );
@@ -38,7 +38,7 @@ subtest 'created for a directory, then loaded' => sub {
 
     my $dir = make_dir("default_cli:\n  ignore:\n    - 'Saved::'\n");
 
-    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
+    my $perlcrc = App::perlc::Perlcrc->new( lib_dir => $dir );
 
     is( $perlcrc->path->stringify, $dir->child('.perlcrc')->stringify, "is at its directory's path before loading" );
     is( $perlcrc->TO_HASH,         {},                                 'and holds nothing saved until loaded' );
@@ -53,7 +53,7 @@ subtest 'a directory without a .perlcrc' => sub {
 
     my $dir = temp_dir('none');
 
-    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir )->load;
+    my $perlcrc = App::perlc::Perlcrc->new( lib_dir => $dir )->load;
 
     is( $perlcrc->TO_HASH, {}, 'loads with nothing saved' );
     ok( !$perlcrc->path->exists, 'and loading creates no file' );
@@ -65,10 +65,10 @@ subtest 'save' => sub {
     my $empty = temp_dir('empty');
     my $other = make_dir("default_cli:\n  ignore:\n    - 'Other::'\n");
 
-    App::perlc::Perlcrc->new( dir => $empty )->load->save;
+    App::perlc::Perlcrc->new( lib_dir => $empty )->load->save;
 
     is( $empty->child('.perlcrc')->slurp_utf8, App::perlc::Perlcrc->HEADER, 'writes to the directory it was loaded from' );
-    my $other_perlcrc = App::perlc::Perlcrc->new( dir => $other )->load;
+    my $other_perlcrc = App::perlc::Perlcrc->new( lib_dir => $other )->load;
 
     is( $other_perlcrc->default_cli->TO_HASH, { ignore => ['Other::'] }, 'and not to another' );
 };
@@ -170,7 +170,7 @@ subtest 'a badly formed .perlcrc dies with the message, rather than exiting' => 
 
         my $dir = make_dir($content);
 
-        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected", $name );
+        is( dies { App::perlc::Perlcrc->new( lib_dir => $dir )->load }, "@{[ $dir->child('.perlcrc') ]} $expected", $name );
     }
 };
 
@@ -221,7 +221,7 @@ subtest 'the values an option can have in a .perlcrc' => sub {
 
         $args->done;
 
-        my $perlcrc = App::perlc::Perlcrc->new( dir => make_dir("default_cli:\n  $option\n") )->load;
+        my $perlcrc = App::perlc::Perlcrc->new( lib_dir => make_dir("default_cli:\n  $option\n") )->load;
 
         is( $perlcrc->default_cli->TO_HASH, $expected, $name );
     }
@@ -304,7 +304,7 @@ subtest 'an option with a value it cannot have in a .perlcrc' => sub {
         my $dir = make_dir("default_cli:\n  $option\n");
         my ($option_name) = split /:/, $option;
 
-        is( dies { App::perlc::Perlcrc->new( dir => $dir )->load },
+        is( dies { App::perlc::Perlcrc->new( lib_dir => $dir )->load },
             "@{[ $dir->child('.perlcrc') ]} has default_cli $option_name, which $expected_error", $name );
     }
 };
@@ -315,7 +315,7 @@ subtest 'a badly formed .perlcrc throws App::perlc::UsageError' => sub {
 
     my $dir = make_dir("- 1\n");
 
-    my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
+    my $error = dies { App::perlc::Perlcrc->new( lib_dir => $dir )->load };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
     is( $error->message, "@{[ $dir->child('.perlcrc') ]} must be a yaml hash", 'with the message' );
@@ -331,7 +331,7 @@ subtest 'an unreadable .perlcrc dies with the error reading it' => sub {
 
     plan 2;
 
-    my $error = dies { App::perlc::Perlcrc->new( dir => $dir )->load };
+    my $error = dies { App::perlc::Perlcrc->new( lib_dir => $dir )->load };
 
     is( $error, "Could not read $perlcrc: Permission denied\n", 'the error' );
     ok( !App::perlc::UsageError->caught($error), 'which is not a usage error' );
