@@ -12,6 +12,9 @@ use File::Spec ();
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
+use App::perlc::LibPathFinder qw(
+    search_cwd
+);
 use App::perlc::Path qw(path);
 use App::perlc::UsageError;
 
@@ -19,7 +22,6 @@ use Local::NamedArgs;
 use Local::PerlcTest qw(
     has_git
     make_git_repo
-    new_perlc
     skip_reason_for_making_symlinks
     temp_dir
 );
@@ -286,7 +288,7 @@ sub link_to_root_dir {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = new_perlc(undef)->search_cwd($dir);
+    my ( $git_root, @lib_dirs ) = search_cwd($dir);
 
     my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
 
@@ -297,7 +299,7 @@ sub search {
 sub search_error {
     my $dir = shift;
 
-    my $error       = dies { new_perlc(undef)->search_cwd($dir) };
+    my $error       = dies { search_cwd($dir) };
     my $usage_error = App::perlc::UsageError->caught($error) or die $error || "No error from $dir";
     my $message     = $usage_error->message;
 

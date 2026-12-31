@@ -8,11 +8,14 @@ use Test2::V0;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use App::perlc::CLI;
+use App::perlc::LibPathFinder qw(
+    find_lib_dir
+    search_cwd
+);
 use App::perlc::Path qw(path);
 
 use Local::NamedArgs;
-use Local::PerlcTest qw(has_git make_git_repo new_perlc temp_dir);
+use Local::PerlcTest qw(has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
@@ -274,10 +277,7 @@ subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
 
     my $missing = temp_dir('missing')->child('lib');
 
-    my $perlc = new_perlc(undef);
-    $perlc->cli_initial( App::perlc::CLI->new_from_argv( argv => [ '--lib', "$missing" ] ) );
-
-    my $error = dies { $perlc->find_lib_dir };
+    my $error = dies { find_lib_dir( lib_dir => "$missing" ) };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
     is( $error->message, "The --lib $missing does not exist", 'with the message' );
@@ -295,7 +295,7 @@ sub module {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = new_perlc(undef)->search_cwd($dir);
+    my ( $git_root, @lib_dirs ) = search_cwd($dir);
 
     my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
 
