@@ -166,11 +166,12 @@ sub _find_lib_dir_for_single_cwd_lib_dir {
 }
 
 # True if the search up from the cwd goes no higher than $dir: at a git root, the home
-# dir, or below another user's dir.  $dir has the cwd's owner, as every dir searched does.
+# dir, the filesystem root, or below another user's dir.  $dir has the cwd's owner, as
+# every dir searched does.
 sub does_search_stop_at {
     my $dir = shift;
 
-    if ( App::perlc::Git->is_root($dir) ) {
+    if ( App::perlc::Git->is_root($dir) || $dir->is_rootdir ) {
         return 1;
     }
 
@@ -234,10 +235,6 @@ sub search_cwd {
                     :                   @lib_dirs;
             }
 
-            last;
-        }
-
-        if ( $dir->is_rootdir ) {
             last;
         }
 
