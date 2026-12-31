@@ -13,7 +13,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
-    find_lib_dir
+    find_perlcrc
     get_inc_lib_dirs
 );
 use App::perlc::Path;
@@ -243,10 +243,10 @@ subtest 'the notice for a lib directory found from @INC' => sub {
     my $cwd = App::perlc::Path->cwd;
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
 
-    my $found_lib_dir;
+    my $found_perlcrc;
     my $warnings = warnings {
         local @INC = ("$lib_dir");
-        $found_lib_dir = find_lib_dir();
+        $found_perlcrc = find_perlcrc();
     };
 
     chdir $cwd or die "chdir $cwd: $!";
@@ -255,7 +255,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
         ["Using the lib directory $lib_dir from \@INC, as none was found from the cwd.\n\n"],
         'names the lib directory and why'
       );
-    is( "$found_lib_dir", "$lib_dir", 'and returns it' );
+    is( $found_perlcrc->lib_path->stringify, "$lib_dir", 'and returns its .perlcrc' );
 };
 
 # Not a usage error, as a badly formed one is: dies, rather than being ignored

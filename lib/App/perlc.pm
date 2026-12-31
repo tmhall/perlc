@@ -19,11 +19,10 @@ use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
-    find_lib_dir
+    find_perlcrc
 );
 use App::perlc::OO;
 use App::perlc::Path qw(path);
-use App::perlc::Perlcrc;
 use App::perlc::Plugin;
 use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
@@ -44,18 +43,8 @@ has cli_initial => ( writable => 1 );
 # Command line plus .perlcrc defaults
 has cli_final => ( writable => 1 );
 
-# Lib dir's .perlcrc, loaded on first use
-has perlcrc => (
-    default => sub {
-        my $self = shift;
-
-        # As given, as messages name its file.  Badly formed: throws a
-        # usage error
-        my $perlcrc = App::perlc::Perlcrc->new( lib_path => $self->given_lib_path )->load;
-
-        return $perlcrc;
-    },
-);
+# Lib dir's .perlcrc, loaded
+has perlcrc => ( writable => 1 );
 
 # Plugin singletons, in hook call order
 has plugins => ( default => sub { [] } );
@@ -346,15 +335,16 @@ sub process_configuration {
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
-        my $found_lib_dir = find_lib_dir(
+        my $found_perlcrc = find_perlcrc(
             lib_dir       => $cli_initial->lib_dir,
             is_config_add => $cli_initial->is_config_action('add'),
         );
 
-        if ($found_lib_dir) {
-            $self->lib_path($found_lib_dir);
+        if ($found_perlcrc) {
+            $self->perlcrc($found_perlcrc);
+            $self->lib_path( $found_perlcrc->lib_path );
         } else {
-            confess 'find_lib_dir found no lib directory, and threw no usage error';
+            confess 'find_perlcrc found no lib directory, and threw no usage error';
         }
 
         $self->perlcrc;

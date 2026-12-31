@@ -5,7 +5,7 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = (    ## no critic (ProhibitQuotedWordLists) qw can't hold comments
-        'find_lib_dir',
+        'find_perlcrc',
         'get_inc_lib_dirs',    # exported for tests
         'search_cwd',          # exported for tests
     );
@@ -27,10 +27,11 @@ use App::perlc::Util qw(
 
 # Finds the lib dir to compile check: from --lib, else up from the cwd, else in @INC
 
-# Returns the lib dir, an App::perlc::Path; dies with the usage error when none.
-# lib_dir is --lib's value, undef when not given.  is_config_add: running perlc
-# config add, so not told to run it.
-sub find_lib_dir {
+# Returns the lib dir's App::perlc::Perlcrc, loaded, empty if none is saved.  Its
+# lib_path is as given or found, for messages.  Dies with a usage error when there is no
+# lib dir, or its .perlcrc is badly formed.  lib_dir is --lib's value, undef when not
+# given.  is_config_add: running perlc config add, so not told to run it.
+sub find_perlcrc {
     my %args = @_;
 
     my $cli_lib_dir   = delete $args{lib_dir};
@@ -39,7 +40,7 @@ sub find_lib_dir {
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     if ( defined $cli_lib_dir ) {
-        return _find_lib_dir_for_cli_lib($cli_lib_dir);
+        return _find_perlcrc_for_cli_lib($cli_lib_dir);
     }
 
     my ( $cwd_git_root, @cwd_lib_dirs ) = search_cwd();
@@ -67,7 +68,7 @@ sub find_lib_dir {
         }
 
     } elsif ( @cwd_lib_dirs == 1 ) {
-        return _find_lib_dir_for_single_cwd_lib_dir(
+        return _find_perlcrc_for_single_cwd_lib_dir(
             cwd_lib_dir   => $cwd_lib_dirs[0],
             cwd_git_root  => $cwd_git_root,
             inc_lib_dirs  => \@inc_lib_dirs,
@@ -90,7 +91,7 @@ sub find_lib_dir {
 
     } elsif ( @inc_lib_dirs == 1 ) {
         warn "Using the lib directory $inc_lib_dirs[0] from \@INC, as none was found from the cwd.\n\n";
-        return $inc_lib_dirs[0];
+        return App::perlc::Perlcrc->new( lib_path => $inc_lib_dirs[0] )->load;
     }
 
     $error_finding_lib_dir                                          #
@@ -100,7 +101,7 @@ sub find_lib_dir {
     App::perlc::UsageError->throw($error_finding_lib_dir);
 }
 
-sub _find_lib_dir_for_cli_lib {
+sub _find_perlcrc_for_cli_lib {
     my $lib_dir = shift;
 
     my $lib_path = path($lib_dir);
@@ -113,11 +114,11 @@ sub _find_lib_dir_for_cli_lib {
         App::perlc::UsageError->throw("The --lib $lib_path is not a directory");
     }
 
-    return $lib_path;
+    return App::perlc::Perlcrc->new( lib_path => $lib_path )->load;
 }
 
 # cwd_git_root is undef unless lib dir found from git's modules
-sub _find_lib_dir_for_single_cwd_lib_dir {
+sub _find_perlcrc_for_single_cwd_lib_dir {
     my %args = @_;
 
     my $lib_path      = delete $args{cwd_lib_dir} or confess 'cwd_lib_dir is required';
@@ -162,7 +163,8 @@ sub _find_lib_dir_for_single_cwd_lib_dir {
         warn "Using the lib directory $lib_dir_in_repo, found from $found_from.\n$to_save\n";
     }
 
-    return $lib_path;
+    # After the notices, which print even if it is badly formed
+    return App::perlc::Perlcrc->new( lib_path => $lib_path )->load;
 }
 
 # True if the search up from the cwd goes no higher than $dir: at a git root, the home

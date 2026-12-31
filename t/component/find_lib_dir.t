@@ -9,7 +9,7 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
-    find_lib_dir
+    find_perlcrc
     search_cwd
 );
 use App::perlc::Path qw(path);
@@ -277,7 +277,7 @@ subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
 
     my $missing = temp_dir('missing')->child('lib');
 
-    my $error = dies { find_lib_dir( lib_dir => "$missing" ) };
+    my $error = dies { find_perlcrc( lib_dir => "$missing" ) };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
     is( $error->message, "The --lib $missing does not exist", 'with the message' );
