@@ -80,23 +80,13 @@ the original tool, which marked its lib directory with a module inside.
 
 What the move settled:
 
-- **Naming the lib directory.** The file's `lib_dir` is the name of a directory
-  beside it, or `.` for the one it is in. Every save writes it. A file without
-  one means `.`, so those saved before the move keep working. Nobody is asked to
-  edit the file by hand: `perlc config add` moves it, and updates a renamed lib
-  directory.
-- **Only one per lib directory.** With two, perlc stops, names both and says to
-  delete one. There is no precedence rule, as having both is a mistake.
-- **The search from the cwd.** In each directory, its own file, then one in a
-  child that is for that child. One for a grandchild is another project's, as in
-  a directory of checkouts.
-- **Where the search stops,** such as at a git root, a file above would never be
-  found, so the file is saved in the lib directory.
-- **`--lib` names another directory.** The file applies only to the one it names.
-- **The lib directory was renamed.** perlc stops and says the saved one is gone.
-- **Another user's file.** A `.perlcrc` can run commands, so the parent's must
-  have the same owner as the lib directory, even with `--lib` (#634).
-- **Problems found in `@INC`** warn and are ignored, as a stray file there
-  shouldn't stop the check of something else.
-- **Relative paths** in saved options are relative to the lib directory, wherever
-  the file is.
+- **Only one per lib directory.** With two, perlc stops and says to delete one.
+  There is no precedence rule, as having both is a mistake.
+- **Nobody edits the file by hand.** `perlc config add` moves it, and updates a
+  renamed lib directory.
+- **One for a grandchild is skipped,** as it is another project's, such as in a
+  directory of checkouts.
+- **Another user's file.** A `.perlcrc` can run commands, so one in the parent must
+  have the lib directory's owner, even with `--lib` (#634).
+- **Problems found in `@INC`** only warn, as a stray file there shouldn't stop the
+  check of something else.

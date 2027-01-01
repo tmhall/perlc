@@ -61,10 +61,8 @@ my $BASENAME = '.perlcrc';
 # file, so the only comment kept.
 sub HEADER {
     return <<'END';
-# The perlc configuration for the lib directory named by lib_dir, which
-# also marks it as one for perlc to find from outside.  Relative paths
-# are relative to the lib directory.  Comments added here are not kept.
-# See perldoc perlc.
+# The perlc configuration for the lib directory.  Relative paths are
+# relative to it.  Comments added here are not kept.  See perldoc perlc.
 END
 }
 
