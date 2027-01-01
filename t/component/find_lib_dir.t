@@ -129,14 +129,14 @@ my @cases = (
         from     => 'lib',
         expected => [ undef, '.' ],
     },
-    {   name  => 'a .perlcrc in a child of the git root, over one at the root',
+    {   name  => 'a .perlcrc at the git root, over one in a child',
         files => {
             '.perlcrc'     => '',
             'lib/.perlcrc' => '',
             'Foo.pm'       => module('Foo'),
         },
         from     => '.',
-        expected => [ undef, 'lib' ],
+        expected => [ undef, '.' ],
     },
 
     # Too deep for the search to find their .perlcrc: only git's modules lead to them
@@ -295,9 +295,9 @@ sub module {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = search_cwd($dir);
+    my ( $git_root, @perlcrcs ) = search_cwd($dir);
 
-    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, map { $_->lib_path } @perlcrcs;
 
     return \@found;
 }

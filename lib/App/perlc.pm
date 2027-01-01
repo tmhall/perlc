@@ -20,6 +20,7 @@ use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
     find_perlcrc
+    find_where_to_save_perlcrc
 );
 use App::perlc::OO;
 use App::perlc::Path qw(path);
@@ -144,7 +145,7 @@ sub build_script {
     if ( my $difference = $self->perlcrc->namespace_difference ) {
         my $lib_path = $self->given_lib_path;
 
-        warn "The .perlcrc in $lib_path is out of date, as $difference.\n"
+        warn "@{[ $self->perlcrc->path ]} is out of date, as $difference.\n"
             . "Run perlc config add --lib $lib_path to update it.\n\n";
     }
 
@@ -386,7 +387,19 @@ sub process_configuration {
     $self->process_plugins;
 
     # Last, so other options validated before being saved
-    $perlcrc->process_config_add;
+    if ( $cli_initial->is_config_action('add') ) {
+        my %where_to_save = find_where_to_save_perlcrc(
+            perlcrc          => $perlcrc,
+            config_in_lib    => $self->cli_initial->config_in_lib,
+            config_in_parent => $self->cli_initial->config_in_parent,
+        );
+
+        if (%where_to_save) {
+            $perlcrc->move_to(%where_to_save);
+        }
+
+        $perlcrc->process_config_add;
+    }
 
     # After perlc config add, which marks an empty lib dir as right with a .perlcrc
     $self->validate_lib_dir_has_packages;
@@ -504,7 +517,7 @@ sub validate_script_id {
 sub validate_lib_dir_has_packages {
     my $self = shift;
 
-    return if $self->perlcrc->path->exists;
+    return if $self->perlcrc->is_saved;
 
     if ( !App::perlc::LibEntry->new( lib_dir => $self->lib_path )->contains_package ) {
         my $lib_path = $self->given_lib_path;

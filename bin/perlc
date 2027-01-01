@@ -89,7 +89,7 @@ When the check fails, --verbose prints each package as it loads, so an exception
 
 =head2 What perlc adds
 
-Options that change how the check is done can be given on the command line, or saved to the lib directory's .perlcrc with perlc config, as defaults for the repository or behind a custom option of your own.  See L</SAVED CONFIGURATION>.  Among them:
+Options that change how the check is done can be given on the command line, or saved to a .perlcrc beside the lib directory with perlc config, as defaults for the repository or behind a custom option of your own.  See L</SAVED CONFIGURATION>.  Among them:
 
 =over 4
 
@@ -201,7 +201,7 @@ Override CORE::GLOBAL::require, so that with --isolated-namespace, requiring a p
 
 Compile check this lib directory.
 
-Without it, perlc searches up from the CWD and uses the nearest directory with a saved .perlcrc.  If there is none, it uses the directory holding most of the modules in the git repository or, outside one, a lib directory in @INC with a saved .perlcrc.
+Without it, perlc searches up from the CWD and uses the lib directory of the nearest saved .perlcrc.  If there is none, it uses the directory holding most of the modules in the git repository or, outside one, a lib directory in @INC with a saved .perlcrc, in it or beside it.
 
 =item --lib-print
 
@@ -251,7 +251,7 @@ A file that dies, or one that can't be read, stops the compile check.
 
 =item --setup-eval-cmd E<lt>commandE<gt>
 
-Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory.
+Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory, so a relative path in it is relative to that, regardless of the CWD.
 
     --setup-eval-cmd '../bin/testdb_env --as-perl'
 
@@ -284,7 +284,11 @@ Print the full documentation.
     perlc config delete [<name>] [options to delete]
     perlc config list [<name>]
 
-Save options to the lib directory's .perlcrc, as defaults, which apply to every compile check, or behind a custom option of your own, which applies only when given.  A config subcommand doesn't run the compile check.
+Save options to a .perlcrc, as defaults, which apply to every compile check, or behind a custom option of your own, which applies only when given.  A config subcommand doesn't run the compile check.
+
+The .perlcrc goes in the lib directory's parent and names the lib directory.  When perlc wouldn't search the parent, as when the lib directory is the root of the git repository, the .perlcrc goes in the lib directory instead.  A lib directory can have only one.
+
+A relative path in a saved option is relative to the lib directory, wherever the .perlcrc is.
 
 The subcommand comes first, then a custom option's name, if any, whose leading dashes are optional.  Everything else, such as --lib and the options to save, may follow in any order.
 
@@ -303,6 +307,8 @@ When the compile check runs, saved values come before the command line's, so the
 Given no options to save, this creates the .perlcrc if there isn't one, which marks the directory for perlc to find.
 
     perlc config add --lib site_perl/
+
+After the lib directory is renamed, --lib with its new name updates the .perlcrc.
 
 Given a name, the options are saved behind that custom option instead of as defaults.  A new custom option also needs a --description.
 
@@ -339,6 +345,14 @@ Given a name, delete from that custom option instead, or, given only the name, d
 =item perlc config list [E<lt>nameE<gt>]
 
 List the saved defaults as command line options, then each custom option with its description and options.  Given a name, list only that custom option.  perlc config alone does the same as perlc config list.
+
+=item --config-in-lib
+
+With perlc config add, save the .perlcrc in the lib directory, moving it there if it is in the parent.  Use it when only the lib directory is deployed, or when the parent already has a .perlcrc for another lib directory.  A CPAN distribution would install the file with its modules.
+
+=item --config-in-parent
+
+With perlc config add, move the .perlcrc from the lib directory to its parent.
 
 =item --description E<lt>descriptionE<gt>
 

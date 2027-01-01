@@ -44,6 +44,22 @@ has given_custom_options => (
     },
 );
 
+has config_in_lib => (
+    is_option     => 1,
+    type          => 'flag',
+    config_only   => 1,
+    cmd_flag      => 'config-in-lib',
+    documentation => 'Keep .perlcrc in the lib directory.',
+);
+
+has config_in_parent => (
+    is_option     => 1,
+    type          => 'flag',
+    config_only   => 1,
+    cmd_flag      => 'config-in-parent',
+    documentation => 'Keep .perlcrc beside the lib directory.',
+);
+
 has description => (
     is_option     => 1,
     type          => 'string',
@@ -676,8 +692,9 @@ sub print_help {
             . "                        [options to save]\n"
             . "       $script config delete [<name>] [options to delete]\n"
             . "       $script config list [<name>]\n\n"
-            . "Saves options in the lib directory's .perlcrc: as its defaults, or given\n"
-            . "a <name>, behind the custom option $script --<name>.  A new <name> needs a\n"
+            . "Saves options in the .perlcrc beside the lib directory, or in it with\n"
+            . "--config-in-lib: as its defaults, or given a <name>, behind the custom\n"
+            . "option $script --<name>.  A new <name> needs a\n"
             . "--description.  With =<TOKEN>, the custom option takes a value, filled in\n"
             . "for TOKEN in the options saved.  Deleting a <name> without options deletes\n"
             . "all of it, and $script config alone lists everything saved.\n";

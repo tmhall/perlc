@@ -53,13 +53,14 @@ sub name_error {
         return 'may only contain letters, numbers, underscores, and dashes, and must not start with a dash or underscore';
     }
 
-    if ( defined( my $builtin = App::perlc::CLI->meta->getopt_name_matching($name) ) ) {
-        return "conflicts with the existing --$builtin";
-    }
-
-    # perlc --config would read as perlc config
+    # perlc --config would read as perlc config.  First, as it also
+    # abbreviates --config-in-lib
     if ( lc $name eq 'config' ) {
         return 'conflicts with the perlc config subcommand';
+    }
+
+    if ( defined( my $builtin = App::perlc::CLI->meta->getopt_name_matching($name) ) ) {
+        return "conflicts with the existing --$builtin";
     }
 
     return;

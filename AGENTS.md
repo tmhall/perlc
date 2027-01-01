@@ -55,6 +55,10 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
   first assertion; no `done_testing`. A `.perlcrc` in a directory of the
   machine's `@INC` breaks tests that run perlc, so they skip with
   `skip_reason_for_perlcrc_in_inc`.
+- **The `.perlcrc`** is saved in the lib directory's parent, or in the lib
+  directory with `--config-in-lib`, and names the lib directory it is for. There
+  is only ever one per lib directory. `App::perlc::Perlcrc` reads and writes the
+  file it is told to; only `App::perlc::LibPathFinder` searches.
 - **`lib/.perlcrc`** is perlc's configuration for this repository, and marks
   `lib` for perlc to find. `MY::libscan` in `Makefile.PL` keeps it from being
   installed. perlc rewrites it, so comments added by hand are lost.

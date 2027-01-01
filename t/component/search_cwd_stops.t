@@ -288,9 +288,9 @@ sub link_to_root_dir {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = search_cwd($dir);
+    my ( $git_root, @perlcrcs ) = search_cwd($dir);
 
-    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, map { $_->lib_path } @perlcrcs;
 
     return \@found;
 }

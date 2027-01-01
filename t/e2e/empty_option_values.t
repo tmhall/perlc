@@ -43,7 +43,7 @@ subtest 'a check' => sub {
 };
 
 subtest 'perlc config add' => sub {
-    my @options = grep { $_->is_config_only || $_->is_savable && !$_->is_flag } App::perlc::CLI->meta->getopt_options;
+    my @options = grep { !$_->is_flag && ( $_->is_config_only || $_->is_savable ) } App::perlc::CLI->meta->getopt_options;
 
     plan 3 * @options;
 

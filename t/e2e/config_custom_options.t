@@ -74,7 +74,9 @@ subtest 'a custom option with only a description' => sub {
     my $result  = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
-        $HEADER . "---\ncustom_options:\n  -\n    description: 'Point to the test db'\n    name: testdb\n" . $NAMESPACES,
+        $HEADER
+            . "---\ncustom_options:\n  -\n    description: 'Point to the test db'\n    name: testdb\nlib_dir: .\n"
+            . $NAMESPACES,
         'saves no empty defaults'
       );
 };

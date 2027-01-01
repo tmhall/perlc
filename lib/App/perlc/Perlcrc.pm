@@ -3,16 +3,10 @@ package App::perlc::Perlcrc;
 use strict;
 use warnings;
 
-BEGIN {
-    our @EXPORT_OK = qw(
-        dir_contains_perlcrc
-    );
-}
-
-use Exporter qw(import);
+use Carp qw(confess);
 use YAML::Tiny ();
 
-use App::perlc::CLI;    # after import: may load this module back
+use App::perlc::CLI;
 use App::perlc::LibEntry;
 use App::perlc::OO;
 use App::perlc::Path;
@@ -24,8 +18,10 @@ use App::perlc::Util qw(
     whole_word_regex
 );
 
-# Lib dir's .perlcrc: marks dir for perlc to find, holds defaults saved with
-# perlc config add.  Defaults: a CLI object with only Savable options given, saved
+# Lib dir's .perlcrc, in its parent or in it: marks it for perlc to find, holds
+# defaults saved with perlc config add.
+#
+# Defaults: a CLI object with only Savable options given, saved
 # as yaml, each array element on its own line, so git history shows when each
 # was added.
 #
@@ -65,20 +61,32 @@ my $BASENAME = '.perlcrc';
 # file, so the only comment kept.
 sub HEADER {
     return <<'END';
-# The perlc configuration for this lib directory, which also marks it
-# as one for perlc to find from outside.  Comments added here are
-# not kept.  See perldoc perlc.
+# The perlc configuration for the lib directory named by lib_dir, which
+# also marks it as one for perlc to find from outside.  Relative paths
+# are relative to the lib directory.  Comments added here are not kept.
+# See perldoc perlc.
 END
 }
 
-sub dir_contains_perlcrc {
-    my $dir = shift;
+# Dir the .perlcrc is in: its lib dir, or that one's parent.  Told, never searched
+# for: see App::perlc::LibPathFinder.  Not saved
+has dir => (
+    writable => 1,
+    required => 1,
+);
 
-    return App::perlc::Perlcrc->new( lib_path => $dir )->path->exists;
-}
+# True if read from a file, or there is one to read.  Not saved
+has is_saved => ( default => sub { $_[0]->path->exists } );
 
-# Path of the lib dir the .perlcrc configures, and is in; not saved
-has lib_path => ( required => 1 );
+# Path of the file move_to leaves, for save to remove.  Not saved
+has path_moved_from => ( writable => 1 );
+
+# Lib dir the .perlcrc configures, by its name in dir, or . for dir itself.  One
+# that names none, as saved before perlc 0.062, is for dir itself
+has lib_dir => (
+    writable => 1,
+    default  => sub {'.'},
+);
 
 # Saved fields, set together on load.  Objects built lazily: a Perlcrc made
 # only for its path, as when searching for lib dirs, never builds them, and load
@@ -106,7 +114,42 @@ has namespaces => (
 sub path {
     my $self = shift;
 
-    return $self->lib_path->child($BASENAME);
+    return $self->dir->child($BASENAME);
+}
+
+# Path of the lib dir, from lib_dir and where the file is
+sub lib_path {
+    my $self = shift;
+
+    my $lib_path = $self->is_in_lib_dir ? $self->dir : $self->dir->child( $self->lib_dir );
+
+    return $lib_path;
+}
+
+# True if the file is, or would be, in the lib dir, not its parent
+sub is_in_lib_dir {
+    my $self = shift;
+
+    return $self->lib_dir eq '.';
+}
+
+# For save to write the file in dir, as the one for lib_dir there, and remove this one
+sub move_to {
+    my ( $self, %args ) = @_;
+
+    my $dir     = delete $args{dir}     or confess 'dir is required';
+    my $lib_dir = delete $args{lib_dir} or confess 'lib_dir is required';
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    if ( $self->is_saved ) {
+        $self->path_moved_from( $self->path );
+    }
+
+    $self->dir($dir);
+    $self->lib_dir($lib_dir);
+
+    return;
 }
 
 # Uid that owns both the lib dir and its .perlcrc, if it has one; -1, no user's, if
@@ -115,7 +158,7 @@ sub owner {
     my $self = shift;
 
     my $lib_dir_owner = $self->lib_path->owner;
-    my $owner         = !$self->path->exists || $self->path->owner == $lib_dir_owner ? $lib_dir_owner : -1;
+    my $owner         = !$self->is_saved || $self->path->owner == $lib_dir_owner ? $lib_dir_owner : -1;
 
     return $owner;
 }
@@ -133,7 +176,7 @@ sub cli_initial {
 sub namespace_difference {
     my $self = shift;
 
-    return if !$self->path->exists;
+    return if !$self->is_saved;
 
     my @saved    = @{ $self->namespaces };
     my @observed = App::perlc::LibEntry->new( lib_dir => $self->lib_path )->namespaces( as_finely_as => \@saved );
@@ -185,11 +228,11 @@ sub _format_first_few_names {
     return $first_few_names;
 }
 
-# Every field, for .perlcrc; empty ones left out, loaded as empty by load
+# Every saved field, for .perlcrc; empty ones left out, loaded as empty by load
 sub TO_HASH {
     my $self = shift;
 
-    my %hash;
+    my %hash = ( lib_dir => $self->lib_dir );
 
     my $default_cli = $self->default_cli->TO_HASH;
     $hash{default_cli} = $default_cli if %$default_cli;
@@ -202,7 +245,7 @@ sub TO_HASH {
 }
 
 # Fields saved in the .perlcrc at path, validated; left empty if none.  Returns
-# self, for new( lib_path => $lib_path )->load.  Badly formed: dies naming file
+# self, for new( dir => $dir )->load.  Badly formed: dies naming file
 sub load {
     my $self = shift;
 
@@ -213,11 +256,16 @@ sub load {
         App::perlc::UsageError->throw("$path must be a yaml hash");
     }
 
-    # Every field but lib_path is saved
-    my %is_field = map { $_->name => 1 } grep { $_->name ne 'lib_path' } $self->meta->fields;
+    my %is_field = map { $_ => 1 } qw(custom_options default_cli lib_dir namespaces);
 
     if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
         App::perlc::UsageError->throw("$path has unknown fields: @unknown");
+    }
+
+    my $lib_dir = exists $hash->{lib_dir} ? $hash->{lib_dir} : '.';
+
+    if ( ref $lib_dir || !defined $lib_dir || $lib_dir eq '..' || $lib_dir !~ m{\A[^/\\]+\z} ) {
+        App::perlc::UsageError->throw("$path must have lib_dir as the name of a directory beside it, or . for its own");
     }
 
     my $namespaces = $hash->{namespaces} || [];
@@ -236,6 +284,7 @@ sub load {
     my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       || {}, $path, 'default_cli' );
     my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} || [], $path, 'custom_options' );
 
+    $self->lib_dir($lib_dir);
     $self->namespaces( [ sort @$namespaces ] );
     $self->default_cli($default_cli);
     $self->custom_options($custom_options);
@@ -369,6 +418,14 @@ sub validate_config_command {
     # Given even without perlc config
     if ( defined $cli->description && !( $cli->is_config_action('add') && defined $cli->custom_option_name ) ) {
         App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
+    }
+
+    if ( !$cli->is_config_action('add') && ( $cli->config_in_lib || $cli->config_in_parent ) ) {
+        App::perlc::UsageError->throw('--config-in-lib and --config-in-parent are only for perlc config add.');
+    }
+
+    if ( $cli->config_in_lib && $cli->config_in_parent ) {
+        App::perlc::UsageError->throw('Give --config-in-lib or --config-in-parent, not both.');
     }
 
     if ( $cli->is_config_action('add') ) {
@@ -530,14 +587,16 @@ sub process_config_add {
     exit 0;
 }
 
-# Every field after the HEADER, which is all there is when nothing saved, not
-# an empty yaml hash
+# Every saved field after the HEADER
 sub save {
     my $self = shift;
 
-    my $hash = $self->TO_HASH;
+    $self->path->spew_utf8( $self->HEADER . YAML::Tiny->new( $self->TO_HASH )->write_string );
 
-    $self->path->spew_utf8( $self->HEADER . ( %$hash ? YAML::Tiny->new($hash)->write_string : '' ) );
+    # Only once written, so a failure loses nothing
+    if ( $self->path_moved_from ) {
+        $self->path_moved_from->remove;
+    }
 
     return;
 }

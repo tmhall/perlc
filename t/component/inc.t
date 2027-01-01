@@ -14,9 +14,10 @@ use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
     find_perlcrc
-    get_inc_lib_dirs
+    get_inc_perlcrcs
 );
 use App::perlc::Path;
+use App::perlc::Perlcrc;
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(
@@ -52,7 +53,7 @@ my @cases = (
     {   name                       => 'a badly formed .perlcrc is ignored',
         dirs                       => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
         expected_indexes           => [],
-        unloadable_reason_by_index => { 0 => 'it has unknown fields: surprise' },
+        unloadable_reason_by_index => { 0 => 'has unknown fields: surprise' },
     },
     {   name             => 'a .perlcrc in a shared directory is ignored',
         dirs             => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'Moose.pm' => '', 'Try/Tiny.pm' => '' } ],
@@ -109,7 +110,7 @@ my @cases = (
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
-    get_inc_lib_dirs();
+    get_inc_perlcrcs();
 }
 
 subtest 'lib directories found from @INC' => sub {
@@ -137,15 +138,17 @@ subtest 'lib directories found from @INC' => sub {
                 = map {"$_"}
                 ( $missing ? $dirs[0]->child('no-such-dir') : (), @dirs, $twice ? $dirs[0]->child( 'App', '..' ) : (), );
 
+            my @cwd_perlcrcs = map { App::perlc::Perlcrc->new( dir => $_ ) } @dirs[@$cwd_lib_dir_indexes];
             my @lib_dirs;
             my $warnings = warnings {
                 local @INC = @inc;
-                @lib_dirs = get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
+                @lib_dirs = map { $_->lib_path } get_inc_perlcrcs( cwd_perlcrcs => \@cwd_perlcrcs );
             };
 
             is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
-            my @unloadable_warnings
-                = map {"Ignoring @{[ $dirs[$_]->child('.perlcrc') ]} in \@INC, as $unloadable_reason_by_index->{$_}.\n"}
+            my @unloadable_warnings = map {
+                "Ignoring the .perlcrc for $dirs[$_] in \@INC:\n@{[ $dirs[$_]->child('.perlcrc') ]} $unloadable_reason_by_index->{$_}\n\n"
+                }
                 sort { $a <=> $b } keys %$unloadable_reason_by_index;
             my @ignored_warnings = map { ignored_warning( $dirs[$_], $ignored_reason_by_index->{$_} ) }
                 sort { $a <=> $b } keys %$ignored_reason_by_index;
@@ -270,7 +273,7 @@ subtest 'an unreadable .perlcrc in @INC' => sub {
 
     my $error = dies {
         local @INC = ("$dir");
-        get_inc_lib_dirs();
+        get_inc_perlcrcs();
     };
 
     is( $error, "Could not read $perlcrc: Permission denied\n", 'dies with the error reading it' );

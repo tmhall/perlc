@@ -76,11 +76,11 @@ subtest 'the compile check' => sub {
 subtest 'perlc config add marks an empty lib directory as the right one' => sub {
     plan 3;
 
-    my $lib_dir = temp_dir('lib');
+    my $lib_dir = temp_dir('empty')->child('lib')->mkdir;
 
     my $result = run_perlc( qw(config add), '--lib', $lib_dir );
     is( $result->{exit}, 0, 'perlc config add exits 0' ) or diag $result->{stderr};
-    ok( $lib_dir->child('.perlcrc')->exists, 'creates the .perlcrc' );
+    ok( $lib_dir->sibling('.perlcrc')->exists, 'creates the .perlcrc' );
 
     $result = run_perlc( '--lib', $lib_dir );
     is( $result->{exit}, 0, 'the compile check then passes' ) or diag $result->{stderr};

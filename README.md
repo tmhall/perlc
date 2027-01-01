@@ -23,8 +23,8 @@ When the check fails, perlc helps find where the error came from:
 ## What perlc adds
 
 Options that change how the check is done can be given on the command line, or
-saved to the lib directory's `.perlcrc` with `perlc config`, as defaults for the
-repository or behind a custom option of your own. Among them:
+saved to a `.perlcrc` beside the lib directory with `perlc config`, as defaults
+for the repository or behind a custom option of your own. Among them:
 
 - `--ignore` leaves out a package or directory, such as QA code that does work
   in a BEGIN block.
@@ -69,9 +69,8 @@ From anywhere inside a repository:
 perlc
 ```
 
-perlc finds the lib directory to check: the nearest directory with a saved
-`.perlcrc`, or else the directory holding most of the modules in the git
-repository. Use `--lib <dir>` to name it.
+perlc finds the lib directory to check: the one the nearest saved `.perlcrc` is
+for, or else the directory holding most of the modules in the git repository. Use `--lib <dir>` to name it.
 
 Some common options:
 
@@ -89,7 +88,7 @@ perlc --fake-missing-cpan New::Cpan::Module
 perlc --verbose --warn-with-stack-trace
 ```
 
-Options can be saved to the lib directory's `.perlcrc`, either as defaults or
+Options can be saved to a `.perlcrc` beside the lib directory, as defaults or
 behind a custom option of your own. A custom option can skip code you aren't
 changing, to keep each check quick, or point the configuration at a local test
 database in any environment:
