@@ -71,7 +71,7 @@ subtest 'bare perlc config add creates the .perlcrc' => sub {
     my $result = run_perlc( qw(config add), '--lib', $lib_dir );
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
-    ok( App::perlc::Perlcrc->new( lib_dir => $lib_dir )->path->exists, 'the directory is now marked for perlc to find' );
+    ok( App::perlc::Perlcrc->new( lib_path => $lib_dir )->path->exists, 'the directory is now marked for perlc to find' );
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
         "$HEADER---\nnamespaces:\n  - Foo\n",
         'with only the header and namespaces in the .perlcrc'
