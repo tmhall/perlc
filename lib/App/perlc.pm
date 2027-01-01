@@ -20,7 +20,6 @@ use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
     find_perlcrc
-    find_where_to_save_perlcrc
 );
 use App::perlc::OO;
 use App::perlc::Path qw(path);
@@ -387,19 +386,7 @@ sub process_configuration {
     $self->process_plugins;
 
     # Last, so other options validated before being saved
-    if ( $cli_initial->is_config_action('add') ) {
-        my %where_to_save = find_where_to_save_perlcrc(
-            perlcrc          => $perlcrc,
-            config_in_lib    => $self->cli_initial->config_in_lib,
-            config_in_parent => $self->cli_initial->config_in_parent,
-        );
-
-        if (%where_to_save) {
-            $perlcrc->move_to(%where_to_save);
-        }
-
-        $perlcrc->process_config_add;
-    }
+    $perlcrc->process_config_add;
 
     # After perlc config add, which marks an empty lib dir as right with a .perlcrc
     $self->validate_lib_dir_has_packages;

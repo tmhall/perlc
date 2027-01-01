@@ -6,7 +6,6 @@ use warnings;
 BEGIN {
     our @EXPORT_OK = (    ## no critic (ProhibitQuotedWordLists) qw can't hold comments
         'find_perlcrc',
-        'find_where_to_save_perlcrc',
         'get_inc_perlcrcs',    # exported for tests
         'search_cwd',          # exported for tests
     );
@@ -128,7 +127,7 @@ sub _find_perlcrc_for_cli_lib {
 
     # Naming the lib dir vouches for the file in it, whoever owns it, but not for one
     # above it, as in a shared /tmp
-    if ( !$perlcrc->is_in_lib_dir && $perlcrc->owner == -1 ) {
+    if ( $perlcrc->is_saved && !$perlcrc->is_in_lib_dir && $perlcrc->owner == -1 ) {
         App::perlc::UsageError->throw("@{[ $perlcrc->path ]} has a different owner than its lib directory, --lib $lib_path");
     }
 
@@ -276,7 +275,7 @@ sub search_cwd {
 
         @found_perlcrcs
             = @saved_perlcrcs ? @saved_perlcrcs
-            : $main_lib_dir   ? App::perlc::Perlcrc->new( dir => $main_lib_dir )
+            : $main_lib_dir   ? _unsaved_perlcrc_for_lib_dir($main_lib_dir)
             :                   @perlcrcs;
     }
 
@@ -360,11 +359,16 @@ sub get_inc_perlcrcs {
 sub _load_perlcrc_in {
     my ( $dir, $owner ) = @_;
 
-    my $perlcrc     = App::perlc::Perlcrc->new( dir => $dir );
-    my $is_readable = !defined $owner || !$perlcrc->is_saved || $perlcrc->path->owner == $owner;
+    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
 
-    if ($is_readable) {
-        $perlcrc->load;
+    if ( $perlcrc->path->exists ) {
+        if ( defined $owner && $perlcrc->path->owner != $owner ) {
+            $perlcrc->saved_path( $perlcrc->path );
+        } else {
+            $perlcrc->load;
+        }
+
+        $perlcrc->is_parent_searched( !does_search_stop_at( $dir->absolute ) );
     }
 
     return $perlcrc;
@@ -374,13 +378,30 @@ sub _load_perlcrc_in {
 sub _load_perlcrc_above {
     my $dir = shift;
 
-    my $absolute_dir = _absolute_with_name($dir);
+    my $absolute_dir  = $dir->absolute;
+    my $perlcrc_above = App::perlc::Perlcrc->new( dir => $absolute_dir->parent );
 
     # The root dir has none above it
-    my $perlcrc
-        = $absolute_dir->is_rootdir
-        ? App::perlc::Perlcrc->new( dir => $absolute_dir, is_saved => 0 )
-        : App::perlc::Perlcrc->new( dir => $absolute_dir->parent )->load;
+    if ( !$absolute_dir->is_rootdir ) {
+        $perlcrc_above->load;
+    }
+
+    return $perlcrc_above;
+}
+
+# One for a lib dir without any, for perlc config add to save: in the parent, if the
+# search would find it there
+sub _unsaved_perlcrc_for_lib_dir {
+    my $lib_path = shift;
+
+    my $perlcrc = App::perlc::Perlcrc->new(
+        dir                => $lib_path,
+        is_parent_searched => !does_search_stop_at( $lib_path->absolute ),
+    );
+
+    if ( $perlcrc->is_parent_searched ) {
+        $perlcrc->move_to_parent;
+    }
 
     return $perlcrc;
 }
@@ -398,6 +419,11 @@ sub _load_perlcrc_for_lib_dir {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
+    # So it has a name, and the dir above it is its parent
+    if ( $lib_path->absolute->basename eq '..' ) {
+        $lib_path = $lib_path->realpath;
+    }
+
     my $perlcrc_in    = _load_perlcrc_in( $lib_path, $owner );
     my $perlcrc_above = _load_perlcrc_above($lib_path);
 
@@ -409,7 +435,7 @@ sub _load_perlcrc_for_lib_dir {
         $perlcrc = $perlcrc_above;
     } elsif ( $perlcrc_above->is_saved && !$perlcrc_above->lib_path->exists ) {
         if ($rename_missing) {
-            $perlcrc_above->lib_dir( _absolute_with_name($lib_path)->basename );
+            $perlcrc_above->lib_dir( $lib_path->absolute->basename );
             $perlcrc = $perlcrc_above;
         } else {
             _confirm_lib_dir_exists($perlcrc_above);
@@ -420,7 +446,7 @@ sub _load_perlcrc_for_lib_dir {
         _confirm_only_perlcrc($perlcrc);
     } else {
         # Even beside a file, which is for a child
-        $perlcrc = App::perlc::Perlcrc->new( dir => $lib_path, is_saved => 0 );
+        $perlcrc = _unsaved_perlcrc_for_lib_dir($lib_path);
     }
 
     return $perlcrc;
@@ -434,19 +460,6 @@ sub _is_for_child {
         = $perlcrc->is_saved && !$perlcrc->is_in_lib_dir && $perlcrc->lib_path->exists && $perlcrc->lib_path->is_same_as($dir);
 
     return $is_for_child;
-}
-
-# Absolute, and not ending in .., so its parent and basename are right
-sub _absolute_with_name {
-    my $dir = shift;
-
-    my $absolute_dir = $dir->absolute;
-
-    if ( $absolute_dir->basename eq '..' ) {
-        $absolute_dir = $absolute_dir->realpath;
-    }
-
-    return $absolute_dir;
 }
 
 # Dies with a usage error if the lib dir of $perlcrc is gone
@@ -478,7 +491,7 @@ sub _confirm_only_perlcrc {
     } elsif ( !$perlcrc->is_in_lib_dir ) {
         my $perlcrc_in = App::perlc::Perlcrc->new( dir => $perlcrc->lib_path );
 
-        if ( $perlcrc_in->is_saved ) {
+        if ( $perlcrc_in->path->exists ) {
             $shared_dir = $perlcrc->lib_path;
             @paths      = ( $perlcrc->path, $perlcrc_in->path );
         }
@@ -495,52 +508,6 @@ sub _confirm_only_perlcrc {
     }
 
     return;
-}
-
-# Where perlc config add saves $perlcrc, as dir and lib_dir for its move_to; empty if
-# where it is.  In the parent unless config_in_lib, or unless the search stops at the lib
-# dir, so never finds one above it.  An existing one moves only when told to
-sub find_where_to_save_perlcrc {
-    my %args = @_;
-
-    my $perlcrc          = delete $args{perlcrc} or confess 'perlcrc is required';
-    my $config_in_lib    = delete $args{config_in_lib};
-    my $config_in_parent = delete $args{config_in_parent};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    my $lib_path        = _absolute_with_name( $perlcrc->lib_path );
-    my $is_parent_unfit = does_search_stop_at($lib_path);
-
-    if ( $config_in_parent && $is_parent_unfit ) {
-        App::perlc::UsageError->throw("--config-in-parent: perlc never searches above $lib_path, so would not find the .perlcrc");
-    }
-
-    my $save_in_lib
-        = $config_in_lib     ? 1
-        : $config_in_parent  ? 0
-        : $perlcrc->is_saved ? $perlcrc->is_in_lib_dir
-        :                      $is_parent_unfit;
-
-    my $is_there_already = $perlcrc->is_saved && ( $save_in_lib ? $perlcrc->is_in_lib_dir : !$perlcrc->is_in_lib_dir );
-
-    return if $is_there_already;
-
-    my $perlcrc_there = $save_in_lib ? _load_perlcrc_in($lib_path) : _load_perlcrc_above($lib_path);
-
-    if ( $perlcrc_there->is_saved ) {
-        my $suggestion = $save_in_lib ? '' : ".\nTo save one in $lib_path, give --config-in-lib";
-
-        App::perlc::UsageError->throw(
-            "@{[ $perlcrc_there->path ]} is already for the lib directory @{[ $perlcrc_there->lib_path ]}$suggestion");
-    }
-
-    my %where_to_save
-        = $save_in_lib
-        ? ( dir => $lib_path, lib_dir => '.' )
-        : ( dir => $lib_path->parent, lib_dir => $lib_path->basename );
-
-    return %where_to_save;
 }
 
 1;
