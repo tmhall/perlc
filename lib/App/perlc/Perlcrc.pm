@@ -404,24 +404,22 @@ sub validate_config_words {
     return;
 }
 
-# The rest of perlc config's command line, from the second pass, and
-# --description, which only config add <name> takes
+# The rest of perlc config's command line, from the second pass, and the options
+# only config add takes, given anywhere
 sub validate_config_command {
     my $self = shift;
 
     my $cli = $self->cli_initial;
 
     if ( $cli->is_config_action('add') || $cli->is_config_action('delete') ) {
-        $cli->validate_only_savable( allow_global_and_config_only => 1 );
+        $cli->validate_only_savable( allow_global_and_config_add_only => 1 );
     }
 
     # Given even without perlc config
-    if ( defined $cli->description && !( $cli->is_config_action('add') && defined $cli->custom_option_name ) ) {
-        App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
-    }
+    $cli->validate_config_add_only;
 
-    if ( !$cli->is_config_action('add') && ( $cli->config_in_lib || $cli->config_in_parent ) ) {
-        App::perlc::UsageError->throw('--config-in-lib and --config-in-parent are only for perlc config add.');
+    if ( defined $cli->description && !defined $cli->custom_option_name ) {
+        App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
     }
 
     if ( $cli->config_in_lib && $cli->config_in_parent ) {

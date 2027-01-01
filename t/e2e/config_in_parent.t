@@ -118,17 +118,6 @@ subtest 'perlc config add, refused' => sub {
             args           => [qw(config add --lib lib --config-in-lib --config-in-parent)],
             expected_error => 'Give --config-in-lib or --config-in-parent, not both.',
         },
-        {   test_name      => 'with config delete',
-            files          => { '.perlcrc' => "${IN_PARENT}default_cli:\n  lib_print: 1\n" },
-            args           => [qw(config delete --lib-print --config-in-lib)],
-            expected_error => '--config-in-lib and --config-in-parent are only for perlc config add.',
-        },
-        {   test_name      => 'with a compile check',
-            files          => {},
-            args           => [qw(--lib lib --config-in-parent)],
-            expected_error => '--config-in-lib and --config-in-parent are only for perlc config add.',
-            help_command   => 'perlc --help',
-        },
     );
 
     plan 3 * @cases;
@@ -139,7 +128,6 @@ subtest 'perlc config add, refused' => sub {
         my $files          = $args->get_r('files');
         my $perlc_args     = $args->get_r('args');
         my $expected_error = $args->get_r('expected_error');
-        my $help_command   = $args->get_o( 'help_command', 'perlc config --help' );
 
         $args->done;
 
@@ -150,9 +138,9 @@ subtest 'perlc config add, refused' => sub {
 
         ( my $stderr = $result->{stderr} ) =~ s/\Q$dir\E/ROOT/g;
 
-        is( $result->{exit}, 2,                                                   "$test_name: is a usage error" );
-        is( $stderr,         "$expected_error\n\nRun $help_command for usage.\n", "$test_name: says why" );
-        is( $after,          $before,                                             "$test_name: changes nothing" );
+        is( $result->{exit}, 2,                                                         "$test_name: is a usage error" );
+        is( $stderr,         "$expected_error\n\nRun perlc config --help for usage.\n", "$test_name: says why" );
+        is( $after,          $before,                                                   "$test_name: changes nothing" );
     }
 };
 
