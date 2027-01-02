@@ -86,7 +86,6 @@
 ^docs/
 ^tools/
 ^xt/
-^lib/\.perlcrc$
 ^AGENTS\.md$
 ^CLAUDE\.md$
 

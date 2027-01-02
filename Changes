@@ -19,6 +19,8 @@ Revision history for App-perlc
       - Split find_lib_dir where a branch finds the lib directory (#694).
       - Lay out find_lib_dir's error messages alike (#696).
       - Wrap the SUPPORT text in the POD (#700).
+      - Remove lib/.perlcrc, and the Makefile.PL code that kept it from being
+        installed (#711).
 
 0.061  2026-12-27
     [Fixed]

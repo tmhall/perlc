@@ -42,7 +42,7 @@ Whole suite on 5.6.2, 2026-12-23, with the stand-in and our own
 
 | Test | Why |
 | --- | --- |
-| `install.t` | `Makefile.PL` still says 5.8.3. |
+| `install.t`, since removed (#711) | `Makefile.PL` still says 5.8.3. |
 | `00-report.t`, `test_perlc.t` | The test's own `open` needs 5.8. |
 | `on_runtime_require.t` | The test's own require override gets `strict`, not `strict.pm`. |
 | `util_all_any.t` | 5.6 can't parse `{ length > 1 }`. |
