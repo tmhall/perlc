@@ -1,7 +1,12 @@
 Revision history for App-perlc
 
 0.062  Not Released
+    [Added]
+      - --config-in-lib creates the .perlcrc in the lib directory (#704).
     [Changed]
+      - A new .perlcrc is saved beside the lib directory, so it isn't installed
+        (#704).
+      - A .perlcrc saved by this version can't be read by earlier ones (#704).
       - A lib directory at the git root is no longer announced (#690).
     [Internal]
       - Move finding the lib directory to App::perlc::LibPathFinder (#705).

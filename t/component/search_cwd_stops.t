@@ -152,12 +152,13 @@ subtest q{another user's, by links to the root directory} => sub {
     $outer = make_tree();
     my $lib_dir = $outer->child('home/lib')->mkdir;
     link_to_root_dir( $lib_dir->child('.perlcrc') );
-    is( search_error( $outer->child('home/work') ), not_using($lib_dir), 'a .perlcrc: an error' );
+    my $from = $outer->child('home/work');
+    is( search_error($from), different_owner( $lib_dir->child('.perlcrc'), $from ), 'a .perlcrc: an error' );
 
     $outer->child('home/own_lib/.perlcrc')->touchpath;
-    is( search( $outer->child('home/work') ),
-        [ undef, real( $outer->child('home/own_lib') ) ],
-        'a .perlcrc beside one with the right owner: uses the other'
+    is( search_error($from),
+        different_owner( $lib_dir->child('.perlcrc'), $from ),
+        'a .perlcrc beside one with the right owner: still an error'
       );
 
     # The home dir is the last searched
@@ -166,7 +167,11 @@ subtest q{another user's, by links to the root directory} => sub {
     link_to_root_dir( $home_dir->child('.perlcrc') );
     {
         local $ENV{$HOME_VARIABLE} = $home_dir->stringify;
-        is( search_error( $outer->child('home/work') ), not_using($home_dir), 'a .perlcrc in the last directory: an error' );
+        $from = $outer->child('home/work');
+        is( search_error($from),
+            different_owner( $home_dir->child('.perlcrc'), $from ),
+            'a .perlcrc in the last directory: an error'
+          );
     }
 
 SKIP: {
@@ -175,18 +180,22 @@ SKIP: {
         # Too deep for its .perlcrc to be found: only git's modules lead to it
         my $repo = make_git_repo( { 'app/lib/Foo.pm' => "package Foo;\n1;\n" } );
         link_to_root_dir( $repo->child('app/lib/.perlcrc') );
-        is( search_error($repo), not_using( $repo->child('app/lib') ), q{a .perlcrc found from git's modules: an error} );
+        is( search_error($repo),
+            different_owner( $repo->child('app/lib/.perlcrc'), $repo ),
+            q{a .perlcrc found from git's modules: an error}
+          );
 
         # app/lib, which git's modules lead to, must not be used instead
         $repo = make_git_repo( { 'app/lib/Foo.pm' => "package Foo;\n1;\n" } );
         link_to_root_dir( $repo->child('.perlcrc') );
-        is( search_error($repo), not_using($repo), 'a .perlcrc at the git root: an error' );
+        is( search_error($repo), different_owner( $repo->child('.perlcrc'), $repo ), 'a .perlcrc at the git root: an error' );
     }
 };
 
 # Each in a tree of
 #     lib/.perlcrc
 #     home/lib/.perlcrc       nearer, unless the case gives another lib
+#     home/build/
 #     home/work/deep/
 subtest q{another user's, as root} => sub {
     if ( my $skip_reason = skip_reason_for_changing_owner() ) {
@@ -198,18 +207,22 @@ subtest q{another user's, as root} => sub {
             others    => [ 'lib', 'lib/.perlcrc', 'home', 'home/lib', 'home/lib/.perlcrc', 'home/work', 'home/work/deep' ],
             expected  => ['home/lib'],
         },
-        {   test_name          => 'a lib directory: an error',
-            others             => ['home/lib'],
-            expected_not_using => 'home/lib',
+        {   test_name            => 'a lib directory: an error',
+            others               => ['home/lib'],
+            expected_other_owner => 'home/lib',
         },
-        {   test_name          => 'a .perlcrc: an error',
-            others             => ['home/lib/.perlcrc'],
-            expected_not_using => 'home/lib',
+        {   test_name            => 'a .perlcrc: an error',
+            others               => ['home/lib/.perlcrc'],
+            expected_other_owner => 'home/lib/.perlcrc',
         },
-        {   test_name          => 'a link to a .perlcrc: an error',
-            link               => 'home/lib/.perlcrc',
-            others             => ['home/lib/.perlcrc'],
-            expected_not_using => 'home/lib',
+        {   test_name            => 'a link to a .perlcrc: an error',
+            link                 => 'home/lib/.perlcrc',
+            others               => ['home/lib/.perlcrc'],
+            expected_other_owner => 'home/lib/.perlcrc',
+        },
+        {   test_name => 'a directory without a .perlcrc, beside the lib directory: no matter',
+            others    => ['home/build'],
+            expected  => ['home/lib'],
         },
         {   test_name => 'stops at a directory above',
             others    => ['home'],
@@ -220,10 +233,10 @@ subtest q{another user's, as root} => sub {
             others    => ['.'],
             expected  => ['home'],
         },
-        {   test_name          => 'stops below a directory, a .perlcrc there: an error',
-            lib                => 'home',
-            others             => [ '.', 'home/.perlcrc' ],
-            expected_not_using => 'home',
+        {   test_name            => 'stops below a directory, a .perlcrc there: an error',
+            lib                  => 'home',
+            others               => [ '.', 'home/.perlcrc' ],
+            expected_other_owner => 'home/.perlcrc',
         },
     );
 
@@ -237,13 +250,14 @@ subtest q{another user's, as root} => sub {
         my $others    = $args->get_r('others');
 
         # One or the other
-        my $expected           = $args->get_o('expected');
-        my $expected_not_using = $args->get_o('expected_not_using');
+        my $expected             = $args->get_o('expected');
+        my $expected_other_owner = $args->get_o('expected_other_owner');
 
         $args->done;
 
         my $outer = make_tree();
         $outer->child( $lib, '.perlcrc' )->touchpath;
+        $outer->child('home/build')->mkdir;
 
         if ( defined $link ) {
             $outer->child($link)->remove;
@@ -256,8 +270,8 @@ subtest q{another user's, as root} => sub {
 
         my $from = $outer->child('home/work/deep');
 
-        if ( defined $expected_not_using ) {
-            is( search_error($from), not_using( $outer->child($expected_not_using) ), $test_name );
+        if ( defined $expected_other_owner ) {
+            is( search_error($from), different_owner( $outer->child($expected_other_owner), $from ), $test_name );
         } else {
             is( search($from), [ undef, real( map { $outer->child($_) } @$expected ) ], $test_name );
         }
@@ -288,9 +302,10 @@ sub link_to_root_dir {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = search_cwd($dir);
+    my @candidates = search_cwd($dir);
+    my $git_root   = @candidates ? $candidates[0]->git_root : undef;
 
-    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, map { $_->dir } @candidates;
 
     return \@found;
 }
@@ -306,14 +321,11 @@ sub search_error {
     return $message;
 }
 
-# The usage error when only $lib_dir is found, with another owner
-sub not_using {
-    my $lib_dir = shift;
+# The usage error when $path has another owner than $cwd
+sub different_owner {
+    my ( $path, $cwd ) = @_;
 
-    my $message
-        = "Not using a lib directory when it or its .perlcrc has a different owner than the cwd:\n"
-        . "    $lib_dir\n"
-        . 'Choose the lib directory with --lib';
+    my $message = "$path has a different owner than the cwd, $cwd.\nChoose the lib directory with --lib";
 
     return $message;
 }

@@ -58,13 +58,13 @@ works by default, it works with an option, or perlc stops with a clear error.
 
 ## Where the `.perlcrc` is saved
 
-It is in the lib directory today. **The plan is to save it in the parent by
-default,** beside `lib`, with an option to save it in the lib directory (#691).
+In the lib directory's parent, beside `lib`, naming it. `--config-in-lib` saves it
+in the lib directory instead. Decided in #691, and done in #704.
 
 | Where | For | Against |
 | --- | --- | --- |
-| **The lib directory** | Its location says what it configures. It is found from `@INC` on a deployed box, as the original monolith needs | `make install` installs it, which a CPAN distribution doesn't want. Out of sight |
 | **The parent** | `make install` leaves it alone. Sits beside `.perltidyrc` and the like, where people look for configuration | Has to name its lib directory. From `@INC`, perlc has to look one level up |
+| **The lib directory** | Its location says what it configures. It is deployed with the modules | `make install` installs it, which a CPAN distribution doesn't want. Out of sight |
 
 Why the parent:
 
@@ -78,14 +78,18 @@ The lib directory was the first choice for two reasons: it made a name such as
 `site_perl` easy to support, and the search of `@INC` simple. The idea came from
 the original tool, which marked its lib directory with a module inside.
 
-What the move has to settle:
+What the move settled:
 
-- **Naming the lib directory.** The file names it relative to itself, such as
-  `lib` or `site_perl`. One that names none means the directory it is in, so
-  existing files keep working, and so does one at a git root that is the lib
-  directory.
-- **Both files exist.** perlc stops and names both.
-- **`--lib` names another directory.** The file applies only to the one it names.
-- **The lib directory was renamed.** perlc stops and says the saved one is gone.
-- **Another user's file.** A `.perlcrc` can run commands, so the ownership check
-  (#634) has to cover the parent too.
+- **Only one per lib directory.** With two, perlc stops and says to delete one.
+  There is no precedence rule, as having both is a mistake.
+- **Nobody edits the file by hand.** To move it, delete it and run
+  `perlc config add` again. perlc doesn't move one, as that is rare.
+- **A bad one stops perlc:** badly formed, another user's, for a lib directory that
+  is gone, or for a child of the directory that `--lib` names. perlc says what is
+  wrong and repairs nothing, as a monolith's lib directory isn't renamed.
+- **One for a grandchild is skipped,** as it is another project's, such as in a
+  directory of checkouts.
+- **Another user's file.** A `.perlcrc` can run commands, so one in the parent must
+  have the lib directory's owner, even with `--lib` (#634).
+- **Problems found in `@INC`** only warn, as a stray file there shouldn't stop the
+  check of something else.

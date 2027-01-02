@@ -64,17 +64,6 @@ sub cwd {
     return $class->_new( Cwd::getcwd() );
 }
 
-# This user's home dir, as the environment gives it; undef if unset or missing
-sub home_dir {
-    my $class = shift;
-
-    my $home = $ENV{ $Config{osname} eq 'MSWin32' ? 'USERPROFILE' : 'HOME' };
-
-    my $home_dir = defined $home && -d $home ? $class->_new($home) : undef;
-
-    return $home_dir;
-}
-
 # As path, but ~ is an ordinary character
 sub _new {
     my ( $class, @parts ) = @_;
@@ -203,6 +192,17 @@ sub realpath {
     die "Could not find the real path of $self: $!\n" if !defined $realpath;
 
     return ref($self)->_new($realpath);
+}
+
+# True if this dir, which must exist, is this user's home dir, as the environment gives it
+sub is_home_dir {
+    my $self = shift;
+
+    my $home = $ENV{ $Config{osname} eq 'MSWin32' ? 'USERPROFILE' : 'HOME' };
+
+    return 0 if !defined $home || !-d $home;
+
+    return $self->is_same_as( __PACKAGE__->_new($home) );
 }
 
 # True if both lead to the same file or dir, which must exist

@@ -74,7 +74,9 @@ subtest 'a custom option with only a description' => sub {
     my $result  = run_perlc( qw(config add testdb), '--lib', $lib_dir, '--description', 'Point to the test db' );
     is( $result->{exit}, 0, 'saved without any options' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
-        $HEADER . "---\ncustom_options:\n  -\n    description: 'Point to the test db'\n    name: testdb\n" . $NAMESPACES,
+        $HEADER
+            . "---\ncustom_options:\n  -\n    description: 'Point to the test db'\n    name: testdb\nlib_dir: .\n"
+            . $NAMESPACES,
         'saves no empty defaults'
       );
 };
@@ -238,11 +240,6 @@ subtest 'mistakes in a config subcommand are explained' => sub {
             args             => [qw(config add --description x)],
             expected_message => '--description is only for perlc config add <name>.',
         },
-        {   test_name        => 'a --description when compile checking',
-            args             => [qw(--description x)],
-            expected_message => '--description is only for perlc config add <name>.',
-            help_command     => 'perlc --help',
-        },
         {   test_name        => 'listing a custom option that is not saved',
             args             => [qw(config list nope)],
             expected_message => '--nope is neither a perlc option nor a saved custom option.',
@@ -274,7 +271,6 @@ subtest 'mistakes in a config subcommand are explained' => sub {
         my $test_name        = $named_args->get_r('test_name');
         my $args             = $named_args->get_r('args');
         my $expected_message = $named_args->get_r('expected_message');
-        my $help_command     = $named_args->get_o( 'help_command', 'perlc config --help' );
 
         $named_args->done;
 
@@ -282,7 +278,7 @@ subtest 'mistakes in a config subcommand are explained' => sub {
 
         is( $result->{exit}, 2, "$test_name: is a usage error" );
         is( $result->{stderr},
-            "$expected_message\n\nRun $help_command for usage.\n",
+            "$expected_message\n\nRun perlc config --help for usage.\n",
             "$test_name: says why, then where the usage is"
           );
     }

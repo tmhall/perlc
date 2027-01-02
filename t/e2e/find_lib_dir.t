@@ -60,7 +60,7 @@ subtest 'the lib directory is elsewhere in the git repository' => sub {
     # From where the notice was shown, as the user would
     $result = run_perlc_in( $cwd, qw(config add) );
     is( $result->{exit}, 0, 'perlc config add exits 0' ) or diag $result->{stderr};
-    ok( $repo->child( 'perl', 'lib', '.perlcrc' )->exists, 'saves the .perlcrc in the lib directory' );
+    ok( $repo->child( 'perl', '.perlcrc' )->exists, 'saves the .perlcrc beside the lib directory' );
     unlike( $result->{stderr}, $FOUND_FROM_GIT_RE, 'without the notice, as it is being saved' );
 
     $result = run_perlc_in($cwd);

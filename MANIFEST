@@ -4,6 +4,8 @@ CONTRIBUTING.md
 lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
+lib/App/perlc/LibCandidate.pm
+lib/App/perlc/LibCandidate/SourceRules.pm
 lib/App/perlc/LibEntry.pm
 lib/App/perlc/LibPath.pm
 lib/App/perlc/LibPathFinder.pm
@@ -47,6 +49,7 @@ t/component/find_lib_dir.t
 t/component/git.t
 t/component/inc.t
 t/component/perlcrc.t
+t/component/perlcrc_in_parent.t
 t/component/plugins.t
 t/component/relative_file.t
 t/component/script_id.t
@@ -54,7 +57,9 @@ t/component/search_cwd_stops.t
 t/e2e/build.t
 t/e2e/compile_check.t
 t/e2e/config.t
+t/e2e/config_add_only.t
 t/e2e/config_custom_options.t
+t/e2e/config_in_parent.t
 t/e2e/config_value_token.t
 t/e2e/empty_option_values.t
 t/e2e/fake_missing_cpan.t

@@ -13,8 +13,8 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
-    find_perlcrc
-    get_inc_lib_dirs
+    find_lib_dir
+    search_inc
 );
 use App::perlc::Path;
 
@@ -52,7 +52,7 @@ my @cases = (
     {   name                       => 'a badly formed .perlcrc is ignored',
         dirs                       => [ { '.perlcrc' => "surprise: {}\n", 'App/perlc.pm' => '' } ],
         expected_indexes           => [],
-        unloadable_reason_by_index => { 0 => 'it has unknown fields: surprise' },
+        unloadable_reason_by_index => { 0 => 'has unknown fields: surprise' },
     },
     {   name             => 'a .perlcrc in a shared directory is ignored',
         dirs             => [ { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '', 'Moose.pm' => '', 'Try/Tiny.pm' => '' } ],
@@ -109,7 +109,7 @@ my @cases = (
     my $dir = make_dir( { '.perlcrc' => $SAVES_APP_PERLC, 'App/perlc.pm' => '' } );
 
     local @INC = ( @INC, "$dir" );
-    get_inc_lib_dirs();
+    search_inc();
 }
 
 subtest 'lib directories found from @INC' => sub {
@@ -140,12 +140,13 @@ subtest 'lib directories found from @INC' => sub {
             my @lib_dirs;
             my $warnings = warnings {
                 local @INC = @inc;
-                @lib_dirs = get_inc_lib_dirs( cwd_lib_dirs => [ @dirs[@$cwd_lib_dir_indexes] ] );
+                @lib_dirs = map { $_->dir } search_inc( skip => [ @dirs[@$cwd_lib_dir_indexes] ] );
             };
 
             is( [ map {"$_"} @lib_dirs ], [ map {"$dirs[$_]"} @$expected_indexes ], 'the lib directories found' );
-            my @unloadable_warnings
-                = map {"Ignoring @{[ $dirs[$_]->child('.perlcrc') ]} in \@INC, as $unloadable_reason_by_index->{$_}.\n"}
+            my @unloadable_warnings = map {
+                "Ignoring the .perlcrc for $dirs[$_] in \@INC:\n@{[ $dirs[$_]->child('.perlcrc') ]} $unloadable_reason_by_index->{$_}\n\n"
+                }
                 sort { $a <=> $b } keys %$unloadable_reason_by_index;
             my @ignored_warnings = map { ignored_warning( $dirs[$_], $ignored_reason_by_index->{$_} ) }
                 sort { $a <=> $b } keys %$ignored_reason_by_index;
@@ -190,7 +191,7 @@ subtest 'the note that @INC holds a copy' => sub {
 };
 
 # Found from git's modules: the note says so, not a separate notice, and how to save it,
-# unless it is lib at the git root
+# unless it is lib at the git root or is saved
 subtest 'the note that @INC holds a copy, for a lib directory found from git' => sub {
     skip_all 'git is not available' if !has_git();
 
@@ -207,19 +208,30 @@ subtest 'the note that @INC holds a copy, for a lib directory found from git' =>
             lib_dir => 'perl/lib',
             to_save => "To save it, run:\n    perlc config add\n",
         },
+        {   name     => 'saved: the notice still says how it was found',
+            lib_dir  => 'perl/lib',
+            to_save  => '',
+            is_saved => 1,
+        },
     );
 
     plan scalar @lib_dir_cases;
 
     for my $case (@lib_dir_cases) {
-        my $args    = Local::NamedArgs->new(%$case);
-        my $name    = $args->get_r('name');
-        my $lib_dir = $args->get_r('lib_dir');
-        my $to_save = $args->get_r('to_save');
+        my $args     = Local::NamedArgs->new(%$case);
+        my $name     = $args->get_r('name');
+        my $lib_dir  = $args->get_r('lib_dir');
+        my $to_save  = $args->get_r('to_save');
+        my $is_saved = $args->get_o('is_saved');
 
         $args->done;
 
         my $repo = make_git_repo( { "$lib_dir/Foo.pm" => "package Foo;\n1;\n" } )->realpath;
+
+        if ($is_saved) {
+            $repo->child("$lib_dir/.perlcrc")->spew_utf8("namespaces:\n  - Foo\n");
+        }
+
         my $copy = make_dir( { '.perlcrc' => "namespaces:\n  - Foo\n", 'Foo.pm' => '' } )->realpath;
 
         is( stderr_with_inc( $repo, $copy ),
@@ -243,10 +255,10 @@ subtest 'the notice for a lib directory found from @INC' => sub {
     my $cwd = App::perlc::Path->cwd;
     chdir File::Spec->rootdir or die "chdir to the root directory: $!";
 
-    my $found_perlcrc;
+    my $found_lib_dir;
     my $warnings = warnings {
         local @INC = ("$lib_dir");
-        $found_perlcrc = find_perlcrc();
+        ($found_lib_dir) = find_lib_dir();
     };
 
     chdir $cwd or die "chdir $cwd: $!";
@@ -255,7 +267,7 @@ subtest 'the notice for a lib directory found from @INC' => sub {
         ["Using the lib directory $lib_dir from \@INC, as none was found from the cwd.\n\n"],
         'names the lib directory and why'
       );
-    is( $found_perlcrc->lib_path->stringify, "$lib_dir", 'and returns its .perlcrc' );
+    is( "$found_lib_dir", "$lib_dir", 'and returns it' );
 };
 
 # Not a usage error, as a badly formed one is: dies, rather than being ignored
@@ -270,7 +282,7 @@ subtest 'an unreadable .perlcrc in @INC' => sub {
 
     my $error = dies {
         local @INC = ("$dir");
-        get_inc_lib_dirs();
+        search_inc();
     };
 
     is( $error, "Could not read $perlcrc: Permission denied\n", 'dies with the error reading it' );
@@ -314,7 +326,8 @@ sub ignored_warning {
     my ( $dir, $difference ) = @_;
 
     my $ignored_warning
-        = "Ignoring @{[ $dir->child('.perlcrc') ]} in \@INC, as $difference.\n"
+        = "Ignoring the .perlcrc for $dir in \@INC:\n"
+        . "@{[ $dir->child('.perlcrc') ]} is out of date, as $difference.\n"
         . "If it was installed by mistake with other modules, delete it.\n"
         . "If perlc should check $dir, run perlc config add --lib $dir to update it.\n\n";
 

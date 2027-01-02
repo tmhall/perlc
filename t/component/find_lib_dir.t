@@ -9,17 +9,18 @@ use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
-    find_perlcrc
+    find_lib_dir
     search_cwd
 );
 use App::perlc::Path qw(path);
+use App::perlc::UsageError;
 
 use Local::NamedArgs;
 use Local::PerlcTest qw(has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-plan 6;
+plan 8;
 
 # Finding the lib dir by walking up from cwd, without --lib
 
@@ -105,11 +106,6 @@ my @cases = (
         from     => 'a/lib',
         expected => [ '.', 'a/lib', 'b/lib', 'c/lib' ],
     },
-    {   name     => 'no modules',
-        files    => { 'README' => "Not perl\n" },
-        from     => '.',
-        expected => ['.'],
-    },
     {   name  => 'a .perlcrc closer than the .git',
         files => {
             'lib/.perlcrc'   => '',
@@ -129,14 +125,14 @@ my @cases = (
         from     => 'lib',
         expected => [ undef, '.' ],
     },
-    {   name  => 'a .perlcrc in a child of the git root, over one at the root',
+    {   name  => 'a .perlcrc at the git root, over one in a child',
         files => {
             '.perlcrc'     => '',
             'lib/.perlcrc' => '',
             'Foo.pm'       => module('Foo'),
         },
         from     => '.',
-        expected => [ undef, 'lib' ],
+        expected => [ undef, '.' ],
     },
 
     # Too deep for the search to find their .perlcrc: only git's modules lead to them
@@ -170,6 +166,15 @@ my @cases = (
         },
         from     => '.',
         expected => [ '.', 'a/x/lib', 'c/z/lib' ],
+    },
+    {   name  => 'a deep .perlcrc beside its lib directory, in a directory that holds a module too',
+        files => {
+            'a/x/.perlcrc'  => "lib_dir: lib\n",
+            'a/x/Helper.pm' => module('Helper'),
+            'a/x/lib/A.pm'  => module('A'),
+        },
+        from     => '.',
+        expected => [ '.', 'a/x/lib' ],
     },
     {   name  => 'a deep .perlcrc in a test directory is not used',
         files => {
@@ -222,6 +227,14 @@ subtest 'untracked modules are not counted' => sub {
     is( search($repo), [ real( $repo, $repo->child('lib') ) ], 'only the tracked lib directory' );
 };
 
+subtest 'a git repository without modules' => sub {
+    plan 1;
+
+    my $repo = make_git_repo( { 'README' => "Not perl\n" } );
+
+    is( search_error($repo), no_modules($repo), 'an error' );
+};
+
 subtest 'a .git file, as in a worktree or submodule' => sub {
     plan 2;
 
@@ -241,7 +254,7 @@ subtest 'a .perlcrc above the git root is not reached' => sub {
     my $inner = $outer->child('repo');
     $repo->move($inner);
 
-    is( search($inner), [ real($inner) ], 'stops at the git root with nothing found' );
+    is( search_error($inner), no_modules($inner), 'stops at the git root with nothing found' );
 };
 
 # As / under Termux on Android (#475)
@@ -271,13 +284,39 @@ subtest 'a directory above the cwd that perlc cannot read' => sub {
     is( $found, [ undef, real( $outer->child('lib') ) ], 'walks on past it' );
 };
 
+# As /lost+found on Linux: Perl 5.8.3 can't get the real path of one
+subtest 'a directory beside the lib directory that perlc cannot enter' => sub {
+    my $outer = temp_dir('outer');
+    my $cwd   = $outer->child('cwd')->mkdir;
+    $outer->child( 'lib', '.perlcrc' )->touchpath;
+
+    my $locked = $outer->child('locked')->mkdir;
+    $locked->chmod(0);
+
+    if ( opendir my $dh, $locked ) {
+        $locked->chmod(0700);
+        skip_all 'this user can enter a directory without permission, as root can';
+    }
+
+    plan 1;
+
+    my $found = eval { search($cwd) };
+    my $error = $@;
+
+    $locked->chmod(0700);    # For temp_dir to remove, or keep
+
+    die $error if $error;
+
+    is( $found, [ undef, real( $outer->child('lib') ) ], 'is passed over' );
+};
+
 # So perlc catches it, and only it, to show the usage
 subtest 'a --lib that does not exist throws App::perlc::UsageError' => sub {
     plan 2;
 
     my $missing = temp_dir('missing')->child('lib');
 
-    my $error = dies { find_perlcrc( lib_dir => "$missing" ) };
+    my $error = dies { find_lib_dir( lib_dir => "$missing" ) };
 
     isa_ok( $error, ['App::perlc::UsageError'], 'the error' );
     is( $error->message, "The --lib $missing does not exist", 'with the message' );
@@ -295,11 +334,33 @@ sub module {
 sub search {
     my $dir = shift;
 
-    my ( $git_root, @lib_dirs ) = search_cwd($dir);
+    my @candidates = search_cwd($dir);
+    my $git_root   = @candidates ? $candidates[0]->git_root : undef;
 
-    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, @lib_dirs;
+    my @found = map { defined $_ ? path($_)->realpath->stringify : undef } $git_root, map { $_->dir } @candidates;
 
     return \@found;
+}
+
+# The usage error searching from $dir, as a string
+sub search_error {
+    my $dir = shift;
+
+    my $error       = dies { search_cwd($dir) };
+    my $usage_error = App::perlc::UsageError->caught($error) or die $error || "No error from $dir";
+    my $message     = $usage_error->message;
+
+    return $message;
+}
+
+# The usage error when the git repo at $git_root has no modules
+sub no_modules {
+    my $git_root = shift;
+
+    my $message
+        = "Found no lib directory from the modules in the git repository at $git_root.\nChoose the lib directory with --lib";
+
+    return $message;
 }
 
 # Each of @paths as a realpath string

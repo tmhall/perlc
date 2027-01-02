@@ -19,8 +19,8 @@ use Local::PerlcTest qw(make_lib_dir run_perlc temp_dir);
 
 my $HEADER = App::perlc::Perlcrc->HEADER;
 
-# Namespaces of %files, which perlc config add saves
-my $NAMESPACES = "namespaces:\n  - Foo\n  - Legacy::Old\n  - Soap::Slow\n";
+# What perlc config add always saves, for %files
+my $LIB_DIR_AND_NAMESPACES = "lib_dir: .\nnamespaces:\n  - Foo\n  - Legacy::Old\n  - Soap::Slow\n";
 
 my %files = (
     'Foo.pm'        => "package Foo;\nuse strict;\nuse warnings;\n1;\n",
@@ -59,22 +59,24 @@ subtest 'defaults' => sub {
     $result = run_perlc( qw(config delete), '--lib', $lib_dir, '--ignore', 'Legacy::' );
     is( $result->{exit}, 0, 'deleting the last value exits 0' ) or diag $result->{stderr};
     is( $lib_dir->child('.perlcrc')->slurp_utf8,
-        "$HEADER---\n$NAMESPACES", 'and leaves only the header and namespaces in the .perlcrc' );
+        "$HEADER---\n$LIB_DIR_AND_NAMESPACES",
+        'and leaves only the header, lib_dir and namespaces in the .perlcrc'
+      );
 };
 
 subtest 'bare perlc config add creates the .perlcrc' => sub {
     plan 6;
 
-    my $lib_dir = temp_dir('no_perlcrc');
-    $lib_dir->child('Foo.pm')->spew_utf8( $files{'Foo.pm'} );
+    my $lib_dir = temp_dir('no_perlcrc')->child('lib');
+    $lib_dir->child('Foo.pm')->touchpath->spew_utf8( $files{'Foo.pm'} );
 
     my $result = run_perlc( qw(config add), '--lib', $lib_dir );
     is( $result->{exit},   0,  'exits 0 with nothing to save' ) or diag $result->{stderr};
     is( $result->{stdout}, '', 'prints the empty defaults' );
-    ok( App::perlc::Perlcrc->new( lib_path => $lib_dir )->path->exists, 'the directory is now marked for perlc to find' );
-    is( $lib_dir->child('.perlcrc')->slurp_utf8,
-        "$HEADER---\nnamespaces:\n  - Foo\n",
-        'with only the header and namespaces in the .perlcrc'
+    ok( !$lib_dir->child('.perlcrc')->exists, 'not in the lib directory' );
+    is( $lib_dir->sibling('.perlcrc')->slurp_utf8,
+        "$HEADER---\nlib_dir: lib\nnamespaces:\n  - Foo\n",
+        'but beside it, with only the header, lib_dir and namespaces in the .perlcrc'
       );
 
     $result = run_perlc( qw(config list), '--lib', $lib_dir );
@@ -192,7 +194,7 @@ subtest 'namespaces' => sub {
     $result = run_perlc( qw(config add), '--lib', $lib_dir );
     is( $result->{exit},                         0,  'perlc config add exits 0' ) or diag $result->{stderr};
     is( $result->{stderr},                       '', 'without the warning, as it saves them' );
-    is( $lib_dir->child('.perlcrc')->slurp_utf8, "$HEADER---\n$NAMESPACES", 'saves the namespaces observed' );
+    is( $lib_dir->child('.perlcrc')->slurp_utf8, "$HEADER---\n$LIB_DIR_AND_NAMESPACES", 'saves the namespaces observed' );
 
     $result = run_script_only($lib_dir);
     is( $result->{stderr}, '', 'no warning once they match' );
@@ -259,7 +261,7 @@ subtest 'invalid .perlcrc' => sub {
 
 # A bug or an error reading it is not a usage error: dies with it, without the usage
 subtest 'unreadable .perlcrc' => sub {
-    my $lib_dir = make_lib_dir( { %files, '.perlcrc' => $NAMESPACES } );
+    my $lib_dir = make_lib_dir( { %files, '.perlcrc' => $LIB_DIR_AND_NAMESPACES } );
     my $perlcrc = $lib_dir->child('.perlcrc');
 
     $perlcrc->chmod(0);
@@ -277,7 +279,7 @@ subtest 'unreadable .perlcrc' => sub {
 sub out_of_date {
     my ( $lib_dir, $reason ) = @_;
 
-    return "The .perlcrc in $lib_dir is out of date, as $reason.\n" . "Run perlc config add --lib $lib_dir to update it.\n\n";
+    return "$lib_dir/.perlcrc is out of date, as $reason.\n" . "Run perlc config add --lib $lib_dir to update it.\n\n";
 }
 
 # run_perlc on $lib_dir, given @args, up to building the generated script, which

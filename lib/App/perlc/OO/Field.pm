@@ -125,8 +125,8 @@ sub clear_value {
 #                          display-only ones like --verbose
 #     global               every command takes it, the compile check and perlc
 #                          config alike, such as --lib; never saved
-#     config_only          only perlc config takes it, such as --description;
-#                          never saved
+#     config_add_only      only perlc config add takes it, such as --description;
+#                          a usage error anywhere else, and never saved
 #     first_pass           perlc uses it before the second pass of
 #                          App::perlc::CLI's new_from_argv, so a mistake in it is
 #                          an error in the first.  Any other dies if read from an
@@ -149,7 +149,7 @@ sub _OPTION_SETTINGS {
         hidden_cmd_aliases
         savable
         global
-        config_only
+        config_add_only
         first_pass
         plugin_module
         plugin_setting
@@ -228,10 +228,10 @@ sub is_global {
     return $self->{global};
 }
 
-sub is_config_only {
+sub is_config_add_only {
     my $self = shift;
 
-    return $self->{config_only};
+    return $self->{config_add_only};
 }
 
 sub is_first_pass {

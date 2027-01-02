@@ -34,7 +34,7 @@ custom_options:
         - 'My::Setup=DATABASE'
 END_OF_PERLCRC
 
-    App::perlc::Perlcrc->new( lib_path => make_lib_dir( { '.perlcrc' => $perlcrc_content } ) )->load;
+    App::perlc::Perlcrc->new( dir => make_lib_dir( { '.perlcrc' => $perlcrc_content } ) )->load;
 };
 
 subtest 'parses options and aliases' => sub {

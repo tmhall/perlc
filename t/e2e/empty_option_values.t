@@ -43,14 +43,14 @@ subtest 'a check' => sub {
 };
 
 subtest 'perlc config add' => sub {
-    my @options = grep { $_->is_config_only || $_->is_savable && !$_->is_flag } App::perlc::CLI->meta->getopt_options;
+    my @options = grep { !$_->is_flag && ( $_->is_config_add_only || $_->is_savable ) } App::perlc::CLI->meta->getopt_options;
 
     plan 3 * @options;
 
     for my $option (@options) {
         my $option_name    = $option->option_name;
-        my $expected_error = $option->is_list        ? 'has an empty value' : 'is empty';
-        my @custom_option  = $option->is_config_only ? 'soap'               : ();
+        my $expected_error = $option->is_list            ? 'has an empty value' : 'is empty';
+        my @custom_option  = $option->is_config_add_only ? 'soap'               : ();
         my $lib_dir        = make_lib_dir( \%files );
 
         my $result = run_perlc( qw(config add), @custom_option, "--$option_name", '', '--lib', $lib_dir );

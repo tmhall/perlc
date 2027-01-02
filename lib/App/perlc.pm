@@ -16,13 +16,15 @@ use Fcntl qw(
 
 use App::perlc::CLI;
 use App::perlc::Git;
+use App::perlc::LibCandidate;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
-    find_perlcrc
+    find_lib_dir
 );
 use App::perlc::OO;
 use App::perlc::Path qw(path);
+use App::perlc::Perlcrc;
 use App::perlc::Plugin;
 use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
@@ -144,7 +146,7 @@ sub build_script {
     if ( my $difference = $self->perlcrc->namespace_difference ) {
         my $lib_path = $self->given_lib_path;
 
-        warn "The .perlcrc in $lib_path is out of date, as $difference.\n"
+        warn "@{[ $self->perlcrc->path ]} is out of date, as $difference.\n"
             . "Run perlc config add --lib $lib_path to update it.\n\n";
     }
 
@@ -335,16 +337,27 @@ sub process_configuration {
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
-        my $found_perlcrc = find_perlcrc(
+        my ( $given_lib_path, $found_perlcrc ) = find_lib_dir(
             lib_dir       => $cli_initial->lib_dir,
             is_config_add => $cli_initial->is_config_action('add'),
         );
 
+        $self->lib_path($given_lib_path);
+
         if ($found_perlcrc) {
             $self->perlcrc($found_perlcrc);
-            $self->lib_path( $found_perlcrc->lib_path );
+
         } else {
-            confess 'find_perlcrc found no lib directory, and threw no usage error';
+            # In the parent, unless perlc would never find it there
+            my $is_in_parent = !$cli_initial->config_in_lib && App::perlc::LibCandidate->is_parent_searched($given_lib_path);
+
+            # Empty, for its defaults, and for perlc config add to save
+            my $new_perlcrc = App::perlc::Perlcrc->new_for_lib_dir(
+                lib_path     => $given_lib_path,
+                is_in_parent => $is_in_parent,
+            );
+
+            $self->perlcrc($new_perlcrc);
         }
 
         $self->perlcrc;
@@ -504,7 +517,7 @@ sub validate_script_id {
 sub validate_lib_dir_has_packages {
     my $self = shift;
 
-    return if $self->perlcrc->path->exists;
+    return if $self->perlcrc->is_saved;
 
     if ( !App::perlc::LibEntry->new( lib_dir => $self->lib_path )->contains_package ) {
         my $lib_path = $self->given_lib_path;

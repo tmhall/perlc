@@ -251,7 +251,7 @@ A file that dies, or one that can't be read, stops the compile check.
 
 =item --setup-eval-cmd E<lt>commandE<gt>
 
-Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory.
+Run a command that prints Perl code, and run that code with a string eval before any package is used, such as to set %ENV, @INC or package variables.  Can be given multiple times, and the commands run in the order given.  The shell, cmd.exe on Windows, runs the command from the lib directory, regardless of the CWD.
 
     --setup-eval-cmd '../bin/testdb_env --as-perl'
 
@@ -285,6 +285,8 @@ Print the full documentation.
     perlc config list [<name>]
 
 Save options to the lib directory's .perlcrc, as defaults, which apply to every compile check, or behind a custom option of your own, which applies only when given.  A config subcommand doesn't run the compile check.
+
+The .perlcrc is saved beside the lib directory.  Relative paths in it are relative to the lib directory.
 
 The subcommand comes first, then a custom option's name, if any, whose leading dashes are optional.  Everything else, such as --lib and the options to save, may follow in any order.
 
@@ -339,6 +341,10 @@ Given a name, delete from that custom option instead, or, given only the name, d
 =item perlc config list [E<lt>nameE<gt>]
 
 List the saved defaults as command line options, then each custom option with its description and options.  Given a name, list only that custom option.  perlc config alone does the same as perlc config list.
+
+=item --config-in-lib
+
+Create the .perlcrc in the lib directory, not beside it, such as when only the lib directory is deployed.  To move one that exists, delete it and add its options again, as perlc config list shows them.
 
 =item --description E<lt>descriptionE<gt>
 

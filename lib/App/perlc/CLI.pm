@@ -44,13 +44,22 @@ has given_custom_options => (
     },
 );
 
+has config_in_lib => (
+    is_option       => 1,
+    type            => 'flag',
+    config_add_only => 1,
+    first_pass      => 1,                                         # To place a new .perlcrc
+    cmd_flag        => 'config-in-lib',
+    documentation   => 'Create .perlcrc in the lib directory.',
+);
+
 has description => (
-    is_option     => 1,
-    type          => 'string',
-    config_only   => 1,
-    first_pass    => 1,                                         # To check a new custom option, which needs one
-    value_name    => '<text>',
-    documentation => 'The description of the custom option.',
+    is_option       => 1,
+    type            => 'string',
+    config_add_only => 1,
+    first_pass      => 1,                                         # To check a new custom option, which needs one
+    value_name      => '<text>',
+    documentation   => 'The description of the custom option.',
 );
 
 has env_override_json => (
@@ -465,23 +474,39 @@ sub custom_option_value_token {
     return $custom_option_value_token;
 }
 
-# Error on given options that can't be saved.  With allow_global_and_config_only,
-# also the global and config_only ones, which perlc config takes but doesn't save
+# Error on given options that can't be saved.  With allow_global_and_config_add_only,
+# also the global and config_add_only ones, which perlc config takes but doesn't save
 sub validate_only_savable {
     my ( $self, %args ) = @_;
 
-    my $allow_global_and_config_only = delete $args{allow_global_and_config_only};
+    my $allow_global_and_config_add_only = delete $args{allow_global_and_config_add_only};
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
     my @unsavable = grep { !$_->is_savable } $self->specified_options;
 
-    if ($allow_global_and_config_only) {
-        @unsavable = grep { !$_->is_global && !$_->is_config_only } @unsavable;
+    if ($allow_global_and_config_add_only) {
+        @unsavable = grep { !$_->is_global && !$_->is_config_add_only } @unsavable;
     }
 
     if (@unsavable) {
         App::perlc::UsageError->throw( join( ', ', map { '--' . $_->option_name } @unsavable ) . ' cannot be saved' );
+    }
+
+    return;
+}
+
+# Error on given options that only perlc config add takes, unless running it.  Given at
+# all, so also --no-config-in-lib
+sub validate_config_add_only {
+    my $self = shift;
+
+    return if $self->is_config_action('add');
+
+    if ( my @config_add_only = map { '--' . $_->option_name } grep { $_->is_config_add_only } $self->specified_options ) {
+        my $is_or_are = @config_add_only == 1 ? 'is' : 'are';
+
+        App::perlc::UsageError->throw( join( ', ', @config_add_only ) . " $is_or_are only for perlc config add." );
     }
 
     return;
@@ -668,8 +693,8 @@ sub print_help {
     my ( $usage, @sections, $footer );
 
     if ( defined $self->config_action ) {
-        my @global_and_config_only_options = grep { $_->is_global || $_->is_config_only } @options;
-        my @savable_options                = grep { $_->is_savable } @options;
+        my @global_and_config_add_only_options = grep { $_->is_global || $_->is_config_add_only } @options;
+        my @savable_options                    = grep { $_->is_savable } @options;
 
         $usage
             = "Usage: $script config add [<name>[=<TOKEN>]] [--description <text>]\n"
@@ -684,7 +709,7 @@ sub print_help {
 
         @sections = (
             {   heading => "Options for $script config:",
-                rows    => [ map { $row_for{ $_->name } } @global_and_config_only_options ],
+                rows    => [ map { $row_for{ $_->name } } @global_and_config_add_only_options ],
             },
             {   heading => 'Options to save or delete:',
                 rows    => [ map { $row_for{ $_->name } } @savable_options ],
@@ -694,7 +719,7 @@ sub print_help {
         $footer = "Run with --man for the full documentation.\n";
 
     } else {
-        my @run_options = grep { !$_->is_config_only } @options;
+        my @run_options = grep { !$_->is_config_add_only } @options;
 
         $usage
             = "Usage: $script [options]\n"
