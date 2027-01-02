@@ -55,8 +55,8 @@ subtest 'a copy with a line added' => sub {
 
         my $result = $run->();
 
-        like( $result->{stderr}, qr/^Package[ ]not[ ]loaded[ ]Foo::C\n/mx, "$test_name: fails" );
-        is( [ checked_packages($result) ], [qw(Foo::A Foo::C)], "$test_name: takes Foo::B for Foo::C" );
+        is( $result->{exit},               0,                          "$test_name: passes" ) or diag $result->{stderr};
+        is( [ checked_packages($result) ], [qw(Foo::A Foo::B Foo::C)], "$test_name: checks each package" );
     }
 };
 
@@ -76,8 +76,8 @@ subtest 'a copy of a script since replaced, with another list of modules' => sub
 
     my $result = check_script($copy);
 
-    like( $result->{stderr}, qr/^Package[ ]not[ ]loaded[ ]Foo::AA\n/mx, 'fails' );
-    is( [ checked_packages($result) ], [qw(Foo::A Foo::AA)], 'takes Foo::B for Foo::AA' );
+    is( $result->{exit},               0,                          'the copy passes' ) or diag $result->{stderr};
+    is( [ checked_packages($result) ], [qw(Foo::A Foo::B Foo::C)], 'checking its own packages' );
 };
 
 # Script perlc generates for $lib_dir, which prints each package it checks
