@@ -1,6 +1,6 @@
 Revision history for App-perlc
 
-0.062  Not Released
+0.062  2027-01-02
     [Added]
       - --config-in-lib creates the .perlcrc in the lib directory (#704).
     [Changed]
