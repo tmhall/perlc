@@ -83,6 +83,7 @@
 ^\.github/
 ^\.perlcriticrc$
 ^\.perltidyrc$
+\.perlcrc$
 ^docs/
 ^tools/
 ^xt/
