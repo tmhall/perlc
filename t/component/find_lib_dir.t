@@ -20,7 +20,7 @@ use Local::PerlcTest qw(has_git make_git_repo temp_dir);
 
 skip_all 'git is not available' if !has_git();
 
-plan 7;
+plan 8;
 
 # Finding the lib dir by walking up from cwd, without --lib
 
@@ -282,6 +282,32 @@ subtest 'a directory above the cwd that perlc cannot read' => sub {
     die $error if $error;
 
     is( $found, [ undef, real( $outer->child('lib') ) ], 'walks on past it' );
+};
+
+# As /lost+found on Linux: Perl 5.8.3 can't get the real path of one
+subtest 'a directory beside the lib directory that perlc cannot enter' => sub {
+    my $outer = temp_dir('outer');
+    my $cwd   = $outer->child('cwd')->mkdir;
+    $outer->child( 'lib', '.perlcrc' )->touchpath;
+
+    my $locked = $outer->child('locked')->mkdir;
+    $locked->chmod(0);
+
+    if ( opendir my $dh, $locked ) {
+        $locked->chmod(0700);
+        skip_all 'this user can enter a directory without permission, as root can';
+    }
+
+    plan 1;
+
+    my $found = eval { search($cwd) };
+    my $error = $@;
+
+    $locked->chmod(0700);    # For temp_dir to remove, or keep
+
+    die $error if $error;
+
+    is( $found, [ undef, real( $outer->child('lib') ) ], 'is passed over' );
 };
 
 # So perlc catches it, and only it, to show the usage

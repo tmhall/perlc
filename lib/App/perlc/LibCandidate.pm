@@ -135,11 +135,11 @@ has _perlcrc_in_parent => (
     default => sub {
         my $self = shift;
 
-        return if !__PACKAGE__->is_parent_searched( $self->dir );
-
         my $perlcrc = App::perlc::Perlcrc->new( dir => $self->dir->absolute->parent );
 
+        # First, as most dirs have none, and some can't be entered, as /lost+found
         return if !$perlcrc->path->exists;
+        return if !__PACKAGE__->is_parent_searched( $self->dir );
 
         $self->_validate_perlcrc_owner($perlcrc);
 
