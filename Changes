@@ -1,5 +1,9 @@
 Revision history for App-perlc
 
+0.063  Not Released
+    [Fixed]
+      - A copy of the --script-only script runs, even when edited (#722).
+
 0.062  2027-01-02
     [Added]
       - --config-in-lib creates the .perlcrc in the lib directory (#704).

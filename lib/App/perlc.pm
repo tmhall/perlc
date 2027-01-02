@@ -3,7 +3,7 @@ package App::perlc;
 use strict;
 use warnings;
 
-our $VERSION = '0.062';
+our $VERSION = '0.063';
 
 use Carp qw(confess);
 use Config qw(%Config);
@@ -186,13 +186,13 @@ my %runtime_args;
 BEGIN {
     %config = (
         original_cwd  => @{[ perl_literal($original_cwd) ]},
+        script_file   => @{[ perl_literal( $self->script_path->absolute->stringify ) ]},
         perlc_lib_dir => @{[ perl_literal( $self->perlc_lib_dir ) ]},
         plugin_files  => @{[ perl_literal( \%plugin_files ) ]},
     );
 
     # For App::perlc::Runtime->new
     %runtime_args = (
-        script_file   => @{[ perl_literal( $self->script_path->absolute->stringify ) ]},
         lib_dir       => @{[ perl_literal( $self->lib_path->stringify ) ]},
         given_lib_dir => @{[ perl_literal( $self->given_lib_path->stringify ) ]},
         package_count => @{[ scalar @relative_files ]},
@@ -205,6 +205,10 @@ END_OF_CONFIG
 
     # Quoted, so the same in every script: anything that varies goes in a hash above
     $fh->print(<<'END_OF_HEADER');
+# This file, even if it is an edited copy.  Before the chdir, which would break a
+# relative path
+BEGIN { open $runtime_args{script_fh}, '<', __FILE__ or die "Can't read @{[ __FILE__ ]}: $!\n" }
+
 # perlc usually runs this script without a path, to keep perl -c's messages short
 BEGIN {
     my $is_run_without_path = $0 !~ m{[/\\]};
@@ -214,7 +218,7 @@ BEGIN {
         chdir $config{original_cwd}
             or die "Can't change back to the directory perlc started in: $!\n";
 
-        $0 = $runtime_args{script_file};    # So FindBin still finds it
+        $0 = $config{script_file};    # So FindBin still finds it
     }
 }
 
