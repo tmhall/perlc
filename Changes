@@ -4,23 +4,10 @@ Revision history for App-perlc
     [Added]
       - --config-in-lib creates the .perlcrc in the lib directory (#704).
     [Changed]
+      - A .perlcrc saved by this version can't be read by earlier ones (#704).
       - A new .perlcrc is saved beside the lib directory, so it isn't installed
         (#704).
-      - A .perlcrc saved by this version can't be read by earlier ones (#704).
       - A lib directory at the git root is no longer announced (#690).
-    [Internal]
-      - Move finding the lib directory to App::perlc::LibPathFinder (#705).
-      - Rename App::perlc::Perlcrc's dir to lib_dir (#706).
-      - Split the test of where the search stops out of search_cwd (#706).
-      - Split the list of directories to search out of search_cwd (#709).
-      - Rename App::perlc::Perlcrc's lib_dir to lib_path (#709).
-      - Return the loaded .perlcrc from find_lib_dir, now find_perlcrc (#709).
-      - Fail loudly if find_lib_dir finds lib directories in an unknown way (#694).
-      - Split find_lib_dir where a branch finds the lib directory (#694).
-      - Lay out find_lib_dir's error messages alike (#696).
-      - Wrap the SUPPORT text in the POD (#700).
-      - Remove lib/.perlcrc, and the Makefile.PL code that kept it from being
-        installed (#711).
 
 0.061  2026-12-27
     [Fixed]
