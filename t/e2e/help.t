@@ -90,7 +90,7 @@ subtest 'perlc config has its own help' => sub {
         'with the config usage'
     );
     like( $result->{stdout}, qr/^--description\.  With =<TOKEN>, the custom option takes a value/m, 'explaining a value token' );
-    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--config-in-lib\s+Keep/m,          'its own options' );
+    like( $result->{stdout}, qr/^Options for perlc config:\n\n\s+--config-in-lib\s+Create/m,        'its own options' );
     like( $result->{stdout}, qr/^\s+--description <text>\s+The description/m,                       'one with a value' );
     like( $result->{stdout}, qr/^Options to save or delete:\n\n\s+--env-override-json/m,            'the options it saves' );
     unlike( $result->{stdout}, qr/--verbose/, 'without those it cannot save' );

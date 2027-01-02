@@ -48,16 +48,9 @@ has config_in_lib => (
     is_option       => 1,
     type            => 'flag',
     config_add_only => 1,
+    first_pass      => 1,                                         # To place a new .perlcrc
     cmd_flag        => 'config-in-lib',
-    documentation   => 'Keep .perlcrc in the lib directory.',
-);
-
-has config_in_parent => (
-    is_option       => 1,
-    type            => 'flag',
-    config_add_only => 1,
-    cmd_flag        => 'config-in-parent',
-    documentation   => 'Keep .perlcrc beside the lib directory.',
+    documentation   => 'Create .perlcrc in the lib directory.',
 );
 
 has description => (

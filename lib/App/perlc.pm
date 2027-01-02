@@ -16,6 +16,7 @@ use Fcntl qw(
 
 use App::perlc::CLI;
 use App::perlc::Git;
+use App::perlc::LibCandidate;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
@@ -343,8 +344,21 @@ sub process_configuration {
 
         $self->lib_path($given_lib_path);
 
-        # None yet: an empty one, for its defaults, and for perlc config add to save
-        $self->perlcrc( $found_perlcrc || App::perlc::Perlcrc->new_for_lib_dir($given_lib_path) );
+        if ($found_perlcrc) {
+            $self->perlcrc($found_perlcrc);
+
+        } else {
+            # In the parent, unless perlc would never find it there
+            my $is_in_parent = !$cli_initial->config_in_lib && App::perlc::LibCandidate->is_parent_searched($given_lib_path);
+
+            # Empty, for its defaults, and for perlc config add to save
+            my $new_perlcrc = App::perlc::Perlcrc->new_for_lib_dir(
+                lib_path     => $given_lib_path,
+                is_in_parent => $is_in_parent,
+            );
+
+            $self->perlcrc($new_perlcrc);
+        }
 
         $self->perlcrc;
     };

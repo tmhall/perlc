@@ -344,11 +344,7 @@ List the saved defaults as command line options, then each custom option with it
 
 =item --config-in-lib
 
-Save the .perlcrc in the lib directory instead, such as when only the lib directory is deployed.
-
-=item --config-in-parent
-
-Move the .perlcrc back beside the lib directory.
+Create the .perlcrc in the lib directory, not beside it, such as when only the lib directory is deployed.  To move one that exists, delete it and add its options again, as perlc config list shows them.
 
 =item --description E<lt>descriptionE<gt>
 

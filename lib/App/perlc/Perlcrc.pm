@@ -3,6 +3,7 @@ package App::perlc::Perlcrc;
 use strict;
 use warnings;
 
+use Carp qw(confess);
 use YAML::Tiny ();
 
 use App::perlc::CLI;
@@ -68,16 +69,19 @@ sub HEADER {
 END
 }
 
-# For a lib dir without one: empty, for perlc config add to fill and save.  In the
-# parent, if perlc would find it there
+# For a lib dir without one: empty, for perlc config add to fill and save
 sub new_for_lib_dir {
-    my ( $class, $lib_path ) = @_;
+    my ( $class, %args ) = @_;
 
-    my $perlcrc = $class->new( dir => $lib_path );
+    my $lib_path     = delete $args{lib_path} or confess 'lib_path is required';
+    my $is_in_parent = delete $args{is_in_parent};
 
-    if ( $perlcrc->_would_be_found_in_parent ) {
-        $perlcrc->move_to_parent;
-    }
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $perlcrc
+        = $is_in_parent
+        ? $class->new( dir => $lib_path->parent, lib_dir => $lib_path->basename )
+        : $class->new( dir => $lib_path );
 
     return $perlcrc;
 }
@@ -87,13 +91,10 @@ sub new_for_lib_dir {
 
 # Dir the .perlcrc is in: its lib dir, or that one's parent.  Told, never searched
 # for: see App::perlc::LibCandidate.  Not saved
-has dir => (
-    writable => 1,
-    required => 1,
-);
+has dir => ( required => 1 );
 
-# Path of the file loaded, which save replaces; undef if none.  Not saved
-has saved_path => ( writable => 1 );
+# True once loaded from a file, which save replaces.  Not saved
+has is_saved => ( writable => 1 );
 
 # Lib dir the .perlcrc configures, by its name in dir, or . for dir itself.  One
 # that names none, as saved before perlc 0.062, is for dir itself
@@ -148,48 +149,6 @@ sub is_in_lib_dir {
     my $self = shift;
 
     return $self->lib_dir eq '.';
-}
-
-sub is_saved {
-    my $self = shift;
-
-    return defined $self->saved_path;
-}
-
-# For save to write it in the lib dir
-sub move_to_lib_dir {
-    my $self = shift;
-
-    $self->dir( $self->lib_path );
-    $self->lib_dir('.');
-
-    return;
-}
-
-# For save to write it in the lib dir's parent, naming the lib dir
-sub move_to_parent {
-    my $self = shift;
-
-    return if !$self->is_in_lib_dir;
-
-    my $lib_path = $self->lib_path;
-
-    if ( !$self->_would_be_found_in_parent ) {
-        App::perlc::UsageError->throw("--config-in-parent: perlc never searches above $lib_path, so would not find the .perlcrc");
-    }
-
-    $self->dir( $lib_path->parent );
-    $self->lib_dir( $lib_path->basename );
-
-    return;
-}
-
-sub _would_be_found_in_parent {
-    my $self = shift;
-
-    require App::perlc::LibCandidate;    # which loads this module
-
-    return App::perlc::LibCandidate->is_parent_searched( $self->lib_path );
 }
 
 # Command line the custom options act on
@@ -282,7 +241,7 @@ sub load {
     my $hash = $self->_read_yaml;
 
     if ( $path->exists ) {
-        $self->saved_path($path);
+        $self->is_saved(1);
     }
 
     if ( ref $hash ne 'HASH' ) {
@@ -462,8 +421,9 @@ sub validate_config_command {
         App::perlc::UsageError->throw('--description is only for perlc config add <name>.');
     }
 
-    if ( $cli->config_in_lib && $cli->config_in_parent ) {
-        App::perlc::UsageError->throw('Give --config-in-lib or --config-in-parent, not both.');
+    if ( $cli->config_in_lib && $self->is_saved ) {
+        App::perlc::UsageError->throw( "--config-in-lib is only for creating a .perlcrc, and @{[ $self->path ]} exists.\n"
+                . 'To create it again in the lib directory, delete it first' );
     }
 
     if ( $cli->is_config_action('add') ) {
@@ -591,12 +551,6 @@ sub process_config_add {
 
     return if !$cli->is_config_action('add');
 
-    if ( $cli->config_in_lib ) {
-        $self->move_to_lib_dir;
-    } elsif ( $cli->config_in_parent ) {
-        $self->move_to_parent;
-    }
-
     # Saved even without options: bare config add creates the .perlcrc,
     # marking dir for perlc to find
     $self->namespaces( [ App::perlc::LibEntry->new( lib_dir => $self->lib_path )->namespaces ] );
@@ -635,9 +589,8 @@ sub process_config_add {
 sub save {
     my $self = shift;
 
-    my $is_moving = $self->is_saved && $self->saved_path ne $self->path;
-
-    if ( $self->path->exists && ( $is_moving || !$self->is_saved ) ) {
+    # In the parent, for a lib dir beside this one
+    if ( !$self->is_saved && $self->path->exists ) {
         my $other = App::perlc::Perlcrc->new( dir => $self->dir )->load;
 
         App::perlc::UsageError->throw( "@{[ $other->path ]} is already for the lib directory @{[ $other->lib_path ]}.\n"
@@ -645,11 +598,6 @@ sub save {
     }
 
     $self->path->spew_utf8( $self->HEADER . YAML::Tiny->new( $self->TO_HASH )->write_string );
-
-    # Only once written, so a failure loses nothing
-    if ($is_moving) {
-        $self->saved_path->remove;
-    }
 
     return;
 }

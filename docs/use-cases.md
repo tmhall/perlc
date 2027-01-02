@@ -82,7 +82,8 @@ What the move settled:
 
 - **Only one per lib directory.** With two, perlc stops and says to delete one.
   There is no precedence rule, as having both is a mistake.
-- **Nobody edits the file by hand.** `perlc config add` moves it.
+- **Nobody edits the file by hand.** To move it, delete it and run
+  `perlc config add` again. perlc doesn't move one, as that is rare.
 - **A bad one stops perlc:** badly formed, another user's, for a lib directory that
   is gone, or for a child of the directory that `--lib` names. perlc says what is
   wrong and repairs nothing, as a monolith's lib directory isn't renamed.

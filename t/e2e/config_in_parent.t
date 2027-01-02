@@ -18,8 +18,8 @@ use Local::PerlcTest qw(
     temp_dir
 );
 
-# Where perlc config add saves the .perlcrc: beside the lib dir or in it, and moving it
-# from one to the other.  In expected errors, ROOT is the dir each case is in.
+# Where perlc config add saves the .perlcrc: beside the lib dir or in it.  In expected
+# errors, ROOT is the dir each case is in.
 
 my $FOO = "package Foo;\nuse strict;\nuse warnings;\n1;\n";
 
@@ -48,26 +48,6 @@ subtest 'perlc config add' => sub {
             args           => [],
             expected_files => { '.perlcrc' => $IN_PARENT },
         },
-        {   test_name      => '--config-in-parent moves one from the lib directory',
-            files          => { 'lib/.perlcrc' => '' },
-            args           => ['--config-in-parent'],
-            expected_files => { '.perlcrc' => $IN_PARENT },
-        },
-        {   test_name      => '--config-in-lib moves one from the parent',
-            files          => { '.perlcrc' => $IN_PARENT },
-            args           => ['--config-in-lib'],
-            expected_files => { 'lib/.perlcrc' => $IN_LIB },
-        },
-        {   test_name      => '--config-in-lib keeps one already there',
-            files          => { 'lib/.perlcrc' => '' },
-            args           => ['--config-in-lib'],
-            expected_files => { 'lib/.perlcrc' => $IN_LIB },
-        },
-        {   test_name      => '--config-in-parent keeps one already there',
-            files          => { '.perlcrc' => $IN_PARENT },
-            args           => ['--config-in-parent'],
-            expected_files => { '.perlcrc' => $IN_PARENT },
-        },
     );
 
     plan 3 * @cases;
@@ -86,7 +66,7 @@ subtest 'perlc config add' => sub {
         my $default_cli = %files ? "  lib_print: '1'\n" : '';
         my $dir         = make_dir( { 'lib/Foo.pm' => $FOO, %files } );
         my $result      = run_perlc_in( $dir, qw(config add --script-id app --lib lib), @$add_args );
-        my %found       = map { $_ => $dir->child($_)->slurp_utf8 } grep { $dir->child($_)->exists } '.perlcrc', 'lib/.perlcrc';
+        my %found       = perlcrcs_in($dir);
         my %expected_file
             = map { $_ => "---\ndefault_cli:\n$default_cli  script_id: app\n$expected_files->{$_}namespaces:\n  - Foo\n" }
             keys %$expected_files;
@@ -107,21 +87,23 @@ subtest 'perlc config add, refused' => sub {
             args           => [qw(config add --lib lib)],
             expected_error => ".perlcrc is already for the lib directory lib2.\nTo save one in lib, give --config-in-lib",
         },
-        {   test_name      => 'moving one to the parent, which has one for another lib directory',
-            files          => { '.perlcrc' => "lib_dir: lib2\n", 'lib2/Foo.pm' => $FOO, 'lib/.perlcrc' => '' },
-            args           => [qw(config add --lib lib --config-in-parent)],
-            expected_error => ".perlcrc is already for the lib directory lib2.\nTo save one in lib, give --config-in-lib",
-        },
         {   test_name      => 'the parent has one for a lib directory that is gone',
             files          => { '.perlcrc' => "lib_dir: lib2\n" },
             args           => [qw(config add --lib lib)],
             expected_error => "ROOT/.perlcrc is for the lib directory lib2, which is gone.\n"
                 . 'Delete the file if it is out of date',
         },
-        {   test_name      => 'both options',
-            files          => {},
-            args           => [qw(config add --lib lib --config-in-lib --config-in-parent)],
-            expected_error => 'Give --config-in-lib or --config-in-parent, not both.',
+        {   test_name      => '--config-in-lib, with one in the parent',
+            files          => { '.perlcrc' => $IN_PARENT },
+            args           => [qw(config add --lib lib --config-in-lib)],
+            expected_error => "--config-in-lib is only for creating a .perlcrc, and ROOT/.perlcrc exists.\n"
+                . 'To create it again in the lib directory, delete it first',
+        },
+        {   test_name      => '--config-in-lib, with one in the lib directory',
+            files          => { 'lib/.perlcrc' => '' },
+            args           => [qw(config add --lib lib --config-in-lib)],
+            expected_error => "--config-in-lib is only for creating a .perlcrc, and lib/.perlcrc exists.\n"
+                . 'To create it again in the lib directory, delete it first',
         },
     );
 
@@ -137,15 +119,15 @@ subtest 'perlc config add, refused' => sub {
         $args->done;
 
         my $dir    = make_dir( { 'lib/Foo.pm' => $FOO, %$files } );
-        my $before = $dir->child('.perlcrc')->exists ? $dir->child('.perlcrc')->slurp_utf8 : undef;
+        my %before = perlcrcs_in($dir);
         my $result = run_perlc_in( $dir, @$perlc_args );
-        my $after  = $dir->child('.perlcrc')->exists ? $dir->child('.perlcrc')->slurp_utf8 : undef;
+        my %after  = perlcrcs_in($dir);
 
         ( my $stderr = $result->{stderr} ) =~ s/\Q$dir\E/ROOT/g;
 
         is( $result->{exit}, 2,                                                         "$test_name: is a usage error" );
         is( $stderr,         "$expected_error\n\nRun perlc config --help for usage.\n", "$test_name: says why" );
-        is( $after,          $before,                                                   "$test_name: changes nothing" );
+        is( \%after,         \%before,                                                  "$test_name: changes nothing" );
     }
 };
 
@@ -188,16 +170,12 @@ subtest 'a lib directory given as dots is saved by its name' => sub {
 subtest 'a lib directory at the git root' => sub {
     skip_all 'git is not available' if !has_git();
 
-    plan 4;
+    plan 2;
 
     my $repo = make_git_repo( { 'Foo.pm' => $FOO } )->realpath;
 
-    my $result = run_perlc_in( $repo, qw(config add --config-in-parent) );
-    is( $result->{exit}, 2, '--config-in-parent is a usage error' );
-    like( $result->{stderr}, qr/^--config-in-parent:[ ]perlc[ ]never[ ]searches[ ]above[ ]\Q$repo\E,/x, 'says why' );
-
-    $result = run_perlc_in( $repo, qw(config add) );
-    is( $result->{exit}, 0, 'without it, perlc config add exits 0' ) or diag $result->{stderr};
+    my $result = run_perlc_in( $repo, qw(config add) );
+    is( $result->{exit}, 0, 'perlc config add exits 0' ) or diag $result->{stderr};
     ok( $repo->child('.perlcrc')->exists, 'and saves it in the lib directory' );
 };
 
@@ -228,6 +206,15 @@ subtest 'a relative path saved in the parent' => sub {
         'each found from the lib directory'
     );
 };
+
+# Contents of each .perlcrc beside lib in $dir, or in it, by path
+sub perlcrcs_in {
+    my $dir = shift;
+
+    my %perlcrcs = map { $_ => $dir->child($_)->slurp_utf8 } grep { $dir->child($_)->exists } '.perlcrc', 'lib/.perlcrc';
+
+    return %perlcrcs;
+}
 
 # New dir holding $files, each path mapped to its content
 sub make_dir {

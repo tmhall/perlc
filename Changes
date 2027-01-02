@@ -2,7 +2,7 @@ Revision history for App-perlc
 
 0.062  Not Released
     [Added]
-      - --config-in-lib and --config-in-parent move the .perlcrc (#704).
+      - --config-in-lib creates the .perlcrc in the lib directory (#704).
     [Changed]
       - A new .perlcrc is saved beside the lib directory, so it isn't installed
         (#704).
