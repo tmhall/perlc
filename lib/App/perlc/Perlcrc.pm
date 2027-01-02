@@ -56,6 +56,9 @@ use App::perlc::Util qw(
 
 my $BASENAME = '.perlcrc';
 
+# ------------------------------------------------------------------------------
+# Class methods
+
 # Top of every .perlcrc, for anyone who finds it.  Each save rewrites the whole
 # file, so the only comment kept.
 sub HEADER {
@@ -65,8 +68,25 @@ sub HEADER {
 END
 }
 
+# For a lib dir without one: empty, for perlc config add to fill and save.  In the
+# parent, if perlc would find it there
+sub new_for_lib_dir {
+    my ( $class, $lib_path ) = @_;
+
+    my $perlcrc = $class->new( dir => $lib_path );
+
+    if ( $perlcrc->_would_be_found_in_parent ) {
+        $perlcrc->move_to_parent;
+    }
+
+    return $perlcrc;
+}
+
+# ------------------------------------------------------------------------------
+# Fields
+
 # Dir the .perlcrc is in: its lib dir, or that one's parent.  Told, never searched
-# for: see App::perlc::LibPathFinder.  Not saved
+# for: see App::perlc::LibCandidate.  Not saved
 has dir => (
     writable => 1,
     required => 1,
@@ -74,10 +94,6 @@ has dir => (
 
 # Path of the file loaded, which save replaces; undef if none.  Not saved
 has saved_path => ( writable => 1 );
-
-# True if the search up from the lib dir goes on to its parent, so finds a .perlcrc there.
-# Told, as dir is.  Not saved
-has is_parent_searched => ( writable => 1 );
 
 # Lib dir the .perlcrc configures, by its name in dir, or . for dir itself.  One
 # that names none, as saved before perlc 0.062, is for dir itself
@@ -107,6 +123,9 @@ has namespaces => (
     writable => 1,
     default  => sub { [] },
 );
+
+# ------------------------------------------------------------------------------
+# Instance methods
 
 # Where loaded from and saved to
 sub path {
@@ -153,10 +172,9 @@ sub move_to_parent {
 
     return if !$self->is_in_lib_dir;
 
-    # As given, for messages, unless that has no name
-    my $lib_path = $self->lib_path eq '.' ? $self->lib_path->absolute : $self->lib_path;
+    my $lib_path = $self->lib_path;
 
-    if ( !$self->is_parent_searched ) {
+    if ( !$self->_would_be_found_in_parent ) {
         App::perlc::UsageError->throw("--config-in-parent: perlc never searches above $lib_path, so would not find the .perlcrc");
     }
 
@@ -166,15 +184,12 @@ sub move_to_parent {
     return;
 }
 
-# Uid that owns both the lib dir and its .perlcrc, if it has one; -1, no user's, if
-# they differ
-sub owner {
+sub _would_be_found_in_parent {
     my $self = shift;
 
-    my $lib_dir_owner = $self->lib_path->owner;
-    my $owner         = !$self->is_saved || $self->path->owner == $lib_dir_owner ? $lib_dir_owner : -1;
+    require App::perlc::LibCandidate;    # which loads this module
 
-    return $owner;
+    return App::perlc::LibCandidate->is_parent_searched( $self->lib_path );
 }
 
 # Command line the custom options act on
@@ -284,6 +299,13 @@ sub load {
 
     if ( ref $lib_dir || !defined $lib_dir || $lib_dir eq '..' || $lib_dir !~ m{\A[^/\\]+\z} ) {
         App::perlc::UsageError->throw("$path must have lib_dir as the name of a directory beside it, or . for its own");
+    }
+
+    if ( $lib_dir ne '.' && !$self->dir->child($lib_dir)->is_dir ) {
+        App::perlc::UsageError->throw(
+            "$path is for the lib directory $lib_dir, which is gone.\n"    #
+                . 'Delete the file if it is out of date'
+        );
     }
 
     my $namespaces = $hash->{namespaces} || [];

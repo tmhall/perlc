@@ -19,10 +19,11 @@ use App::perlc::Git;
 use App::perlc::LibEntry;
 use App::perlc::LibPath;
 use App::perlc::LibPathFinder qw(
-    find_perlcrc
+    find_lib_dir
 );
 use App::perlc::OO;
 use App::perlc::Path qw(path);
+use App::perlc::Perlcrc;
 use App::perlc::Plugin;
 use App::perlc::PluginBuild;
 use App::perlc::RelativeFile;
@@ -335,17 +336,15 @@ sub process_configuration {
     $self->cli_initial($cli_initial);
 
     my $perlcrc = eval {
-        my $found_perlcrc = find_perlcrc(
+        my ( $given_lib_path, $found_perlcrc ) = find_lib_dir(
             lib_dir       => $cli_initial->lib_dir,
             is_config_add => $cli_initial->is_config_action('add'),
         );
 
-        if ($found_perlcrc) {
-            $self->perlcrc($found_perlcrc);
-            $self->lib_path( $found_perlcrc->lib_path );
-        } else {
-            confess 'find_perlcrc found no lib directory, and threw no usage error';
-        }
+        $self->lib_path($given_lib_path);
+
+        # None yet: an empty one, for its defaults, and for perlc config add to save
+        $self->perlcrc( $found_perlcrc || App::perlc::Perlcrc->new_for_lib_dir($given_lib_path) );
 
         $self->perlcrc;
     };

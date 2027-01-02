@@ -5,9 +5,9 @@ use warnings;
 
 BEGIN {
     our @EXPORT_OK = (    ## no critic (ProhibitQuotedWordLists) qw can't hold comments
-        'find_perlcrc',
-        'get_inc_perlcrcs',    # exported for tests
-        'search_cwd',          # exported for tests
+        'find_lib_dir',
+        'search_cwd',     # exported for tests
+        'search_inc',     # exported for tests
     );
 }
 
@@ -15,24 +15,22 @@ use Carp qw(confess);
 use Exporter qw(import);
 
 use App::perlc::Git;    # after import: may load this module back
+use App::perlc::LibCandidate;
 use App::perlc::LibEntry;
 use App::perlc::Path qw(path);
-use App::perlc::Perlcrc;
 use App::perlc::UsageError;
 use App::perlc::Util qw(
     any
 );
 
-# Finds the lib dir to compile check: from --lib, else up from the cwd, else in @INC
-#
-# Its .perlcrc is in it or in its parent, naming it, so the file is loaded to learn its
-# lib dir.  Only one per lib dir: see _confirm_only_perlcrc
+# Finds the lib dir to compile check: from --lib, else up from the cwd, else in @INC.
+# Each search collects App::perlc::LibCandidates, and there must be only one
 
-# Returns the lib dir's App::perlc::Perlcrc, loaded, empty if none is saved.  Its
-# lib_path is as given or found, for messages.  Dies with a usage error when there is no
-# lib dir, or its .perlcrc is badly formed.  lib_dir is --lib's value, undef when not
-# given.  is_config_add: running perlc config add, so not told to run it.
-sub find_perlcrc {
+# Returns the lib dir's path, as given or found, for messages, and its
+# App::perlc::Perlcrc, undef if it has none.  Dies with a usage error when there is no
+# one lib dir, or a .perlcrc is bad.  lib_dir is --lib's value, undef when not given.
+# is_config_add: running perlc config add, so not told to run it.
+sub find_lib_dir {
     my %args = @_;
 
     my $cli_lib_dir   = delete $args{lib_dir};
@@ -40,471 +38,278 @@ sub find_perlcrc {
 
     confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
 
+    my $lib_candidate;
+
     if ( defined $cli_lib_dir ) {
-        return _find_perlcrc_for_cli_lib( lib_dir => $cli_lib_dir, is_config_add => $is_config_add );
-    }
+        $lib_candidate = _candidate_for_cli_lib($cli_lib_dir);
 
-    my ( $cwd_git_root, @cwd_perlcrcs ) = search_cwd();
-    my @inc_perlcrcs = get_inc_perlcrcs( cwd_perlcrcs => \@cwd_perlcrcs );
+    } else {
+        my @cwd_candidates = search_cwd();
+        my @inc_candidates = search_inc( skip => [ map { $_->dir } @cwd_candidates ] );
 
-    my $error_finding_lib_dir;
+        if (@cwd_candidates) {
+            $lib_candidate = _choose_from_cwd(@cwd_candidates);
 
-    # One branch per way lib dir is found, in order of preference
-    if ( @cwd_perlcrcs > 1 ) {    ## no critic (ProhibitCascadingIfElse)
-        my $cwd_lib_dir_list = join '', map {"    @{[ $_->lib_path ]}\n"} @cwd_perlcrcs;
+            _warn_about_cwd_lib_dir(
+                lib_candidate  => $lib_candidate,
+                inc_candidates => \@inc_candidates,
+                is_config_add  => $is_config_add,
+            );
 
-        # All have a .perlcrc, or none
-        if ( $cwd_perlcrcs[0]->is_saved ) {
-            $error_finding_lib_dir                                                   #
-                = "Found several lib directories with a .perlcrc from the cwd:\n"    #
-                . $cwd_lib_dir_list                                                  #
-                . 'Choose one with --lib';
-        } elsif ($cwd_git_root) {
-            $error_finding_lib_dir
-                = "No lib directory holds most of the modules in the git repository at $cwd_git_root:\n"
-                . $cwd_lib_dir_list
-                . 'Choose one with --lib, and save it with perlc config add';
+        } elsif (@inc_candidates) {
+            $lib_candidate = _choose_from_inc(@inc_candidates);
+
+            warn "Using the lib directory @{[ $lib_candidate->dir ]} from \@INC, as none was found from the cwd.\n\n";
+
         } else {
-            confess "Found several lib directories, none with a .perlcrc, outside a git repository:\n$cwd_lib_dir_list";
+            App::perlc::UsageError->throw(
+                "Found no lib directory from the cwd or in \@INC.\n"    #
+                    . 'Choose one with --lib'
+            );
         }
-
-    } elsif ( @cwd_perlcrcs == 1 ) {
-        return _find_perlcrc_for_single_cwd_lib_dir(
-            cwd_perlcrc   => $cwd_perlcrcs[0],
-            cwd_git_root  => $cwd_git_root,
-            inc_perlcrcs  => \@inc_perlcrcs,
-            is_config_add => $is_config_add,
-        );
-
-    } elsif ($cwd_git_root) {
-        # @INC not searched: cwd is in a git repo, other than any there
-        $error_finding_lib_dir
-            = "Found no lib directory from the modules in the git repository at $cwd_git_root.\n"
-            . 'Choose the lib directory with --lib';
-
-    } elsif ( @inc_perlcrcs > 1 ) {
-        my $inc_lib_dir_list = join '', map {"    @{[ $_->lib_path ]}\n"} @inc_perlcrcs;
-
-        $error_finding_lib_dir
-            = "Found several lib directories with a .perlcrc in \@INC, as none was found from the cwd:\n"
-            . $inc_lib_dir_list
-            . 'Choose one with --lib';
-
-    } elsif ( @inc_perlcrcs == 1 ) {
-        warn "Using the lib directory @{[ $inc_perlcrcs[0]->lib_path ]} from \@INC, as none was found from the cwd.\n\n";
-        return $inc_perlcrcs[0];
     }
 
-    $error_finding_lib_dir                                          #
-        ||= "Found no lib directory from the cwd or in \@INC.\n"    #
-        . 'Choose one with --lib';
-
-    App::perlc::UsageError->throw($error_finding_lib_dir);
+    return ( $lib_candidate->dir, $lib_candidate->perlcrc );
 }
 
-sub _find_perlcrc_for_cli_lib {
-    my %args = @_;
+# ------------------------------------------------------------------------------
+# Collecting candidates
 
-    my $lib_dir       = delete $args{lib_dir};
-    my $is_config_add = delete $args{is_config_add};
+sub _candidate_for_cli_lib {
+    my $cli_lib_dir = shift;
 
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+    my $dir = path($cli_lib_dir);
 
-    my $lib_path = path($lib_dir);
-
-    if ( !$lib_path->exists ) {
-        App::perlc::UsageError->throw("The --lib $lib_path does not exist");
+    if ( !$dir->exists ) {
+        App::perlc::UsageError->throw("The --lib $dir does not exist");
     }
 
-    if ( !$lib_path->is_dir ) {
-        App::perlc::UsageError->throw("The --lib $lib_path is not a directory");
+    if ( !$dir->is_dir ) {
+        App::perlc::UsageError->throw("The --lib $dir is not a directory");
     }
 
-    my $perlcrc = _load_perlcrc_for_lib_dir(
-        lib_path       => $lib_path,
-        rename_missing => $is_config_add,
-    );
-
-    # Naming the lib dir vouches for the file in it, whoever owns it, but not for one
-    # above it, as in a shared /tmp
-    if ( $perlcrc->is_saved && !$perlcrc->is_in_lib_dir && $perlcrc->owner == -1 ) {
-        App::perlc::UsageError->throw("@{[ $perlcrc->path ]} has a different owner than its lib directory, --lib $lib_path");
+    # If dir ends in . or .., use its real path: a .perlcrc in the parent saves its name
+    if ( $dir->basename =~ /\A\.\.?\z/ ) {
+        $dir = $dir->realpath;
     }
 
-    return $perlcrc;
+    return App::perlc::LibCandidate->new( dir => $dir, source => 'cli' );
 }
 
-# cwd_git_root is undef unless lib dir found from git's modules
-sub _find_perlcrc_for_single_cwd_lib_dir {
-    my %args = @_;
-
-    my $perlcrc       = delete $args{cwd_perlcrc} or confess 'cwd_perlcrc is required';
-    my $cwd_git_root  = delete $args{cwd_git_root};
-    my $inc_perlcrcs  = delete $args{inc_perlcrcs} or confess 'inc_perlcrcs is required';
-    my $is_config_add = delete $args{is_config_add};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    my $lib_path = $perlcrc->lib_path;
-
-    # Found from git's modules, not yet saved in .perlcrc
-    my $is_unsaved = $cwd_git_root && !$perlcrc->is_saved && !$is_config_add;
-
-    # lib at the git root is where anyone expects it: no notice, nor need to save it
-    my $is_worth_saving = $is_unsaved && $lib_path ne $cwd_git_root->child('lib');
-
-    # Copies in @INC sharing a namespace: may load in place of modules missing here
-    my $is_in_inc    = any { -d && path($_)->realpath eq $lib_path->realpath } grep { !ref } @INC;
-    my @inc_lib_dirs = map                                                          { $_->lib_path } @$inc_perlcrcs;
-    my @copies
-        = $is_in_inc
-        ? ()
-        : App::perlc::LibEntry->new( lib_dir => $lib_path )->lib_dirs_sharing_namespaces( among => \@inc_lib_dirs );
-
-    # One notice for both; paths lined up so where clones differ stands out
-    my $found_from = $is_unsaved      ? "the modules in the git repository at $cwd_git_root" : 'the cwd';
-    my $to_save    = $is_worth_saving ? "To save it, run:\n    perlc config add\n"           : '';
-
-    if (@copies) {
-        my $inc_copies = join "\n           ", @copies;
-
-        warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
-            . "    cwd:   $lib_path\n"
-            . "    \@INC:  $inc_copies\n"
-            . "A module missing from the cwd's copy may load from the one in \@INC.\n"
-            . "$to_save\n";
-    } elsif ($is_worth_saving) {
-        # Relative, as the repository's path follows; the root itself in full
-        my $lib_dir_in_repo
-            = $lib_path eq $cwd_git_root
-            ? $lib_path
-            : $lib_path->relative($cwd_git_root);
-
-        warn "Using the lib directory $lib_dir_in_repo, found from $found_from.\n$to_save\n";
-    }
-
-    return $perlcrc;
-}
-
-# True if the search up from the cwd goes no higher than $dir: at a git root, the home
-# dir, the filesystem root, or below another user's dir.  $dir has the cwd's owner, as
-# every dir searched does.
-sub does_search_stop_at {
-    my $dir = shift;
-
-    if ( App::perlc::Git->is_root($dir) || $dir->is_rootdir ) {
-        return 1;
-    }
-
-    # On Windows, where every owner is the same, all that keeps the search from
-    # other users' dirs
-    my $home_dir = App::perlc::Path->home_dir;
-
-    if ( $home_dir && $dir->is_same_as($home_dir) ) {
-        return 1;
-    }
-
-    my $is_below_other_owner = $dir->parent->owner != $dir->owner;
-
-    return $is_below_other_owner;
-}
-
-# $dir, then each dir above it, up to where the search stops
-sub get_dirs_to_search {
-    my $dir = shift;
-
-    my @dirs_to_search = $dir;
-
-    while ( !does_search_stop_at( $dirs_to_search[-1] ) ) {
-        push @dirs_to_search, $dirs_to_search[-1]->parent;
-    }
-
-    return @dirs_to_search;
-}
-
-# Walk up from $dir (default cwd).  In each dir: its own .perlcrc, for it or a child, else
-# its children's, for themselves only, sorted.  Else where the search stops, if a git
-# root, lib dirs from its modules: those with a .perlcrc, at any depth, else the one
-# holding most, else all.
-# Returns git root if lib dirs are from its modules, else undef; then their Perlcrcs.
-# Never another user's, as a .perlcrc can run commands: goes by the owner of $dir, not
-# the user running perlc, who may be checking what root or a deploy user owns (#634).
-# Dies with a usage error when it finds only those, rather than search further (#639).
+# Walk up from the cwd, to the first dir that has a .perlcrc, names a child in one, or has
+# children with their own.  Else, at a git root, where the walk stops, from its modules.
 sub search_cwd {
-    my $dir = shift;
-
-    $dir = path( $dir || App::perlc::Path->cwd )->absolute;
-
-    my $owner = $dir->owner;
+    my $cwd = shift || App::perlc::Path->cwd;    # Given only by tests
 
     # Can't tell whose the cwd is, as below a dir this user can't enter
-    return if $owner == -1;
+    return if $cwd->owner == -1;
 
-    my @dirs_to_search = get_dirs_to_search($dir);
+    my $dir_to_search = $cwd;
 
-    my $cwd_git_root;
-    my @found_perlcrcs;    # Whoever owns them
+    while (1) {
+        my $candidate = App::perlc::LibCandidate->new(
+            dir    => $dir_to_search,
+            source => 'cwd',
+            cwd    => $cwd,
+        );
 
-    for my $dir_to_search (@dirs_to_search) {
-        my $perlcrc = _load_perlcrc_in( $dir_to_search, $owner );
+        if ( $candidate->perlcrc ) {
+            return $candidate;
+        }
 
-        if ( $perlcrc->is_saved ) {
-            @found_perlcrcs = $perlcrc;
-            last;
+        if ( my $child_dir_candidate = $candidate->candidate_for_child_named_in_perlcrc ) {
+            return $child_dir_candidate;
         }
 
         # Unreadable dir, as / under Termux, holds no lib dir: walk on (#475)
         my @children = eval { $dir_to_search->children };
 
         # One for a grandchild is another project's, as in a dir of checkouts
-        if ( @found_perlcrcs = grep { $_->is_saved && $_->is_in_lib_dir } map { _load_perlcrc_in( $_, $owner ) } sort @children )
-        {
+        my @child_candidates = grep { $_->perlcrc } map {    #
+            App::perlc::LibCandidate->new(
+                dir    => $_,
+                source => 'cwd',
+                cwd    => $cwd,
+            )
+        } sort @children;
+
+        if (@child_candidates) {
+            return @child_candidates;
+        }
+
+        if ( App::perlc::Git->is_root($dir_to_search) ) {
+            return _search_git_modules( $dir_to_search, $cwd );
+        }
+
+        if ( !App::perlc::LibCandidate->is_parent_searched($dir_to_search) ) {
             last;
         }
-    }
 
-    my $last_dir = $dirs_to_search[-1];
-
-    if ( !@found_perlcrcs && App::perlc::Git->is_root($last_dir) ) {
-        $cwd_git_root = $last_dir;
-
-        my $git      = App::perlc::Git->new( root => $last_dir );
-        my @perlcrcs = map { _load_perlcrc_for_lib_dir( lib_path => $_, owner => $owner ) } $git->lib_dirs_of_tracked_modules;
-        my @saved_perlcrcs = grep { $_->is_saved } @perlcrcs;
-        my $main_lib_dir   = $git->lib_dir_of_most_tracked_modules;
-
-        @found_perlcrcs
-            = @saved_perlcrcs ? @saved_perlcrcs
-            : $main_lib_dir   ? _unsaved_perlcrc_for_lib_dir($main_lib_dir)
-            :                   @perlcrcs;
-    }
-
-    my @cwd_perlcrcs = grep { $_->lib_path->exists ? $_->owner == $owner : 1 } @found_perlcrcs;
-
-    if ( @found_perlcrcs && !@cwd_perlcrcs ) {
-        my $found_lib_dir_list = join '', map {"    @{[ $_->lib_path ]}\n"} @found_perlcrcs;
-
-        App::perlc::UsageError->throw( "Not using a lib directory when it or its .perlcrc has a different owner than the cwd:\n"
-                . $found_lib_dir_list
-                . 'Choose the lib directory with --lib' );
-    }
-
-    for my $perlcrc ( grep { $_->is_saved } @cwd_perlcrcs ) {
-        _confirm_lib_dir_exists($perlcrc);
-        _confirm_only_perlcrc($perlcrc);
-    }
-
-    return ( $cwd_git_root, @cwd_perlcrcs );
-}
-
-# Perlcrcs of @INC dirs, each in the dir or in its parent, naming it, with the dir's
-# owner, and saving the namespaces there; others ignored with warning, as one in
-# site_perl by mistake.  Each once; lib dirs of cwd_perlcrcs left out.
-sub get_inc_perlcrcs {
-    my %args = @_;
-
-    my $cwd_perlcrcs = delete $args{cwd_perlcrcs} || [];
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    # Seen: cwd lib dirs, then each dir, as @INC may hold one twice
-    my %is_seen = map { $_->lib_path->realpath => 1 } @$cwd_perlcrcs;
-
-    my @inc_perlcrcs;
-
-    for my $inc_path ( map { path($_) } grep { !ref } @INC ) {
-        next if $inc_path eq '.';                    # search_cwd already searched it
-        next if !$inc_path->is_dir;                  # @INC may list missing dirs
-        next if $is_seen{ $inc_path->realpath }++;
-
-        my $perlcrc = eval { _load_perlcrc_for_lib_dir( lib_path => $inc_path, owner => $inc_path->owner ) };
-
-        if ( !$perlcrc ) {
-            my $usage_error = App::perlc::UsageError->caught($@) or die $@;
-
-            # One above two @INC dirs is reported once
-            if ( !$is_seen{$usage_error}++ ) {
-                warn "Ignoring the .perlcrc for $inc_path in \@INC:\n$usage_error\n\n";
-            }
-
-            next;
-        }
-
-        next if !$perlcrc->is_saved;
-
-        if ( $perlcrc->owner == -1 ) {
-            warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as its owner is not the owner of $inc_path.\n\n";
-            next;
-        }
-
-        # Usually installed by mistake with the modules, beside others
-        if ( my $difference = $perlcrc->namespace_difference ) {
-            warn "Ignoring @{[ $perlcrc->path ]} in \@INC, as $difference.\n"
-                . "If it was installed by mistake with other modules, delete it.\n"
-                . "If perlc should check $inc_path, run perlc config add --lib $inc_path to update it.\n\n";
-            next;
-        }
-
-        push @inc_perlcrcs, $perlcrc;
-    }
-
-    return @inc_perlcrcs;
-}
-
-# ------------------------------------------------------------------------------
-# A lib dir's .perlcrc
-
-# The .perlcrc in $dir, loaded; not is_saved if none.  With $owner, one owned by
-# another is not read: its owner, -1, says not to use it
-sub _load_perlcrc_in {
-    my ( $dir, $owner ) = @_;
-
-    my $perlcrc = App::perlc::Perlcrc->new( dir => $dir );
-
-    if ( $perlcrc->path->exists ) {
-        if ( defined $owner && $perlcrc->path->owner != $owner ) {
-            $perlcrc->saved_path( $perlcrc->path );
-        } else {
-            $perlcrc->load;
-        }
-
-        $perlcrc->is_parent_searched( !does_search_stop_at( $dir->absolute ) );
-    }
-
-    return $perlcrc;
-}
-
-# The .perlcrc in the dir above $dir, loaded, whoever owns it; not is_saved if none
-sub _load_perlcrc_above {
-    my $dir = shift;
-
-    my $absolute_dir  = $dir->absolute;
-    my $perlcrc_above = App::perlc::Perlcrc->new( dir => $absolute_dir->parent );
-
-    # The root dir has none above it
-    if ( !$absolute_dir->is_rootdir ) {
-        $perlcrc_above->load;
-    }
-
-    return $perlcrc_above;
-}
-
-# One for a lib dir without any, for perlc config add to save: in the parent, if the
-# search would find it there
-sub _unsaved_perlcrc_for_lib_dir {
-    my $lib_path = shift;
-
-    my $perlcrc = App::perlc::Perlcrc->new(
-        dir                => $lib_path,
-        is_parent_searched => !does_search_stop_at( $lib_path->absolute ),
-    );
-
-    if ( $perlcrc->is_parent_searched ) {
-        $perlcrc->move_to_parent;
-    }
-
-    return $perlcrc;
-}
-
-# The .perlcrc for the lib dir at lib_path, loaded: in it, or above it and naming it; else
-# one not is_saved.  owner as for _load_perlcrc_in, for one in the lib dir.  Dies with a
-# usage error if there are two, or if the one above is for a lib dir that is gone,
-# maybe renamed to this one: with rename_missing, it is made this one's instead.
-sub _load_perlcrc_for_lib_dir {
-    my %args = @_;
-
-    my $lib_path       = delete $args{lib_path} or confess 'lib_path is required';
-    my $owner          = delete $args{owner};
-    my $rename_missing = delete $args{rename_missing};
-
-    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
-
-    # So it has a name, and the dir above it is its parent
-    if ( $lib_path->absolute->basename eq '..' ) {
-        $lib_path = $lib_path->realpath;
-    }
-
-    my $perlcrc_in    = _load_perlcrc_in( $lib_path, $owner );
-    my $perlcrc_above = _load_perlcrc_above($lib_path);
-
-    my $perlcrc;
-
-    if ( $perlcrc_in->is_saved && $perlcrc_in->is_in_lib_dir ) {
-        $perlcrc = $perlcrc_in;
-    } elsif ( _is_for_child( $perlcrc_above, $lib_path ) ) {
-        $perlcrc = $perlcrc_above;
-    } elsif ( $perlcrc_above->is_saved && !$perlcrc_above->lib_path->exists ) {
-        if ($rename_missing) {
-            $perlcrc_above->lib_dir( $lib_path->absolute->basename );
-            $perlcrc = $perlcrc_above;
-        } else {
-            _confirm_lib_dir_exists($perlcrc_above);
-        }
-    }
-
-    if ($perlcrc) {
-        _confirm_only_perlcrc($perlcrc);
-    } else {
-        # Even beside a file, which is for a child
-        $perlcrc = _unsaved_perlcrc_for_lib_dir($lib_path);
-    }
-
-    return $perlcrc;
-}
-
-# True if $perlcrc is saved for $dir, a child of the dir it is in
-sub _is_for_child {
-    my ( $perlcrc, $dir ) = @_;
-
-    my $is_for_child
-        = $perlcrc->is_saved && !$perlcrc->is_in_lib_dir && $perlcrc->lib_path->exists && $perlcrc->lib_path->is_same_as($dir);
-
-    return $is_for_child;
-}
-
-# Dies with a usage error if the lib dir of $perlcrc is gone
-sub _confirm_lib_dir_exists {
-    my $perlcrc = shift;
-
-    if ( !$perlcrc->lib_path->is_dir ) {
-        App::perlc::UsageError->throw( "@{[ $perlcrc->path ]} is for the lib directory @{[ $perlcrc->lib_dir ]}, which is gone.\n"
-                . 'If it was renamed, run perlc config add --lib <its new name>' );
+        $dir_to_search = $dir_to_search->parent;
     }
 
     return;
 }
 
-# Dies with a usage error if another .perlcrc shares the lib dir of $perlcrc: one in the
-# child it is for, whatever that one is for, or one above for the dir it is in.  Goes
-# by no precedence, nor by owner: someone has to delete one
-sub _confirm_only_perlcrc {
-    my $perlcrc = shift;
+# Lib dirs of a git repo's modules: those with a .perlcrc, at any depth, else the one
+# holding most, else all
+sub _search_git_modules {
+    my ( $git_root, $cwd ) = @_;
 
-    my $shared_dir;
-    my @paths;
+    my $git = App::perlc::Git->new( root => $git_root );
 
-    my $perlcrc_above = _load_perlcrc_above( $perlcrc->dir );
+    my @candidates = map {    #
+        App::perlc::LibCandidate->new(
+            dir      => $_,
+            source   => 'cwd',
+            cwd      => $cwd,
+            git_root => $git_root,
+        )
+    } $git->lib_dirs_of_tracked_modules;
 
-    if ( _is_for_child( $perlcrc_above, $perlcrc->dir ) ) {
-        $shared_dir = $perlcrc_above->lib_path;
-        @paths      = ( $perlcrc_above->path, $perlcrc->path );
-    } elsif ( !$perlcrc->is_in_lib_dir ) {
-        my $perlcrc_in = App::perlc::Perlcrc->new( dir => $perlcrc->lib_path );
+    if ( !@candidates ) {
+        App::perlc::UsageError->throw( "Found no lib directory from the modules in the git repository at $git_root.\n"
+                . 'Choose the lib directory with --lib' );
+    }
 
-        if ( $perlcrc_in->path->exists ) {
-            $shared_dir = $perlcrc->lib_path;
-            @paths      = ( $perlcrc->path, $perlcrc_in->path );
+    if ( my @saved_candidates = grep { $_->perlcrc } @candidates ) {
+        return @saved_candidates;
+    }
+
+    if ( my $main_lib_dir = $git->lib_dir_of_most_tracked_modules ) {
+        return grep { $_->dir eq $main_lib_dir } @candidates;
+    }
+
+    return @candidates;
+}
+
+# Dirs in @INC with a .perlcrc saving the namespaces there.  One with a bad .perlcrc is
+# reported and left out, as it may have nothing to do with the code being checked.  Each
+# dir once, and none in skip.
+sub search_inc {
+    my %args = @_;
+
+    my $skip = delete $args{skip} || [];
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my %is_seen = map { $_->realpath => 1 } @$skip;
+
+    my @candidates;
+
+    for my $dir ( map { path($_) } grep { !ref } @INC ) {
+        next if $dir eq '.';                    # search_cwd already searched it
+        next if !$dir->is_dir;                  # @INC may list missing dirs
+        next if $is_seen{ $dir->realpath }++;
+
+        my $candidate = App::perlc::LibCandidate->new( dir => $dir, source => 'inc' );
+
+        my $perlcrc;
+
+        my $is_usable = eval {
+            $perlcrc = $candidate->perlcrc;
+            1;
+        };
+
+        if ( !$is_usable ) {
+            my $usage_error = App::perlc::UsageError->caught($@) or die $@;
+
+            warn "Ignoring the .perlcrc for $dir in \@INC:\n$usage_error\n\n";
+
+        } elsif ($perlcrc) {
+            push @candidates, $candidate;
         }
     }
 
-    if (@paths) {
-        my $path_list = join '', map {"    $_\n"} @paths;
+    return @candidates;
+}
 
-        App::perlc::UsageError->throw(
-            "More than one .perlcrc for the lib directory $shared_dir:\n"    #
-                . $path_list                                                 #
-                . 'Delete one of them'
-        );
+# ------------------------------------------------------------------------------
+# Choosing one
+
+sub _choose_from_cwd {
+    my @candidates = @_;
+
+    return $candidates[0] if @candidates == 1;
+
+    # All have a .perlcrc, or none
+    if ( $candidates[0]->perlcrc ) {
+        App::perlc::UsageError->throw( "Found several lib directories with a .perlcrc from the cwd:\n"
+                . _format_dirs(@candidates)
+                . 'Choose one with --lib' );
+    } elsif ( my $git_root = $candidates[0]->git_root ) {
+        App::perlc::UsageError->throw( "No lib directory holds most of the modules in the git repository at $git_root:\n"
+                . _format_dirs(@candidates)
+                . 'Choose one with --lib, and save it with perlc config add' );
+    } else {
+        confess "Found several lib directories, none with a .perlcrc, outside a git repository:\n" . _format_dirs(@candidates);
+    }
+}
+
+sub _choose_from_inc {
+    my @candidates = @_;
+
+    return $candidates[0] if @candidates == 1;
+
+    App::perlc::UsageError->throw( "Found several lib directories with a .perlcrc in \@INC, as none was found from the cwd:\n"
+            . _format_dirs(@candidates)
+            . 'Choose one with --lib' );
+}
+
+# One per line, indented
+sub _format_dirs {
+    my @candidates = @_;
+
+    my $dir_list = join '', map {"    @{[ $_->dir ]}\n"} @candidates;
+
+    return $dir_list;
+}
+
+# Warns when @INC holds a copy of the lib dir, or when it should be saved
+sub _warn_about_cwd_lib_dir {
+    my %args = @_;
+
+    my $lib_candidate  = delete $args{lib_candidate}  or confess 'lib_candidate is required';
+    my $inc_candidates = delete $args{inc_candidates} or confess 'inc_candidates is required';
+    my $is_config_add  = delete $args{is_config_add};
+
+    confess "Unrecognized parameters: @{[ keys %args ]}" if keys %args;
+
+    my $dir      = $lib_candidate->dir;
+    my $git_root = $lib_candidate->git_root;
+
+    # Where anyone expects it, so no notice, nor need to save it
+    my $is_lib_at_git_root = $git_root && $dir eq $git_root->child('lib');
+
+    my $is_worth_saving = !$lib_candidate->perlcrc && !$is_config_add && !$is_lib_at_git_root;
+
+    my $is_in_inc = any { -d && path($_)->is_same_as($dir) } grep { !ref } @INC;
+
+    # Likely copies of this one: their modules may load in place of any missing here
+    my @inc_dirs_sharing_namespaces
+        = $is_in_inc
+        ? ()
+        : App::perlc::LibEntry->new( lib_dir => $dir )
+        ->lib_dirs_sharing_namespaces( among => [ map { $_->dir } @$inc_candidates ] );
+
+    # One notice for both; paths lined up so where clones differ stands out
+    my $found_from = $git_root        ? "the modules in the git repository at $git_root" : 'the cwd';
+    my $to_save    = $is_worth_saving ? "To save it, run:\n    perlc config add\n"       : '';
+
+    if (@inc_dirs_sharing_namespaces) {
+        my $inc_dir_list = join "\n           ", @inc_dirs_sharing_namespaces;
+
+        warn "Using the lib directory found from $found_from, not the copy in \@INC:\n"
+            . "    cwd:   $dir\n"
+            . "    \@INC:  $inc_dir_list\n"
+            . "A module missing from the cwd's copy may load from the one in \@INC.\n"
+            . "$to_save\n";
+
+    } elsif ($is_worth_saving) {
+        # Relative, as the repository's path follows; the root itself in full
+        my $dir_in_repo = $dir eq $git_root ? $dir : $dir->relative($git_root);
+
+        warn "Using the lib directory $dir_in_repo, found from $found_from.\n$to_save\n";
     }
 
     return;

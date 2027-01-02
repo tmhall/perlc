@@ -5,7 +5,7 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 6;
 
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
@@ -68,11 +68,6 @@ subtest 'perlc config add' => sub {
             args           => ['--config-in-parent'],
             expected_files => { '.perlcrc' => $IN_PARENT },
         },
-        {   test_name      => '--lib with the new name of a renamed lib directory',
-            files          => { '.perlcrc' => "lib_dir: old_lib\n" },
-            args           => [ '--lib', 'lib' ],
-            expected_files => { '.perlcrc' => $IN_PARENT },
-        },
     );
 
     plan 3 * @cases;
@@ -90,8 +85,8 @@ subtest 'perlc config add' => sub {
         my %files       = map { $_ => "$files->{$_}default_cli:\n  lib_print: 1\n" } keys %$files;
         my $default_cli = %files ? "  lib_print: '1'\n" : '';
         my $dir         = make_dir( { 'lib/Foo.pm' => $FOO, %files } );
-        my $result = run_perlc_in( $dir, qw(config add --script-id app --lib lib), grep { !/\Alib\z|\A--lib\z/ } @$add_args );
-        my %found  = map { $_ => $dir->child($_)->slurp_utf8 } grep { $dir->child($_)->exists } '.perlcrc', 'lib/.perlcrc';
+        my $result      = run_perlc_in( $dir, qw(config add --script-id app --lib lib), @$add_args );
+        my %found       = map { $_ => $dir->child($_)->slurp_utf8 } grep { $dir->child($_)->exists } '.perlcrc', 'lib/.perlcrc';
         my %expected_file
             = map { $_ => "---\ndefault_cli:\n$default_cli  script_id: app\n$expected_files->{$_}namespaces:\n  - Foo\n" }
             keys %$expected_files;
@@ -116,6 +111,12 @@ subtest 'perlc config add, refused' => sub {
             files          => { '.perlcrc' => "lib_dir: lib2\n", 'lib2/Foo.pm' => $FOO, 'lib/.perlcrc' => '' },
             args           => [qw(config add --lib lib --config-in-parent)],
             expected_error => ".perlcrc is already for the lib directory lib2.\nTo save one in lib, give --config-in-lib",
+        },
+        {   test_name      => 'the parent has one for a lib directory that is gone',
+            files          => { '.perlcrc' => "lib_dir: lib2\n" },
+            args           => [qw(config add --lib lib)],
+            expected_error => "ROOT/.perlcrc is for the lib directory lib2, which is gone.\n"
+                . 'Delete the file if it is out of date',
         },
         {   test_name      => 'both options',
             files          => {},
@@ -160,6 +161,26 @@ subtest 'a second lib directory beside one the parent is for' => sub {
         $result = run_perlc_in( $dir->child($lib_dir), qw(--lib-print --script-only) );
         my ($lib_printed) = split /\n/, $result->{stdout};
         is( $lib_printed, $dir->child($lib_dir)->stringify, "from $lib_dir: $lib_dir is checked" );
+    }
+};
+
+subtest 'a lib directory given as dots is saved by its name' => sub {
+    my @cases = ( { lib_dir => '.', from => 'lib' }, { lib_dir => '..', from => 'lib/Foo' }, );
+
+    plan 2 * @cases;
+
+    for my $case (@cases) {
+        my $args    = Local::NamedArgs->new(%$case);
+        my $lib_dir = $args->get_r('lib_dir');
+        my $from    = $args->get_r('from');
+
+        $args->done;
+
+        my $dir    = make_dir( { 'lib/Foo.pm' => $FOO, 'lib/Foo/Bar.pm' => "package Foo::Bar;\n1;\n" } );
+        my $result = run_perlc_in( $dir->child($from), qw(config add --lib), $lib_dir );
+
+        is( $result->{exit}, 0, "--lib $lib_dir: exits 0" ) or diag $result->{stderr};
+        like( $dir->child('.perlcrc')->slurp_utf8, qr/^lib_dir:[ ]lib\n/mx, "--lib $lib_dir: saves lib" );
     }
 };
 

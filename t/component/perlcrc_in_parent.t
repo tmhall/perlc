@@ -5,16 +5,15 @@ use warnings;
 
 use Test2::V0;
 
-plan 5;
+plan 4;
 
-use Config qw(%Config);
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
 use App::perlc::LibPathFinder qw(
-    find_perlcrc
-    get_inc_perlcrcs
+    find_lib_dir
     search_cwd
+    search_inc
 );
 use App::perlc::Path;
 use App::perlc::UsageError;
@@ -33,8 +32,7 @@ my $TWO_FOR_LIB = "More than one .perlcrc for the lib directory ROOT/lib:\n"    
     . "    ROOT/lib/.perlcrc\n"                                                 #
     . 'Delete one of them';
 
-my $LIB_IS_GONE = "ROOT/.perlcrc is for the lib directory lib, which is gone.\n"
-    . 'If it was renamed, run perlc config add --lib <its new name>';
+my $LIB_IS_GONE = "ROOT/.perlcrc is for the lib directory lib, which is gone.\n" . 'Delete the file if it is out of date';
 
 my $NAMES_LIB = "lib_dir: lib\nnamespaces:\n  - Foo\n";
 
@@ -107,15 +105,16 @@ subtest 'from the cwd' => sub {
             from           => 'lib',
             expected_error => $TWO_FOR_LIB,
         },
-        {   test_name      => 'two, the one in the lib directory for a child of it, from that child',
-            files          => { '.perlcrc' => $NAMES_LIB, 'lib/.perlcrc' => "lib_dir: deeper\n", 'lib/deeper/Foo.pm' => '' },
-            from           => 'lib/deeper',
-            expected_error => $TWO_FOR_LIB,
-        },
         {   test_name      => 'the lib directory is gone',
             files          => { '.perlcrc' => $NAMES_LIB, 'lib2/Foo.pm' => '' },
             from           => 'lib2',
             expected_error => $LIB_IS_GONE,
+        },
+        {   test_name      => 'the lib directory is a git root, so not searched above',
+            files          => { '.perlcrc' => $NAMES_LIB, 'lib/.git' => '' },
+            from           => '.',
+            expected_error => "ROOT/.perlcrc is for the lib directory lib, but perlc never searches above that.\n"
+                . 'Delete it, and run perlc config add --lib ROOT/lib',
         },
     );
 
@@ -135,10 +134,11 @@ subtest 'from the cwd' => sub {
 
         if ( defined $expected_error ) {
             is( usage_error( $dir, sub { search_cwd( $dir->child($from) ) } ), $expected_error, $test_name );
-        } else {
-            my ( undef, @perlcrcs ) = search_cwd( $dir->child($from) );
 
-            is( [ map { $_->lib_path->stringify } @perlcrcs ], [ map { $dir->child($_)->stringify } @$expected ], $test_name );
+        } else {
+            my @candidates = search_cwd( $dir->child($from) );
+
+            is( [ map { $_->dir->stringify } @candidates ], [ map { $dir->child($_)->stringify } @$expected ], $test_name );
         }
     }
 };
@@ -156,19 +156,25 @@ subtest '--lib' => sub {
             expected_saved => 0,
         },
         {   test_name      => 'one in it that names a child of it',
-            files          => { '.perlcrc' => "${NAMES_LIB}default_cli:\n  lib_print: 1\n", 'lib/Foo.pm' => '' },
+            files          => { '.perlcrc' => $NAMES_LIB, 'lib/Foo.pm' => '' },
             lib_dir        => '.',
-            expected_saved => 0,
+            expected_error => "The --lib ROOT is not the lib directory that ROOT/.perlcrc is for.\n"
+                . 'Give --lib ROOT/lib, or delete the file if it is wrong',
+        },
+        {   test_name      => 'one in the parent that names a directory that is gone',
+            files          => { '.perlcrc' => $NAMES_LIB, 'lib2/Foo.pm' => '' },
+            lib_dir        => 'lib2',
+            expected_error => $LIB_IS_GONE,
+        },
+        {   test_name      => 'one in it that names a child that is gone',
+            files          => { '.perlcrc' => $NAMES_LIB, 'Foo.pm' => '' },
+            lib_dir        => '.',
+            expected_error => $LIB_IS_GONE,
         },
         {   test_name      => 'two for it',
             files          => { '.perlcrc' => $NAMES_LIB, 'lib/.perlcrc' => '' },
             lib_dir        => 'lib',
             expected_error => $TWO_FOR_LIB,
-        },
-        {   test_name      => 'one in the parent that names one that is gone, maybe renamed to it',
-            files          => { '.perlcrc' => $NAMES_LIB, 'lib2/Foo.pm' => '' },
-            lib_dir        => 'lib2',
-            expected_error => $LIB_IS_GONE,
         },
     );
 
@@ -187,15 +193,13 @@ subtest '--lib' => sub {
         my $dir = make_dir($files);
 
         if ( defined $expected_error ) {
-            is( usage_error( $dir, sub { find_perlcrc( lib_dir => $dir->child($lib_dir) ) } ), $expected_error, $test_name );
-        } else {
-            my $perlcrc = find_perlcrc( lib_dir => $dir->child($lib_dir) );
-            my $found   = { lib_path => $perlcrc->lib_path->stringify, default_cli => $perlcrc->default_cli->TO_HASH };
+            is( usage_error( $dir, sub { find_lib_dir( lib_dir => $dir->child($lib_dir) ) } ), $expected_error, $test_name );
 
-            is( $found,
-                {   lib_path    => $dir->child($lib_dir)->stringify,
-                    default_cli => $expected_saved ? { lib_print => 1 } : {},
-                },
+        } else {
+            my ( $lib_path, $perlcrc ) = find_lib_dir( lib_dir => $dir->child($lib_dir) );
+
+            is( [ "$lib_path", $perlcrc && $perlcrc->default_cli->TO_HASH ],
+                [ $dir->child($lib_dir)->stringify, $expected_saved ? { lib_print => 1 } : undef ],
                 $test_name . ( $expected_saved ? ': used' : ': not used' )
               );
         }
@@ -209,48 +213,31 @@ subtest q{another user's .perlcrc in the parent} => sub {
         skip_all $skip_reason;
     }
 
-    plan 2;
+    plan 4;
 
-    # Readable, and root's: an empty file, so for its own dir, not lib
-    my $dir = make_dir( { 'lib/Foo.pm' => '' } );
+    # Root's
+    my $dir     = make_dir( { 'lib/Foo.pm' => '' } );
+    my $lib_dir = $dir->child('lib');
     symlink '/dev/null', $dir->child('.perlcrc') or die "Unable to link: $!";
 
-    is( usage_error( $dir, sub { search_cwd( $dir->child('lib') ) } ),
-        "Not using a lib directory when it or its .perlcrc has a different owner than the cwd:\n"
-            . "    ROOT\n"
-            . 'Choose the lib directory with --lib',
+    is( usage_error( $dir, sub { search_cwd($lib_dir) } ),
+        "ROOT/.perlcrc has a different owner than the cwd, ROOT/lib.\nChoose the lib directory with --lib",
         'from the cwd: an error'
       );
-    is( find_perlcrc( lib_dir => $dir->child('lib') )->is_saved ? 1 : 0, 0, '--lib: not used when not for it' );
-};
-
-# As in a shared /tmp: naming the lib dir doesn't vouch for a file above it
-subtest q{another user's .perlcrc in the parent, naming the lib directory, as root} => sub {
-    my $dir     = make_dir( { '.perlcrc' => $NAMES_LIB, 'lib/Foo.pm' => '' } );
-    my $perlcrc = $dir->child('.perlcrc');
-
-    if ( $Config{osname} eq 'MSWin32' || !chown( 1, -1, "$perlcrc" ) || ( stat "$perlcrc" )[4] != 1 ) {
-        skip_all 'only root can change the owner of a file';
-    }
-
-    plan 3;
-
-    my $lib_dir = $dir->child('lib');
-
-    is( usage_error( $dir, sub { find_perlcrc( lib_dir => $lib_dir ) } ),
-        'ROOT/.perlcrc has a different owner than its lib directory, --lib ROOT/lib',
+    is( usage_error( $dir, sub { find_lib_dir( lib_dir => $lib_dir ) } ),
+        'ROOT/.perlcrc has a different owner than --lib ROOT/lib',
         '--lib: an error'
       );
 
-    my @perlcrcs;
+    my @candidates;
     my $warnings = warnings {
         local @INC = ("$lib_dir");
-        @perlcrcs = get_inc_perlcrcs();
+        @candidates = search_inc();
     };
 
-    is( \@perlcrcs, [], '@INC: not used' );
+    is( \@candidates, [], '@INC: not used' );
     is( [ map { with_root( $dir, $_ ) } @$warnings ],
-        ["Ignoring ROOT/.perlcrc in \@INC, as its owner is not the owner of ROOT/lib.\n\n"],
+        ["Ignoring the .perlcrc for ROOT/lib in \@INC:\nROOT/.perlcrc has a different owner than ROOT/lib\n\n"],
         '@INC: says why'
       );
 };
@@ -273,13 +260,22 @@ subtest '@INC' => sub {
             files            => { '.perlcrc' => $NAMES_LIB, 'lib/Foo.pm' => '' },
             inc              => ['.'],
             expected         => [],
-            expected_warning => undef,
+            expected_warning => "Ignoring the .perlcrc for ROOT in \@INC:\n"
+                . "\@INC has ROOT, but ROOT/.perlcrc is for ROOT/lib.\n"
+                . "Put ROOT/lib in \@INC instead, or delete the file if it is wrong\n\n",
+        },
+        {   test_name        => 'one in the parent that names a directory that is gone',
+            files            => { '.perlcrc' => $NAMES_LIB, 'lib2/Foo.pm' => '' },
+            inc              => ['lib2'],
+            expected         => [],
+            expected_warning => "Ignoring the .perlcrc for ROOT/lib2 in \@INC:\n$LIB_IS_GONE\n\n",
         },
         {   test_name        => 'one in the parent saving other namespaces',
             files            => { '.perlcrc' => $NAMES_LIB, 'lib/Foo.pm' => '', 'lib/Bar.pm' => '' },
             inc              => ['lib'],
             expected         => [],
-            expected_warning => "Ignoring ROOT/.perlcrc in \@INC, as it is for Foo, but the directory also holds Bar.\n"
+            expected_warning => "Ignoring the .perlcrc for ROOT/lib in \@INC:\n"
+                . "ROOT/.perlcrc is out of date, as it is for Foo, but the directory also holds Bar.\n"
                 . "If it was installed by mistake with other modules, delete it.\n"
                 . "If perlc should check ROOT/lib, run perlc config add --lib ROOT/lib to update it.\n\n",
         },
@@ -288,12 +284,6 @@ subtest '@INC' => sub {
             inc              => ['lib'],
             expected         => [],
             expected_warning => "Ignoring the .perlcrc for ROOT/lib in \@INC:\n$TWO_FOR_LIB\n\n",
-        },
-        {   test_name        => 'one above two directories, for one that is gone: one warning',
-            files            => { '.perlcrc' => $NAMES_LIB, 'lib2/Foo.pm' => '', 'lib3/Foo.pm' => '' },
-            inc              => [ 'lib2', 'lib3' ],
-            expected         => [],
-            expected_warning => "Ignoring the .perlcrc for ROOT/lib2 in \@INC:\n$LIB_IS_GONE\n\n",
         },
     );
 
@@ -311,16 +301,13 @@ subtest '@INC' => sub {
 
         my $dir = make_dir($files);
 
-        my @perlcrcs;
+        my @candidates;
         my $warnings = warnings {
             local @INC = map { $dir->child($_)->stringify } @$inc;
-            @perlcrcs = get_inc_perlcrcs();
+            @candidates = search_inc();
         };
 
-        is( [ map { $_->lib_path->stringify } @perlcrcs ],
-            [ map { $dir->child($_)->stringify } @$expected ],
-            "$test_name: found"
-          );
+        is( [ map { $_->dir->stringify } @candidates ], [ map { $dir->child($_)->stringify } @$expected ], "$test_name: found" );
         is( [ map { with_root( $dir, $_ ) } @$warnings ],
             [ defined $expected_warning ? $expected_warning : () ],
             "$test_name: warnings"

@@ -82,8 +82,10 @@ What the move settled:
 
 - **Only one per lib directory.** With two, perlc stops and says to delete one.
   There is no precedence rule, as having both is a mistake.
-- **Nobody edits the file by hand.** `perlc config add` moves it, and updates a
-  renamed lib directory.
+- **Nobody edits the file by hand.** `perlc config add` moves it.
+- **A bad one stops perlc:** badly formed, another user's, for a lib directory that
+  is gone, or for a child of the directory that `--lib` names. perlc says what is
+  wrong and repairs nothing, as a monolith's lib directory isn't renamed.
 - **One for a grandchild is skipped,** as it is another project's, such as in a
   directory of checkouts.
 - **Another user's file.** A `.perlcrc` can run commands, so one in the parent must

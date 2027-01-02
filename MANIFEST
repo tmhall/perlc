@@ -4,6 +4,8 @@ CONTRIBUTING.md
 lib/App/perlc.pm
 lib/App/perlc/CLI.pm
 lib/App/perlc/Git.pm
+lib/App/perlc/LibCandidate.pm
+lib/App/perlc/LibCandidate/SourceRules.pm
 lib/App/perlc/LibEntry.pm
 lib/App/perlc/LibPath.pm
 lib/App/perlc/LibPathFinder.pm
