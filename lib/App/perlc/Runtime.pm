@@ -18,7 +18,7 @@ use App::perlc::Util qw(
 # hooks
 #
 #     my $perlc = App::perlc::Runtime->new(
-#         script_lines  => \@script_lines,
+#         script_fh     => $script_fh,
 #         lib_dir       => $lib_dir,
 #         given_lib_dir => $given_lib_dir,
 #         package_count => $package_count,
@@ -44,7 +44,8 @@ sub RUNTIME_HOOKS {
     );
 }
 
-# script_lines: the running script's own, which may be an edited copy.
+# script_fh: open on the running script, which may be an edited copy; read and
+# closed here.
 # lib_dir: real path, as the build found it; given_lib_dir: as given, for
 # messages.  hooks: those the plugins list, as the build found them, since their classes
 # load only here.  plugins: instances the build stored, in hook call order;
@@ -52,7 +53,7 @@ sub RUNTIME_HOOKS {
 sub new {
     my ( $class, %args ) = @_;
 
-    my $script_lines  = delete $args{script_lines}  or lazy_confess('script_lines is required');
+    my $script_fh     = delete $args{script_fh}     or lazy_confess('script_fh is required');
     my $lib_dir       = delete $args{lib_dir}       or lazy_confess('lib_dir is required');
     my $given_lib_dir = delete $args{given_lib_dir} or lazy_confess('given_lib_dir is required');
     my $hooks         = delete $args{hooks}         or lazy_confess('hooks is required');
@@ -64,6 +65,15 @@ sub new {
 
     lazy_confess("Unrecognized parameters: @{[ keys %args ]}") if keys %args;
 
+    my @script_lines = do {
+        local $/ = "\n";
+        <$script_fh>;
+    };
+
+    # Left open, it would add its line number to error messages
+    close $script_fh
+        or die "Can't close the generated script: $!\n";
+
     # Unbuffer STDOUT, so it keeps its order with STDERR in a pipe or CI log
     $| = 1;    ## no critic (ProhibitPunctuationVars RequireLocalizedPunctuationVars) for the whole process
 
@@ -73,7 +83,7 @@ sub new {
     lib->import( App::perlc::LibPath::lib_path() );
 
     my $runtime = bless {    #
-        script_lines     => $script_lines,
+        script_lines     => \@script_lines,
         plugins_for_hook => { map { $_ => [] } RUNTIME_HOOKS() },
     }, $class;
 

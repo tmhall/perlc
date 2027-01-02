@@ -205,18 +205,9 @@ END_OF_CONFIG
 
     # Quoted, so the same in every script: anything that varies goes in a hash above
     $fh->print(<<'END_OF_HEADER');
-# Read this file, not the one perlc wrote, so an edited copy of it runs.  Before the
-# chdir, which would break a relative path
-BEGIN {
-    open my $fh, '<', __FILE__
-        or die "Can't read @{[ __FILE__ ]}: $!\n";
-
-    local $/ = "\n";
-    $runtime_args{script_lines} = [<$fh>];
-
-    close $fh
-        or die "Can't close @{[ __FILE__ ]}: $!\n";
-}
+# This file, even if it is an edited copy.  Before the chdir, which would break a
+# relative path
+BEGIN { open $runtime_args{script_fh}, '<', __FILE__ or die "Can't read @{[ __FILE__ ]}: $!\n" }
 
 # perlc usually runs this script without a path, to keep perl -c's messages short
 BEGIN {
