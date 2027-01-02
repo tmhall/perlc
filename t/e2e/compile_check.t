@@ -496,8 +496,6 @@ subtest '--lib needs no .perlcrc' => sub {
     is( $result->{exit}, 0, 'exit 0' ) or diag $result->{stderr};
 };
 
-# CPAN distribution leaves out lib/.perlcrc, else installed beside the modules,
-# so this also checks it isn't needed
 subtest 'compile checks its own lib' => sub {
     plan 1;
 

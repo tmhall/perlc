@@ -11,8 +11,6 @@ use File::Spec;
 use FindBin qw($Bin);
 use lib "$Bin/../lib", "$Bin/../../lib";
 
-use App::perlc::Path qw(path);
-
 use Local::PerlcTest qw(
     has_git
     make_git_repo
@@ -31,10 +29,6 @@ if ( my $skip_reason = skip_reason_for_perlcrc_in_inc() ) {
 }
 
 plan 10;
-
-# Run from a checkout, perlc's own lib is in @INC, a candidate when it has a
-# .perlcrc.  A distribution leaves the .perlcrc out.
-my $HAS_OWN_LIB_IN_INC = path($Bin)->parent(2)->child( 'lib', '.perlcrc' )->exists;
 
 # Run where perlc would find a lib dir without --lib
 subtest 'an empty --lib' => sub {
@@ -225,14 +219,10 @@ subtest 'several lib directories with a .perlcrc in @INC' => sub {
     my $rest    = join( '', map {"    $_\n"} @lib_dirs ) . 'Choose one with --lib';
 
     isnt( $result->{exit}, 0, 'exits non-zero' );
-
-    # Allowing perlc's own lib first, when run from a checkout
-    like( message( $result->{stderr} ), qr/\A\Q$heading\E (?:\ {4}.+\n)? \Q$rest\E\z/x, 'lists them, and what to do' );
+    is( message( $result->{stderr} ), $heading . $rest, 'lists them, and what to do' );
 };
 
 subtest 'no lib directory from the cwd or @INC' => sub {
-    skip_all q{perlc's own lib is in @INC when run from a checkout} if $HAS_OWN_LIB_IN_INC;
-
     plan 2;
 
     my $result = run_perlc_with_inc( File::Spec->rootdir );

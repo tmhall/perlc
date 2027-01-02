@@ -70,19 +70,3 @@ WriteMakefile(
         no_index       => { directory => ['t/lib'] },
     },
 );
-
-# The lib/.perlcrc configures perlc for this repository, but installed it would
-# mark the directory of the installed modules as a repository, so it is left
-# out of the files installed from lib
-package MY;
-
-sub libscan {
-    my ( $self, $path ) = @_;
-
-    # Install path, made by the platform's catfile, so blib\lib\.perlcrc on Windows
-    my $file = ( $self->splitpath($path) )[2];
-
-    return '' if $file eq '.perlcrc';
-
-    return $self->SUPER::libscan($path);
-}

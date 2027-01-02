@@ -60,9 +60,6 @@ Linux only, with `AUTHOR_TESTING=1`, which makes `t/01-compile.t` strict. A test
   directory, finds and checks its own. `App::perlc::LibPathFinder` collects
   candidates and chooses one. Neither creates or changes a `.perlcrc`: a bad one is
   an error, and in `@INC` a warning.
-- **`lib/.perlcrc`** is perlc's configuration for this repository, and marks
-  `lib` for perlc to find. `MY::libscan` in `Makefile.PL` keeps it from being
-  installed. perlc rewrites it, so comments added by hand are lost.
 - **`$VERSION` is in `lib/App/perlc.pm`.** Each pull request adds lines under
   the one `Not Released` entry in `Changes`, each under a category heading
   (`xt/author/changes.t`). The first pull request after a release bumps

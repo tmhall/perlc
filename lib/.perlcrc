@@ -1,7 +1,0 @@
-# The perlc configuration for this lib directory, which also marks it
-# as one for perlc to find from outside.  Comments added here are
-# not kept.  See perldoc perlc.
----
-namespaces:
-  - App::perlc
-  - Test::perlc
