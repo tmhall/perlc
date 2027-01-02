@@ -248,13 +248,14 @@ sub load {
         App::perlc::UsageError->throw("$path must be a yaml hash");
     }
 
-    my %is_field = map { $_ => 1 } qw(custom_options default_cli lib_dir namespaces);
+    my $lib_dir              = exists $hash->{lib_dir} ? delete $hash->{lib_dir} : '.';
+    my $namespaces           = delete $hash->{namespaces}     || [];
+    my $default_cli_hash     = delete $hash->{default_cli}    || {};
+    my $custom_option_hashes = delete $hash->{custom_options} || [];
 
-    if ( my @unknown = grep { !$is_field{$_} } sort keys %$hash ) {
-        App::perlc::UsageError->throw("$path has unknown fields: @unknown");
+    if ( my @unknown_fields = sort keys %$hash ) {
+        App::perlc::UsageError->throw("$path has unknown fields: @unknown_fields");
     }
-
-    my $lib_dir = exists $hash->{lib_dir} ? $hash->{lib_dir} : '.';
 
     if ( ref $lib_dir || !defined $lib_dir || $lib_dir eq '..' || $lib_dir !~ m{\A[^/\\]+\z} ) {
         App::perlc::UsageError->throw("$path must have lib_dir as the name of a directory beside it, or . for its own");
@@ -267,8 +268,6 @@ sub load {
         );
     }
 
-    my $namespaces = $hash->{namespaces} || [];
-
     # grep, not List::Util's any: $_ seemed lost here on Perl 5.14 (#484)
     my @malformed_namespaces
         = ref $namespaces eq 'ARRAY'
@@ -280,8 +279,8 @@ sub load {
     }
 
     # Each validated before any set, so a badly formed .perlcrc sets none
-    my $default_cli    = App::perlc::CLI->FROM_HASH( $hash->{default_cli}                       || {}, $path, 'default_cli' );
-    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $hash->{custom_options} || [], $path, 'custom_options' );
+    my $default_cli    = App::perlc::CLI->FROM_HASH( $default_cli_hash, $path, 'default_cli' );
+    my $custom_options = App::perlc::Perlcrc::CustomOptions->FROM_HASH( $custom_option_hashes, $path, 'custom_options' );
 
     $self->lib_dir($lib_dir);
     $self->namespaces( [ sort @$namespaces ] );
